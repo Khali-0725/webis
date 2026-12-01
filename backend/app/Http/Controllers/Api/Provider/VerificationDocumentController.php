@@ -36,10 +36,12 @@ class VerificationDocumentController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
+        $rules = [
             'document_type' => ['required', 'string', Rule::in(VerificationDocumentType::values())],
             'document_subtype' => ['nullable', Rule::in(['front', 'back', 'portfolio'])],
             'id_classification' => ['nullable', Rule::in(['driver_license', 'umid', 'philid', 'tin', 'passport'])],
+        ];
+        $request->validate($rules + [
             'document' => ['required', File::types(config('webis.uploads.document_mimes'))->max(config('webis.uploads.document_max_kb'))],
         ]);
 
@@ -50,6 +52,14 @@ class VerificationDocumentController extends Controller
             ]);
         } elseif (($request->document_subtype && ! ($request->document_type === VerificationDocumentType::Other->value && $request->document_subtype === 'portfolio')) || $request->id_classification) {
             return ApiResponse::error('ID classification and front/back are only used for government ID uploads.', [], 422);
+        }
+
+        if (in_array($request->document_type, [
+            VerificationDocumentType::GovernmentId->value,
+            VerificationDocumentType::SelfieWithId->value,
+            VerificationDocumentType::BarangayClearance->value,
+        ], true) && $request->file('document')->getMimeType() === 'application/pdf') {
+            return ApiResponse::error('This verification document must be an image file (JPG, PNG, or WebP).', [], 422);
         }
 
         $profile = $request->user()->providerProfile()->firstOrCreate([]);

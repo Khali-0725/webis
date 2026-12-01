@@ -13,10 +13,10 @@ import { providerApi } from '@/services/api/providerApi';
 import { publicApi } from '@/services/api/publicApi';
 
 const DOCUMENTS = [
-  { key: 'government_id_front', value: 'government_id', subtype: 'front', label: 'Government-issued ID (Front)', required: true },
-  { key: 'government_id_back', value: 'government_id', subtype: 'back', label: 'Government-issued ID (Back)', required: true },
-  { key: 'selfie_with_id', value: 'selfie_with_id', label: 'Selfie with ID', required: true, capture: 'user' },
-  { key: 'barangay_clearance', value: 'barangay_clearance', label: 'Proof of Address (Barangay Certificate/Clearance)', required: true },
+  { key: 'government_id_front', value: 'government_id', subtype: 'front', label: 'Government-issued ID (Front)', required: true, imageOnly: true },
+  { key: 'government_id_back', value: 'government_id', subtype: 'back', label: 'Government-issued ID (Back)', required: true, imageOnly: true },
+  { key: 'selfie_with_id', value: 'selfie_with_id', label: 'Selfie with ID', required: true, capture: 'user', imageOnly: true },
+  { key: 'barangay_clearance', value: 'barangay_clearance', label: 'Proof of Address (Barangay Certificate/Clearance)', required: true, imageOnly: true },
   { key: 'skill_certificate', value: 'skill_certificate', label: 'Professional Certificate (TESDA/PRC/Training)', required: false },
   { key: 'portfolio', value: 'other', subtype: 'portfolio', label: 'Portfolio / Previous Work', required: false, multiple: true },
 ];
@@ -158,13 +158,13 @@ export default function ProviderVerificationPage() {
           <select aria-label="ID classification" value={idClassification} onChange={(event) => setIdClassification(event.target.value)} className="mb-3 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm">
             <option value="driver_license">Driver&apos;s License</option><option value="umid">UMID</option><option value="philid">PhilID</option><option value="tin">TIN</option><option value="passport">Passport</option>
           </select>
-          <p className="mb-3 text-xs text-ink-muted">Upload both sides. JPEG, PNG, WebP, or PDF. Maximum 4 MB per file.</p>
+          <p className="mb-3 text-xs text-ink-muted">Upload both sides as JPG, PNG, or WebP images. Maximum 4 MB per file.</p>
           {DOCUMENTS.filter((document) => document.value === 'government_id').map((document) => latestDocuments[document.key]?.status === 'approved' && !latestDocuments[document.key]?.replacement_requested ? (
             <div key={document.key} className="mb-3 rounded-lg bg-navy-50 p-3 text-sm text-ink-muted">{document.label}: Approved. Replacement requires an administrator request.</div>
           ) : (
             <form key={document.key} onSubmit={(event) => handleSubmit(event, document.key)} className="mb-3 rounded-lg border border-line p-3 last:mb-0">
               <label htmlFor={`${document.key}-file`} className="mb-1 block text-sm font-semibold text-ink">{document.label}</label>
-              <input id={`${document.key}-file`} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))} className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700" />
+              <input id={`${document.key}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))} className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700" />
               <Button type="submit" className="mt-3" loading={uploadingType === document.key} disabled={!files[document.key] || Boolean(uploadingType)}>Upload {document.label}</Button>
             </form>
           ))}
@@ -181,11 +181,11 @@ export default function ProviderVerificationPage() {
               {document.label}
             </label>
             {latestDocuments[document.key]?.status === 'pending' && <p className="mb-2 text-sm text-amber-700">Submitted for administrator review. Choose a new file and upload to request resubmission.</p>}
-            <p className="mb-2 text-xs text-ink-muted">JPEG, PNG, WebP, or PDF. Maximum 4 MB.</p>
+            <p className="mb-2 text-xs text-ink-muted">{document.imageOnly ? 'JPG, PNG, or WebP only.' : 'JPEG, PNG, WebP, or PDF.'} Maximum 4 MB.</p>
             <input
               id={`${document.key}-file`}
               type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
+              accept={document.imageOnly ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,application/pdf'}
               capture={document.capture}
               multiple={document.multiple}
               onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))}
