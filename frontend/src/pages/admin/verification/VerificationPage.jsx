@@ -37,11 +37,16 @@ export default function AdminVerificationPage() {
     queryKey: ['admin', 'verification', tab, params],
     queryFn: () => verificationApi.listProviders(params),
   });
+  const { data: pendingDocumentsData } = useQuery({
+    queryKey: ['admin', 'verification', 'pending-documents'],
+    queryFn: () => verificationApi.listDocuments({ status: 'pending', per_page: 100 }),
+  });
   const { data: countData } = useQuery({
     queryKey: ['admin', 'verification', 'counts'],
     queryFn: () => verificationApi.listDocuments({ status: 'pending', per_page: 1 }),
   });
   const profiles = data?.items ?? [];
+  const pendingOptionalDocuments = (pendingDocumentsData?.items ?? []).filter((document) => ['skill_certificate', 'other'].includes(document.document_type));
 
   const changeTab = (next) => {
     setTab(next);
@@ -99,6 +104,25 @@ export default function AdminVerificationPage() {
           </button>
         ))}
       </div>
+
+      {pendingOptionalDocuments.length > 0 && (
+        <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <p className="font-semibold text-ink">Pending optional documents</p>
+          <p className="mt-1 text-sm text-ink-muted">Certificates and portfolios do not block provider activation, but still require review here.</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {pendingOptionalDocuments.map((document) => (
+              <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 pt-2">
+                <span>{document.provider?.user_full_name} · {document.document_type.replaceAll('_', ' ')} · {document.original_name}</span>
+                <span className="flex gap-2">
+                  <IconActionButton icon="eye" label={`View ${document.original_name}`} onClick={() => setPreviewDocument(document)} />
+                  <IconActionButton icon="check" label={`Approve ${document.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'approve', id: document.id })} />
+                  <IconActionButton icon="close" label={`Decline ${document.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'reject', id: document.id })} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {isPending && <LoadingState label="Loading providers…" />}
       {isError && <ErrorState description={error?.message} onRetry={() => refetch()} />}

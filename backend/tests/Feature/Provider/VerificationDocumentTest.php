@@ -82,4 +82,34 @@ class VerificationDocumentTest extends TestCase
 
         $this->assertEquals(VerificationStatus::Approved, $profile->fresh()->verification_status);
     }
+
+    public function test_provider_can_submit_certificate_and_portfolio_documents(): void
+    {
+        Storage::fake('local');
+        $provider = User::factory()->provider()->create();
+        $profile = ProviderProfile::factory()->verified()->create(['user_id' => $provider->id]);
+
+        $this->actingAs($provider)->postJson('/api/provider/verification/documents', [
+            'document_type' => VerificationDocumentType::SkillCertificate->value,
+            'document' => UploadedFile::fake()->create('tesda-certificate.pdf', 100, 'application/pdf'),
+        ])->assertOk();
+
+        $this->actingAs($provider)->postJson('/api/provider/verification/documents', [
+            'document_type' => VerificationDocumentType::Other->value,
+            'document_subtype' => 'portfolio',
+            'document' => UploadedFile::fake()->create('portfolio.png', 100, 'image/png'),
+        ])->assertOk();
+
+        $this->assertDatabaseHas('provider_verification_documents', [
+            'provider_profile_id' => $profile->id,
+            'document_type' => VerificationDocumentType::SkillCertificate->value,
+            'original_name' => 'tesda-certificate.pdf',
+        ]);
+        $this->assertDatabaseHas('provider_verification_documents', [
+            'provider_profile_id' => $profile->id,
+            'document_type' => VerificationDocumentType::Other->value,
+            'document_subtype' => 'portfolio',
+            'original_name' => 'portfolio.png',
+        ]);
+    }
 }

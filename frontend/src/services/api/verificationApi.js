@@ -3,7 +3,9 @@ import { api, unwrap, unwrapMeta } from '@/services/api/client';
 export const verificationApi = {
   /** POST /api/provider/verification/documents */
   async uploadDocument(formData) {
-    const response = await api.post('/provider/verification/documents', formData);
+    const response = await api.post('/provider/verification/documents', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return unwrap(response);
   },
 

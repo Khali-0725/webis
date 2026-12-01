@@ -115,6 +115,21 @@ class VerificationApprovalTest extends TestCase
             ->assertJsonPath('data.0.required_documents.barangay_clearance', 'missing');
     }
 
+    public function test_pending_document_queue_includes_optional_documents(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $profile = ProviderProfile::factory()->create();
+        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
+        $portfolio = $this->makeDocument($profile->id, VerificationDocumentType::Other, 'portfolio');
+
+        $response = $this->actingAs($admin)
+            ->getJson('/api/admin/verification/documents?status=pending&per_page=100')
+            ->assertOk();
+
+        $response->assertJsonFragment(['id' => $certificate->id, 'document_type' => VerificationDocumentType::SkillCertificate->value]);
+        $response->assertJsonFragment(['id' => $portfolio->id, 'document_type' => VerificationDocumentType::Other->value, 'document_subtype' => 'portfolio']);
+    }
+
     public function test_pending_activation_requires_all_latest_required_documents_approved(): void
     {
         $admin = User::factory()->admin()->create();
