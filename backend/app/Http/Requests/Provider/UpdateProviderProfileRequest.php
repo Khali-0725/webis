@@ -17,6 +17,7 @@ class UpdateProviderProfileRequest extends FormRequest
             'business_name' => ['sometimes', 'nullable', 'string', 'min:2', 'max:150'],
             'bio' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'experience_years' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:60'],
+            'service_category_id' => ['sometimes', 'nullable', 'exists:service_categories,id'],
             'birthdate' => ['sometimes', 'nullable', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
             'show_age_publicly' => ['sometimes', 'boolean'],
             'base_barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],

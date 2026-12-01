@@ -24,6 +24,7 @@ class ProviderProfile extends Model
         'business_name',
         'bio',
         'experience_years',
+        'service_category_id',
         'birthdate',
         'show_age_publicly',
         'base_barangay_id',
@@ -95,6 +96,11 @@ class ProviderProfile extends Model
     public function baseBarangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class, 'base_barangay_id');
+    }
+
+    public function serviceCategory(): BelongsTo
+    {
+        return $this->belongsTo(ServiceCategory::class);
     }
 
     public function verifiedByUser(): BelongsTo

@@ -12,9 +12,14 @@ class VerificationProviderResource extends JsonResource
     {
         $documents = $this->verificationDocuments->sortByDesc('id')->values();
         $required = [];
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
-            $current = $documents->first(fn ($document) => $document->document_type === $type);
-            $required[$type->value] = $current?->status->value ?? 'missing';
+        foreach ([
+            [VerificationDocumentType::GovernmentId, 'front'],
+            [VerificationDocumentType::GovernmentId, 'back'],
+            [VerificationDocumentType::SelfieWithId, null],
+            [VerificationDocumentType::BarangayClearance, null],
+        ] as [$type, $subtype]) {
+            $current = $documents->first(fn ($document) => $document->document_type === $type && $document->document_subtype === $subtype);
+            $required[$subtype ? "{$type->value}_{$subtype}" : $type->value] = $current?->status->value ?? 'missing';
         }
 
         return [
@@ -27,6 +32,8 @@ class VerificationProviderResource extends JsonResource
             'documents' => $documents->map(fn ($document) => [
                 'id' => $document->id,
                 'document_type' => $document->document_type->value,
+                'document_subtype' => $document->document_subtype,
+                'id_classification' => $document->id_classification,
                 'original_name' => $document->original_name,
                 'status' => $document->status->value,
                 'replacement_requested' => (bool) $document->replacement_requested,

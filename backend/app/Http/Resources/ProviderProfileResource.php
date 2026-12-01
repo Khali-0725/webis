@@ -18,6 +18,11 @@ class ProviderProfileResource extends JsonResource
             'business_name' => $this->business_name,
             'bio' => $this->bio,
             'experience_years' => $this->experience_years,
+            'service_category_id' => $this->service_category_id,
+            'service_category' => $this->whenLoaded('serviceCategory', fn () => $this->serviceCategory ? [
+                'id' => $this->serviceCategory->id,
+                'name' => $this->serviceCategory->name,
+            ] : null),
             'birthdate' => $this->birthdate?->toDateString(),
             'show_age_publicly' => $this->show_age_publicly,
             'latitude' => $this->latitude,

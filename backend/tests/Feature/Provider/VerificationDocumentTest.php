@@ -41,10 +41,16 @@ class VerificationDocumentTest extends TestCase
         Storage::fake('local');
         $provider = User::factory()->provider()->create();
         $profile = ProviderProfile::factory()->verified()->create(['user_id' => $provider->id]);
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
+        foreach ([
+            [VerificationDocumentType::GovernmentId, 'front'],
+            [VerificationDocumentType::GovernmentId, 'back'],
+            [VerificationDocumentType::SelfieWithId, null],
+            [VerificationDocumentType::BarangayClearance, null],
+        ] as [$type, $subtype]) {
             $document = ProviderVerificationDocument::create([
                 'provider_profile_id' => $profile->id,
                 'document_type' => $type,
+                'document_subtype' => $subtype,
                 'file_path' => 'documents/previous.pdf',
                 'original_name' => 'previous.pdf',
                 'mime_type' => 'application/pdf',

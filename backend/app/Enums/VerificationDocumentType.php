@@ -12,6 +12,7 @@ namespace App\Enums;
 enum VerificationDocumentType: string
 {
     case GovernmentId = 'government_id';
+    case SelfieWithId = 'selfie_with_id';
     case BarangayClearance = 'barangay_clearance';
     case NbiClearance = 'nbi_clearance';
     case SkillCertificate = 'skill_certificate';

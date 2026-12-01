@@ -32,7 +32,7 @@ class DemoVerificationSeederTest extends TestCase
         foreach ($approved as $profile) {
             $documents = $profile->verificationDocuments;
             $this->assertEqualsCanonicalizing(
-                ['government_id', 'skill_certificate', 'barangay_clearance'],
+                ['government_id', 'government_id', 'selfie_with_id', 'barangay_clearance'],
                 $documents->pluck('document_type')->map(fn ($type) => $type->value)->all(),
             );
             foreach ($documents as $document) {

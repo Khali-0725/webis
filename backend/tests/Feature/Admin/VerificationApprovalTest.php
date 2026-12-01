@@ -16,11 +16,12 @@ class VerificationApprovalTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeDocument(int $providerProfileId, VerificationDocumentType $type = VerificationDocumentType::GovernmentId): ProviderVerificationDocument
+    private function makeDocument(int $providerProfileId, VerificationDocumentType $type = VerificationDocumentType::GovernmentId, ?string $subtype = null): ProviderVerificationDocument
     {
         return ProviderVerificationDocument::create([
             'provider_profile_id' => $providerProfileId,
             'document_type' => $type,
+            'document_subtype' => $subtype,
             'file_path' => 'documents/fake.pdf',
             'original_name' => 'fake.pdf',
             'mime_type' => 'application/pdf',
@@ -60,12 +61,14 @@ class VerificationApprovalTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create();
-        $id = $this->makeDocument($profile->id);
-        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
+        $id = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'front');
+        $idBack = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'back');
+        $selfie = $this->makeDocument($profile->id, VerificationDocumentType::SelfieWithId);
         $clearance = $this->makeDocument($profile->id, VerificationDocumentType::BarangayClearance);
 
         $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$id->id}/approve")->assertOk();
-        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$certificate->id}/approve")->assertOk();
+        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$idBack->id}/approve")->assertOk();
+        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$selfie->id}/approve")->assertOk();
         $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$clearance->id}/approve")->assertOk();
         $this->assertEquals(VerificationStatus::Pending, $profile->fresh()->verification_status);
 
@@ -78,13 +81,15 @@ class VerificationApprovalTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create();
-        $oldId = $this->makeDocument($profile->id);
+        $oldId = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'front');
         $oldId->forceFill(['status' => DocumentStatus::Approved])->save();
-        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
-        $certificate->forceFill(['status' => DocumentStatus::Approved])->save();
+        $idBack = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'back');
+        $idBack->forceFill(['status' => DocumentStatus::Approved])->save();
+        $selfie = $this->makeDocument($profile->id, VerificationDocumentType::SelfieWithId);
+        $selfie->forceFill(['status' => DocumentStatus::Approved])->save();
         $clearance = $this->makeDocument($profile->id, VerificationDocumentType::BarangayClearance);
         $clearance->forceFill(['status' => DocumentStatus::Approved])->save();
-        $replacement = $this->makeDocument($profile->id);
+        $replacement = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'front');
 
         $this->actingAs($admin)->patchJson("/api/admin/verification/providers/{$profile->id}/approve")
             ->assertUnprocessable();
@@ -104,8 +109,9 @@ class VerificationApprovalTest extends TestCase
         $this->actingAs($admin)->getJson('/api/admin/verification/providers?status=pending')
             ->assertOk()
             ->assertJsonPath('data.0.id', $profile->id)
-            ->assertJsonPath('data.0.required_documents.government_id', 'missing')
-            ->assertJsonPath('data.0.required_documents.skill_certificate', 'missing')
+            ->assertJsonPath('data.0.required_documents.government_id_front', 'missing')
+            ->assertJsonPath('data.0.required_documents.government_id_back', 'missing')
+            ->assertJsonPath('data.0.required_documents.selfie_with_id', 'missing')
             ->assertJsonPath('data.0.required_documents.barangay_clearance', 'missing');
     }
 
@@ -114,11 +120,13 @@ class VerificationApprovalTest extends TestCase
         $admin = User::factory()->admin()->create();
         $unverified = ProviderProfile::factory()->create();
         $ready = ProviderProfile::factory()->create();
-        $id = $this->makeDocument($ready->id);
-        $certificate = $this->makeDocument($ready->id, VerificationDocumentType::SkillCertificate);
+        $id = $this->makeDocument($ready->id, VerificationDocumentType::GovernmentId, 'front');
+        $idBack = $this->makeDocument($ready->id, VerificationDocumentType::GovernmentId, 'back');
+        $selfie = $this->makeDocument($ready->id, VerificationDocumentType::SelfieWithId);
         $clearance = $this->makeDocument($ready->id, VerificationDocumentType::BarangayClearance);
         $id->forceFill(['status' => DocumentStatus::Approved])->save();
-        $certificate->forceFill(['status' => DocumentStatus::Approved])->save();
+        $idBack->forceFill(['status' => DocumentStatus::Approved])->save();
+        $selfie->forceFill(['status' => DocumentStatus::Approved])->save();
         $clearance->forceFill(['status' => DocumentStatus::Approved])->save();
 
         $this->actingAs($admin)
@@ -138,13 +146,15 @@ class VerificationApprovalTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create();
-        $id = $this->makeDocument($profile->id);
-        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
+        $id = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'front');
+        $idBack = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'back');
+        $selfie = $this->makeDocument($profile->id, VerificationDocumentType::SelfieWithId);
         $clearance = $this->makeDocument($profile->id, VerificationDocumentType::BarangayClearance);
         $id->forceFill(['status' => DocumentStatus::Approved])->save();
-        $certificate->forceFill(['status' => DocumentStatus::Approved])->save();
+        $idBack->forceFill(['status' => DocumentStatus::Approved])->save();
+        $selfie->forceFill(['status' => DocumentStatus::Approved])->save();
         $clearance->forceFill(['status' => DocumentStatus::Approved])->save();
-        $replacement = $this->makeDocument($profile->id);
+        $replacement = $this->makeDocument($profile->id, VerificationDocumentType::GovernmentId, 'front');
 
         $this->actingAs($admin)
             ->getJson('/api/admin/verification/providers?status=pending&ready=true')

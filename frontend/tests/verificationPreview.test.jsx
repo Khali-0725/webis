@@ -20,7 +20,7 @@ const profile = {
   owner_name: 'Joshua Apilado',
   verification_status: 'pending',
   rejection_reason: null,
-  required_documents: { government_id: 'approved', skill_certificate: 'missing', barangay_clearance: 'missing' },
+  required_documents: { government_id_front: 'approved', government_id_back: 'missing', selfie_with_id: 'missing', barangay_clearance: 'missing' },
   documents: [document],
 };
 
@@ -62,8 +62,8 @@ describe('verification document preview', () => {
 
     await user.click(screen.getByRole('tab', { name: /Unverified/ }));
     expect(await screen.findByText('Joshua Apilado')).toBeInTheDocument();
-    expect(screen.getByText(/certificate.*missing/i)).toBeInTheDocument();
-    expect(screen.getByText(/all three required documents are approved.*Pending Activation/i)).toBeInTheDocument();
+    expect(screen.getByText(/selfie with id.*missing/i)).toBeInTheDocument();
+    expect(screen.getByText(/both id sides.*selfie with id.*proof of address/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View government-id.jpg' }));
 
     expect(await screen.findByRole('img', { name: 'government-id.jpg' })).toHaveAttribute('src', 'blob:verification-preview');

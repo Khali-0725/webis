@@ -9,11 +9,16 @@ import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { LoadingState, ErrorState } from '@/components/ui/States';
 import { useAuth } from '@/hooks/useAuth';
 import { VerificationDocumentPreview } from '@/components/verification/VerificationDocumentPreview';
+import { providerApi } from '@/services/api/providerApi';
+import { publicApi } from '@/services/api/publicApi';
 
-const REQUIRED_DOCUMENTS = [
-  { value: 'government_id', label: 'Government-issued ID' },
-  { value: 'skill_certificate', label: 'Certificate' },
-  { value: 'barangay_clearance', label: 'Barangay Clearance' },
+const DOCUMENTS = [
+  { key: 'government_id_front', value: 'government_id', subtype: 'front', label: 'Government-issued ID (Front)', required: true },
+  { key: 'government_id_back', value: 'government_id', subtype: 'back', label: 'Government-issued ID (Back)', required: true },
+  { key: 'selfie_with_id', value: 'selfie_with_id', label: 'Selfie with ID', required: true, capture: 'user' },
+  { key: 'barangay_clearance', value: 'barangay_clearance', label: 'Proof of Address (Barangay Certificate/Clearance)', required: true },
+  { key: 'skill_certificate', value: 'skill_certificate', label: 'Professional Certificate (TESDA/PRC/Training)', required: false },
+  { key: 'portfolio', value: 'other', subtype: 'portfolio', label: 'Portfolio / Previous Work', required: false, multiple: true },
 ];
 
 export default function ProviderVerificationPage() {
@@ -21,12 +26,15 @@ export default function ProviderVerificationPage() {
   const { refreshUser } = useAuth();
   const statusQuery = useQuery({ queryKey: ['provider', 'verification'], queryFn: verificationApi.myStatus });
   const [uploadingType, setUploadingType] = useState(null);
-  const [files, setFiles] = useState({ government_id: null, skill_certificate: null, barangay_clearance: null });
+  const [files, setFiles] = useState({});
+  const [idClassification, setIdClassification] = useState('driver_license');
+  const [profileEdits, setProfileEdits] = useState({});
+  const [profileSaving, setProfileSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const [previewDocument, setPreviewDocument] = useState(null);
   const documents = Array.isArray(statusQuery.data?.documents) ? statusQuery.data.documents : [];
-  const latestDocuments = REQUIRED_DOCUMENTS.reduce((result, document) => {
-    result[document.value] = documents.find((item) => item.document_type === document.value);
+  const latestDocuments = DOCUMENTS.reduce((result, document) => {
+    result[document.key] = documents.find((item) => item.document_type === document.value && item.document_subtype === (document.subtype ?? null));
     return result;
   }, {});
 
@@ -40,7 +48,10 @@ export default function ProviderVerificationPage() {
 
     const formData = new FormData();
     formData.append('document', file);
-    formData.append('document_type', documentType);
+    const definition = DOCUMENTS.find((item) => item.key === documentType);
+    formData.append('document_type', definition.value);
+    if (definition.subtype) formData.append('document_subtype', definition.subtype);
+    if (definition.value === 'government_id') formData.append('id_classification', idClassification);
 
     try {
       await verificationApi.uploadDocument(formData);
@@ -58,10 +69,28 @@ export default function ProviderVerificationPage() {
     }
   };
 
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    setProfileSaving(true);
+    try {
+      await providerApi.updateMyProfile({ service_category_id: profile.service_category_id || null, experience_years: profile.experience_years || 0 });
+      setNotice({ tone: 'success', message: 'Provider details saved.' });
+    } catch (error) {
+      setNotice({ tone: 'error', message: error?.message ?? 'Failed to save provider details.' });
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const profileQuery = useQuery({ queryKey: ['provider', 'profile'], queryFn: providerApi.getMyProfile });
+  const categoriesQuery = useQuery({ queryKey: ['service-categories', 'active'], queryFn: publicApi.listCategories });
+  const categories = categoriesQuery.data ?? [];
+  const profile = profileQuery.data ? { ...profileQuery.data, ...profileEdits } : null;
+
   return (
     <Card title={<span className="inline-flex flex-wrap items-center gap-2">Provider verification {statusQuery.data?.verification_status === 'approved' && <VerifiedBadge verified />}</span>} className="mx-auto max-w-2xl">
       <p className="mb-4 text-sm text-ink-muted">
-        Upload a government-issued ID, certificate, and barangay clearance. An administrator reviews each document, then makes a final provider decision. Business features remain unavailable until approval.
+        Submit your ID front and back, selfie with ID, and barangay proof of address. Certificate and portfolio are optional. Business features remain unavailable until approval.
       </p>
       <p className="mb-4 text-xs text-ink-muted">
         SERBISYOLINK verification means documents were reviewed by an administrator. It does not establish government validation, background clearance, or a guarantee of safety.
@@ -80,9 +109,9 @@ export default function ProviderVerificationPage() {
           </div>}
           {statusQuery.data.rejection_reason && <p className="mt-2 text-sm text-ink-muted">Reason: {statusQuery.data.rejection_reason}</p>}
           <ul className="mt-3 space-y-1 text-sm text-ink-muted">
-            {REQUIRED_DOCUMENTS.map(({ value: requiredType, label }) => {
-              const current = statusQuery.data.documents.find((doc) => doc.document_type === requiredType);
-              return <li key={requiredType}>{label}: {current?.status === 'approved' ? 'Approved' : current?.status === 'rejected' ? 'Rejected — replace this document' : 'Required or under review'}</li>;
+            {DOCUMENTS.filter((document) => document.required).map((document) => {
+              const current = latestDocuments[document.key];
+              return <li key={document.key}>{document.label}: {current?.status === 'approved' ? 'Approved' : current?.status === 'rejected' ? 'Rejected — replace this document' : 'Required or under review'}</li>;
             })}
           </ul>
           {documents.length > 0 && (
@@ -104,27 +133,43 @@ export default function ProviderVerificationPage() {
         </Alert>
       )}
 
+      {profile && (
+        <form onSubmit={saveProfile} className="mb-4 rounded-lg border border-line p-4">
+          <p className="mb-3 text-sm font-semibold text-ink">Provider details</p>
+          <label className="mb-1 block text-sm font-semibold text-ink" htmlFor="service-category">Service category</label>
+          <select id="service-category" required value={profile.service_category_id ?? ''} onChange={(event) => setProfileEdits({ ...profileEdits, service_category_id: event.target.value })} className="block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm">
+            <option value="">Select an active category</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+          <label className="mb-1 mt-3 block text-sm font-semibold text-ink" htmlFor="experience-years">Years of experience</label>
+          <input id="experience-years" required type="number" min="0" max="60" value={profile.experience_years ?? ''} onChange={(event) => setProfileEdits({ ...profileEdits, experience_years: event.target.value })} className="block w-full rounded-lg border border-line px-3 py-2 text-sm" />
+          <Button type="submit" className="mt-3" loading={profileSaving}>Save provider details</Button>
+        </form>
+      )}
       <div className="space-y-4">
-        {REQUIRED_DOCUMENTS.map((document) => (
-          latestDocuments[document.value]?.status === 'approved' && !latestDocuments[document.value]?.replacement_requested ? (
+        {DOCUMENTS.map((document) => (
+          latestDocuments[document.key]?.status === 'approved' && !latestDocuments[document.key]?.replacement_requested ? (
             <div key={document.value} className="rounded-lg border border-line bg-navy-50 p-4">
               <p className="text-sm font-semibold text-ink">{document.label}</p>
               <p className="mt-1 text-sm text-ink-muted">Approved. Uploading a replacement is disabled unless an administrator requests a new copy.</p>
             </div>
           ) : (
           <form key={document.value} onSubmit={(event) => handleSubmit(event, document.value)} className="rounded-lg border border-line p-4">
-            <label htmlFor={`${document.value}-file`} className="mb-1 block text-sm font-semibold text-ink">
+            <label htmlFor={`${document.key}-file`} className="mb-1 block text-sm font-semibold text-ink">
               {document.label}
             </label>
+            {document.value === 'government_id' && <select value={idClassification} onChange={(event) => setIdClassification(event.target.value)} className="mb-2 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm"><option value="driver_license">Driver&apos;s License</option><option value="umid">UMID</option><option value="philid">PhilID</option><option value="tin">TIN</option><option value="passport">Passport</option></select>}
             <p className="mb-2 text-xs text-ink-muted">JPEG, PNG, WebP, or PDF. Maximum 4 MB.</p>
             <input
-              id={`${document.value}-file`}
+              id={`${document.key}-file`}
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(e) => setFiles((current) => ({ ...current, [document.value]: e.target.files[0] ?? null }))}
+              capture={document.capture}
+              multiple={document.multiple}
+              onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))}
               className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700 hover:file:bg-navy-100"
             />
-            <Button type="submit" className="mt-3" loading={uploadingType === document.value} disabled={!files[document.value] || Boolean(uploadingType)}>
+            <Button type="submit" className="mt-3" loading={uploadingType === document.key} disabled={!files[document.key] || Boolean(uploadingType)}>
               Upload {document.label}
             </Button>
           </form>

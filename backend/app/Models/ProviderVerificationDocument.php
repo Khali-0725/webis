@@ -21,6 +21,8 @@ class ProviderVerificationDocument extends Model
     protected $fillable = [
         'provider_profile_id',
         'document_type',
+        'document_subtype',
+        'id_classification',
         'file_path',
         'original_name',
         'mime_type',
@@ -31,6 +33,8 @@ class ProviderVerificationDocument extends Model
     {
         return [
             'document_type' => VerificationDocumentType::class,
+            'document_subtype' => 'string',
+            'id_classification' => 'string',
             'status' => DocumentStatus::class,
             'replacement_requested' => 'boolean',
             'size_bytes' => 'integer',

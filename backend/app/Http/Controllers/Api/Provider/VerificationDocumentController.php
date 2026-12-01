@@ -38,8 +38,19 @@ class VerificationDocumentController extends Controller
     {
         $request->validate([
             'document_type' => ['required', 'string', Rule::in(VerificationDocumentType::values())],
+            'document_subtype' => ['nullable', Rule::in(['front', 'back'])],
+            'id_classification' => ['nullable', Rule::in(['driver_license', 'umid', 'philid', 'tin', 'passport'])],
             'document' => ['required', File::types(config('webis.uploads.document_mimes'))->max(config('webis.uploads.document_max_kb'))],
         ]);
+
+        if ($request->document_type === VerificationDocumentType::GovernmentId->value) {
+            $request->validate([
+                'document_subtype' => ['required', Rule::in(['front', 'back'])],
+                'id_classification' => ['required', Rule::in(['driver_license', 'umid', 'philid', 'tin', 'passport'])],
+            ]);
+        } elseif (($request->document_subtype && ! ($request->document_type === VerificationDocumentType::Other->value && $request->document_subtype === 'portfolio')) || $request->id_classification) {
+            return ApiResponse::error('ID classification and front/back are only used for government ID uploads.', [], 422);
+        }
 
         $profile = $request->user()->providerProfile()->firstOrCreate([]);
 
@@ -49,9 +60,10 @@ class VerificationDocumentController extends Controller
 
         $current = $profile->verificationDocuments()
             ->where('document_type', $request->document_type)
+            ->when($request->document_type === VerificationDocumentType::GovernmentId->value, fn ($query) => $query->where('document_subtype', $request->document_subtype))
             ->latest('id')
             ->first();
-        if ($current?->status === \App\Enums\DocumentStatus::Approved && ! $current->replacement_requested) {
+        if ($request->document_type !== VerificationDocumentType::Other->value && $current?->status === \App\Enums\DocumentStatus::Approved && ! $current->replacement_requested) {
             return ApiResponse::error('This approved document cannot be replaced unless an administrator requests a new copy.', [], 422);
         }
 
@@ -62,17 +74,15 @@ class VerificationDocumentController extends Controller
                 $locked = ProviderProfile::whereKey($profile->id)->lockForUpdate()->firstOrFail();
                 $document = $locked->verificationDocuments()->create([
                     'document_type' => $request->document_type,
+                    'document_subtype' => $request->document_subtype,
+                    'id_classification' => $request->id_classification,
                     'file_path' => $path,
                     'original_name' => $request->file('document')->getClientOriginalName(),
                     'mime_type' => $request->file('document')->getMimeType(),
                     'size_bytes' => $request->file('document')->getSize(),
                 ]);
 
-                $required = in_array($request->document_type, [
-                    VerificationDocumentType::GovernmentId->value,
-                    VerificationDocumentType::SkillCertificate->value,
-                    VerificationDocumentType::BarangayClearance->value,
-                ], true);
+                $required = in_array($request->document_type, [VerificationDocumentType::GovernmentId->value, VerificationDocumentType::SelfieWithId->value, VerificationDocumentType::BarangayClearance->value], true);
                 if ($required && $locked->verification_status !== VerificationStatus::Pending) {
                     $locked->forceFill([
                         'verification_status' => VerificationStatus::Pending,

@@ -44,7 +44,7 @@ class EnsureUserRole
                 'api/provider/service-areas',
                 'api/provider/work-experiences*',
             )) {
-            return ApiResponse::error('Complete government ID, certificate, and barangay clearance review before using provider features.', [], 403);
+            return ApiResponse::error('Complete both government ID sides, selfie with ID, and proof of address review before using provider features.', [], 403);
         }
 
         return $next($request);

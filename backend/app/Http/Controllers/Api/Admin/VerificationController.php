@@ -141,9 +141,10 @@ class VerificationController extends Controller
     {
         DB::transaction(function () use ($request, $providerProfile) {
             $profile = ProviderProfile::whereKey($providerProfile->id)->lockForUpdate()->firstOrFail();
-            foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $requiredType) {
+            foreach ($this->requiredDocumentRequirements() as [$requiredType, $subtype]) {
                 $currentDocument = $profile->verificationDocuments()
                     ->where('document_type', $requiredType->value)
+                    ->when($subtype, fn ($query) => $query->where('document_subtype', $subtype))
                     ->orderByDesc('id')
                     ->first();
                 if ($currentDocument?->status !== DocumentStatus::Approved) {
@@ -206,7 +207,7 @@ class VerificationController extends Controller
     {
         if (! in_array($document->document_type, [
             VerificationDocumentType::GovernmentId,
-            VerificationDocumentType::SkillCertificate,
+            VerificationDocumentType::SelfieWithId,
             VerificationDocumentType::BarangayClearance,
         ], true)) {
             return false;
@@ -214,6 +215,7 @@ class VerificationController extends Controller
 
         return $document->providerProfile->verificationDocuments()
             ->where('document_type', $document->document_type->value)
+            ->when($document->document_subtype, fn ($query) => $query->where('document_subtype', $document->document_subtype))
             ->orderByDesc('id')
             ->value('id') === $document->id;
     }
@@ -223,8 +225,8 @@ class VerificationController extends Controller
         $query ??= ProviderProfile::query();
 
         $query->where('verification_status', VerificationStatus::Pending->value);
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
-            $this->whereCurrentRequiredDocument($query, $type, DocumentStatus::Approved);
+        foreach ($this->requiredDocumentRequirements() as [$type, $subtype]) {
+            $this->whereCurrentRequiredDocument($query, $type, DocumentStatus::Approved, $subtype);
         }
 
         return $query;
@@ -237,9 +239,11 @@ class VerificationController extends Controller
         $query->where('verification_status', VerificationStatus::Pending->value)
             ->where(function (Builder $pending) {
                 $pending->whereDoesntHave('verificationDocuments', function (Builder $documents) {
-                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::GovernmentId, DocumentStatus::Approved);
+                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::GovernmentId, DocumentStatus::Approved, 'front');
                 })->orWhereDoesntHave('verificationDocuments', function (Builder $documents) {
-                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::SkillCertificate, DocumentStatus::Approved);
+                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::GovernmentId, DocumentStatus::Approved, 'back');
+                })->orWhereDoesntHave('verificationDocuments', function (Builder $documents) {
+                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::SelfieWithId, DocumentStatus::Approved);
                 })->orWhereDoesntHave('verificationDocuments', function (Builder $documents) {
                     $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::BarangayClearance, DocumentStatus::Approved);
                 });
@@ -248,20 +252,32 @@ class VerificationController extends Controller
         return $query;
     }
 
-    private function whereCurrentRequiredDocument(Builder $query, VerificationDocumentType $type, DocumentStatus $status): void
+    private function whereCurrentRequiredDocument(Builder $query, VerificationDocumentType $type, DocumentStatus $status, ?string $subtype = null): void
     {
-        $query->whereHas('verificationDocuments', function (Builder $documents) use ($type, $status) {
-            $this->constrainCurrentRequiredDocument($documents, $type, $status);
+        $query->whereHas('verificationDocuments', function (Builder $documents) use ($type, $status, $subtype) {
+            $this->constrainCurrentRequiredDocument($documents, $type, $status, $subtype);
         });
     }
 
-    private function constrainCurrentRequiredDocument(Builder $query, VerificationDocumentType $type, DocumentStatus $status): void
+    private function constrainCurrentRequiredDocument(Builder $query, VerificationDocumentType $type, DocumentStatus $status, ?string $subtype = null): void
     {
         $query->where('document_type', $type->value)
             ->where('status', $status->value)
+            ->when($subtype, fn ($query) => $query->where('document_subtype', $subtype))
             ->whereRaw(
-                'provider_verification_documents.id = (SELECT MAX(latest.id) FROM provider_verification_documents latest WHERE latest.provider_profile_id = provider_verification_documents.provider_profile_id AND latest.document_type = ?)',
-                [$type->value],
+                'provider_verification_documents.id = (SELECT MAX(latest.id) FROM provider_verification_documents latest WHERE latest.provider_profile_id = provider_verification_documents.provider_profile_id AND latest.document_type = ? AND (latest.document_subtype = ? OR (? IS NULL AND latest.document_subtype IS NULL)))',
+                [$type->value, $subtype, $subtype],
             );
+    }
+
+    /** @return array<int, array{0: VerificationDocumentType, 1: ?string}> */
+    private function requiredDocumentRequirements(): array
+    {
+        return [
+            [VerificationDocumentType::GovernmentId, 'front'],
+            [VerificationDocumentType::GovernmentId, 'back'],
+            [VerificationDocumentType::SelfieWithId, null],
+            [VerificationDocumentType::BarangayClearance, null],
+        ];
     }
 }

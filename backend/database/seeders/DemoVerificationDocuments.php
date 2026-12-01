@@ -13,8 +13,13 @@ class DemoVerificationDocuments
 {
     public static function createFor(ProviderProfile $profile, User $admin): void
     {
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
-            if ($profile->verificationDocuments()->where('document_type', $type->value)->exists()) {
+        foreach ([
+            [VerificationDocumentType::GovernmentId, 'front'],
+            [VerificationDocumentType::GovernmentId, 'back'],
+            [VerificationDocumentType::SelfieWithId, null],
+            [VerificationDocumentType::BarangayClearance, null],
+        ] as [$type, $subtype]) {
+            if ($profile->verificationDocuments()->where('document_type', $type->value)->when($subtype, fn ($query) => $query->where('document_subtype', $subtype))->exists()) {
                 continue;
             }
 
@@ -32,14 +37,17 @@ class DemoVerificationDocuments
             $bytes = ob_get_clean();
             imagedestroy($image);
 
-            $path = "documents/demo/{$profile->id}/{$type->value}.png";
+            $suffix = $subtype ? "-{$subtype}" : '';
+            $path = "documents/demo/{$profile->id}/{$type->value}{$suffix}.png";
             if (! Storage::disk(config('webis.uploads.disk'))->put($path, $bytes)) {
                 throw new \RuntimeException('Could not write the demo verification fixture.');
             }
             $profile->verificationDocuments()->create([
                 'document_type' => $type->value,
+                'document_subtype' => $subtype,
+                'id_classification' => $type === VerificationDocumentType::GovernmentId ? 'driver_license' : null,
                 'file_path' => $path,
-                'original_name' => "DEMO-ONLY-{$type->value}.png",
+                'original_name' => "DEMO-ONLY-{$type->value}{$suffix}.png",
                 'mime_type' => 'image/png',
                 'size_bytes' => strlen($bytes),
             ])->forceFill([

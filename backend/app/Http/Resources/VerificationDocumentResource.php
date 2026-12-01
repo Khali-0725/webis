@@ -26,6 +26,8 @@ class VerificationDocumentResource extends JsonResource
         return [
             'id' => $this->id,
             'document_type' => $this->document_type->value,
+            'document_subtype' => $this->document_subtype,
+            'id_classification' => $this->id_classification,
             'original_name' => $this->original_name,
             'preview_url' => '/api/files/verification-document/'.$this->id,
             'status' => $this->status->value,

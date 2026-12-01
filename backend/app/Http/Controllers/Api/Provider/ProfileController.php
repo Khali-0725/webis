@@ -21,7 +21,7 @@ class ProfileController extends Controller
     public function show(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()
-            ->with(['baseBarangay', 'skills', 'serviceAreas'])
+            ->with(['baseBarangay', 'serviceCategory', 'skills', 'serviceAreas'])
             ->firstOrFail();
 
         return ApiResponse::ok(new ProviderProfileResource($profile));
@@ -39,7 +39,7 @@ class ProfileController extends Controller
         }
         $profile->update($data);
 
-        return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'skills', 'serviceAreas'])), 'Profile updated successfully.');
+        return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'serviceCategory', 'skills', 'serviceAreas'])), 'Profile updated successfully.');
     }
 
     public function updateSkills(UpdateProviderSkillsRequest $request): JsonResponse
