@@ -147,7 +147,23 @@ export default function ProviderVerificationPage() {
         </form>
       )}
       <div className="space-y-4">
-        {DOCUMENTS.map((document) => (
+        <div className="rounded-lg border border-line p-4">
+          <p className="mb-2 text-sm font-semibold text-ink">Government-issued ID</p>
+          <select aria-label="ID classification" value={idClassification} onChange={(event) => setIdClassification(event.target.value)} className="mb-3 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm">
+            <option value="driver_license">Driver&apos;s License</option><option value="umid">UMID</option><option value="philid">PhilID</option><option value="tin">TIN</option><option value="passport">Passport</option>
+          </select>
+          <p className="mb-3 text-xs text-ink-muted">Upload both sides. JPEG, PNG, WebP, or PDF. Maximum 4 MB per file.</p>
+          {DOCUMENTS.filter((document) => document.value === 'government_id').map((document) => latestDocuments[document.key]?.status === 'approved' && !latestDocuments[document.key]?.replacement_requested ? (
+            <div key={document.key} className="mb-3 rounded-lg bg-navy-50 p-3 text-sm text-ink-muted">{document.label}: Approved. Replacement requires an administrator request.</div>
+          ) : (
+            <form key={document.key} onSubmit={(event) => handleSubmit(event, document.key)} className="mb-3 rounded-lg border border-line p-3 last:mb-0">
+              <label htmlFor={`${document.key}-file`} className="mb-1 block text-sm font-semibold text-ink">{document.label}</label>
+              <input id={`${document.key}-file`} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))} className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700" />
+              <Button type="submit" className="mt-3" loading={uploadingType === document.key} disabled={!files[document.key] || Boolean(uploadingType)}>Upload {document.label}</Button>
+            </form>
+          ))}
+        </div>
+        {DOCUMENTS.filter((document) => document.value !== 'government_id').map((document) => (
           latestDocuments[document.key]?.status === 'approved' && !latestDocuments[document.key]?.replacement_requested ? (
             <div key={document.value} className="rounded-lg border border-line bg-navy-50 p-4">
               <p className="text-sm font-semibold text-ink">{document.label}</p>
@@ -158,7 +174,6 @@ export default function ProviderVerificationPage() {
             <label htmlFor={`${document.key}-file`} className="mb-1 block text-sm font-semibold text-ink">
               {document.label}
             </label>
-            {document.value === 'government_id' && <select value={idClassification} onChange={(event) => setIdClassification(event.target.value)} className="mb-2 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm"><option value="driver_license">Driver&apos;s License</option><option value="umid">UMID</option><option value="philid">PhilID</option><option value="tin">TIN</option><option value="passport">Passport</option></select>}
             <p className="mb-2 text-xs text-ink-muted">JPEG, PNG, WebP, or PDF. Maximum 4 MB.</p>
             <input
               id={`${document.key}-file`}
