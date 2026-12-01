@@ -43,6 +43,12 @@ export default function ProviderVerificationPage() {
     const file = files[documentType];
     if (!file) return;
 
+    const existing = latestDocuments[documentType];
+    if (existing && ['pending', 'rejected'].includes(existing.status)
+      && !window.confirm('A file is already submitted. Do you want to submit a new file?')) {
+      return;
+    }
+
     setNotice(null);
     setUploadingType(documentType);
 
@@ -62,7 +68,7 @@ export default function ProviderVerificationPage() {
     } catch (error) {
       setNotice({
         tone: 'error',
-        message: error?.message ?? 'Failed to upload document.',
+        message: Object.values(error?.errors ?? {}).flat()[0] ?? error?.message ?? 'Failed to upload document.',
       });
     } finally {
       setUploadingType(null);
@@ -76,7 +82,7 @@ export default function ProviderVerificationPage() {
       await providerApi.updateMyProfile({ service_category_id: profile.service_category_id || null, experience_years: profile.experience_years || 0 });
       setNotice({ tone: 'success', message: 'Provider details saved.' });
     } catch (error) {
-      setNotice({ tone: 'error', message: error?.message ?? 'Failed to save provider details.' });
+      setNotice({ tone: 'error', message: Object.values(error?.errors ?? {}).flat()[0] ?? error?.message ?? 'Failed to save provider details.' });
     } finally {
       setProfileSaving(false);
     }
@@ -170,10 +176,11 @@ export default function ProviderVerificationPage() {
               <p className="mt-1 text-sm text-ink-muted">Approved. Uploading a replacement is disabled unless an administrator requests a new copy.</p>
             </div>
           ) : (
-          <form key={document.value} onSubmit={(event) => handleSubmit(event, document.value)} className="rounded-lg border border-line p-4">
+          <form key={document.key} onSubmit={(event) => handleSubmit(event, document.key)} className="rounded-lg border border-line p-4">
             <label htmlFor={`${document.key}-file`} className="mb-1 block text-sm font-semibold text-ink">
               {document.label}
             </label>
+            {latestDocuments[document.key]?.status === 'pending' && <p className="mb-2 text-sm text-amber-700">Submitted for administrator review. Choose a new file and upload to request resubmission.</p>}
             <p className="mb-2 text-xs text-ink-muted">JPEG, PNG, WebP, or PDF. Maximum 4 MB.</p>
             <input
               id={`${document.key}-file`}

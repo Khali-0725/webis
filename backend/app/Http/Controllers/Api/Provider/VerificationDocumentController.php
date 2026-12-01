@@ -38,7 +38,7 @@ class VerificationDocumentController extends Controller
     {
         $request->validate([
             'document_type' => ['required', 'string', Rule::in(VerificationDocumentType::values())],
-            'document_subtype' => ['nullable', Rule::in(['front', 'back'])],
+            'document_subtype' => ['nullable', Rule::in(['front', 'back', 'portfolio'])],
             'id_classification' => ['nullable', Rule::in(['driver_license', 'umid', 'philid', 'tin', 'passport'])],
             'document' => ['required', File::types(config('webis.uploads.document_mimes'))->max(config('webis.uploads.document_max_kb'))],
         ]);
