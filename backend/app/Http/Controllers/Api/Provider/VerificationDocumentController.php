@@ -70,11 +70,20 @@ class VerificationDocumentController extends Controller
 
         $current = $profile->verificationDocuments()
             ->where('document_type', $request->document_type)
-            ->when($request->document_type === VerificationDocumentType::GovernmentId->value, fn ($query) => $query->where('document_subtype', $request->document_subtype))
+            ->when(in_array($request->document_type, [VerificationDocumentType::GovernmentId->value, VerificationDocumentType::Other->value], true), fn ($query) => $query->where('document_subtype', $request->document_subtype))
             ->latest('id')
             ->first();
         if ($request->document_type !== VerificationDocumentType::Other->value && $current?->status === \App\Enums\DocumentStatus::Approved && ! $current->replacement_requested) {
             return ApiResponse::error('This approved document cannot be replaced unless an administrator requests a new copy.', [], 422);
+        }
+        if ($request->document_type !== VerificationDocumentType::Other->value && $current?->status === \App\Enums\DocumentStatus::Pending && ! $current->replacement_requested) {
+            return ApiResponse::error('This document is already submitted and pending administrator review.', [], 422);
+        }
+        if ($request->document_type === VerificationDocumentType::Other->value
+            && $request->document_subtype === 'portfolio'
+            && $current?->status === \App\Enums\DocumentStatus::Pending
+            && $current->original_name === $request->file('document')->getClientOriginalName()) {
+            return ApiResponse::error('This portfolio file is already submitted and pending administrator review.', [], 422);
         }
 
         $disk = config('webis.uploads.disk');
