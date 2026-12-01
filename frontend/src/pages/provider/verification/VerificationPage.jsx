@@ -182,7 +182,7 @@ export default function ProviderVerificationPage() {
               {document.label}
             </label>
             {latestDocuments[document.key]?.status === 'pending' && <p className="mb-2 text-sm text-amber-700">Submitted for administrator review. Choose a new file and upload to request resubmission.</p>}
-            <p className="mb-2 text-xs text-ink-muted">{document.imageOnly ? 'JPG, PNG, or WebP only.' : 'JPEG, PNG, WebP, or PDF.'} Maximum 4 MB.</p>
+            <p className="mb-2 text-xs text-ink-muted">{document.imageOnly ? 'JPG, PNG, or WebP only. Maximum 4 MB.' : 'JPEG, PNG, WebP, or PDF. Maximum 25 MB.'}</p>
             <input
               id={`${document.key}-file`}
               type="file"

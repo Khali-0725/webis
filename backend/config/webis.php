@@ -42,7 +42,8 @@ return [
         'image_mimes' => ['jpg', 'jpeg', 'png', 'webp'],
         'image_max_kb' => 4096,
         'document_mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
-        'document_max_kb' => 8192,
+        // Optional certificates and portfolios may be PDF files up to 25 MB.
+        'document_max_kb' => 25600,
     ],
 
     /*
