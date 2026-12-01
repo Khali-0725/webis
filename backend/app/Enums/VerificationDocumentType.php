@@ -24,7 +24,7 @@ enum VerificationDocumentType: string
             self::GovernmentId => 'Government-issued ID',
             self::BarangayClearance => 'Barangay Clearance',
             self::NbiClearance => 'NBI Clearance',
-            self::SkillCertificate => 'Skill Certificate / TESDA',
+            self::SkillCertificate => 'Certificate',
             self::BusinessPermit => 'Business Permit',
             self::Other => 'Other Document',
         };

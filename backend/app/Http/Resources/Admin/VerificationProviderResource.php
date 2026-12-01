@@ -12,7 +12,7 @@ class VerificationProviderResource extends JsonResource
     {
         $documents = $this->verificationDocuments->sortByDesc('id')->values();
         $required = [];
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::BusinessPermit] as $type) {
+        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
             $current = $documents->first(fn ($document) => $document->document_type === $type);
             $required[$type->value] = $current?->status->value ?? 'missing';
         }

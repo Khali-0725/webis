@@ -141,7 +141,7 @@ class VerificationController extends Controller
     {
         DB::transaction(function () use ($request, $providerProfile) {
             $profile = ProviderProfile::whereKey($providerProfile->id)->lockForUpdate()->firstOrFail();
-            foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::BusinessPermit] as $requiredType) {
+            foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $requiredType) {
                 $currentDocument = $profile->verificationDocuments()
                     ->where('document_type', $requiredType->value)
                     ->orderByDesc('id')
@@ -206,7 +206,8 @@ class VerificationController extends Controller
     {
         if (! in_array($document->document_type, [
             VerificationDocumentType::GovernmentId,
-            VerificationDocumentType::BusinessPermit,
+            VerificationDocumentType::SkillCertificate,
+            VerificationDocumentType::BarangayClearance,
         ], true)) {
             return false;
         }
@@ -222,7 +223,7 @@ class VerificationController extends Controller
         $query ??= ProviderProfile::query();
 
         $query->where('verification_status', VerificationStatus::Pending->value);
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::BusinessPermit] as $type) {
+        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
             $this->whereCurrentRequiredDocument($query, $type, DocumentStatus::Approved);
         }
 
@@ -238,7 +239,9 @@ class VerificationController extends Controller
                 $pending->whereDoesntHave('verificationDocuments', function (Builder $documents) {
                     $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::GovernmentId, DocumentStatus::Approved);
                 })->orWhereDoesntHave('verificationDocuments', function (Builder $documents) {
-                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::BusinessPermit, DocumentStatus::Approved);
+                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::SkillCertificate, DocumentStatus::Approved);
+                })->orWhereDoesntHave('verificationDocuments', function (Builder $documents) {
+                    $this->constrainCurrentRequiredDocument($documents, VerificationDocumentType::BarangayClearance, DocumentStatus::Approved);
                 });
             });
 

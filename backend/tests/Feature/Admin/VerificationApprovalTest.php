@@ -56,15 +56,17 @@ class VerificationApprovalTest extends TestCase
         $this->actingAs($provider)->getJson('/api/payments')->assertForbidden();
     }
 
-    public function test_both_required_documents_and_final_decision_verify_provider(): void
+    public function test_all_required_documents_and_final_decision_verify_provider(): void
     {
         $admin = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create();
         $id = $this->makeDocument($profile->id);
-        $permit = $this->makeDocument($profile->id, VerificationDocumentType::BusinessPermit);
+        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
+        $clearance = $this->makeDocument($profile->id, VerificationDocumentType::BarangayClearance);
 
         $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$id->id}/approve")->assertOk();
-        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$permit->id}/approve")->assertOk();
+        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$certificate->id}/approve")->assertOk();
+        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$clearance->id}/approve")->assertOk();
         $this->assertEquals(VerificationStatus::Pending, $profile->fresh()->verification_status);
 
         $this->actingAs($admin)->patchJson("/api/admin/verification/providers/{$profile->id}/approve")->assertOk();
@@ -78,8 +80,10 @@ class VerificationApprovalTest extends TestCase
         $profile = ProviderProfile::factory()->create();
         $oldId = $this->makeDocument($profile->id);
         $oldId->forceFill(['status' => DocumentStatus::Approved])->save();
-        $permit = $this->makeDocument($profile->id, VerificationDocumentType::BusinessPermit);
-        $permit->forceFill(['status' => DocumentStatus::Approved])->save();
+        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
+        $certificate->forceFill(['status' => DocumentStatus::Approved])->save();
+        $clearance = $this->makeDocument($profile->id, VerificationDocumentType::BarangayClearance);
+        $clearance->forceFill(['status' => DocumentStatus::Approved])->save();
         $replacement = $this->makeDocument($profile->id);
 
         $this->actingAs($admin)->patchJson("/api/admin/verification/providers/{$profile->id}/approve")
@@ -101,18 +105,21 @@ class VerificationApprovalTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.id', $profile->id)
             ->assertJsonPath('data.0.required_documents.government_id', 'missing')
-            ->assertJsonPath('data.0.required_documents.business_permit', 'missing');
+            ->assertJsonPath('data.0.required_documents.skill_certificate', 'missing')
+            ->assertJsonPath('data.0.required_documents.barangay_clearance', 'missing');
     }
 
-    public function test_pending_activation_requires_both_latest_required_documents_approved(): void
+    public function test_pending_activation_requires_all_latest_required_documents_approved(): void
     {
         $admin = User::factory()->admin()->create();
         $unverified = ProviderProfile::factory()->create();
         $ready = ProviderProfile::factory()->create();
         $id = $this->makeDocument($ready->id);
-        $permit = $this->makeDocument($ready->id, VerificationDocumentType::BusinessPermit);
+        $certificate = $this->makeDocument($ready->id, VerificationDocumentType::SkillCertificate);
+        $clearance = $this->makeDocument($ready->id, VerificationDocumentType::BarangayClearance);
         $id->forceFill(['status' => DocumentStatus::Approved])->save();
-        $permit->forceFill(['status' => DocumentStatus::Approved])->save();
+        $certificate->forceFill(['status' => DocumentStatus::Approved])->save();
+        $clearance->forceFill(['status' => DocumentStatus::Approved])->save();
 
         $this->actingAs($admin)
             ->getJson('/api/admin/verification/providers?status=pending&ready=false')
@@ -132,9 +139,11 @@ class VerificationApprovalTest extends TestCase
         $admin = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create();
         $id = $this->makeDocument($profile->id);
-        $permit = $this->makeDocument($profile->id, VerificationDocumentType::BusinessPermit);
+        $certificate = $this->makeDocument($profile->id, VerificationDocumentType::SkillCertificate);
+        $clearance = $this->makeDocument($profile->id, VerificationDocumentType::BarangayClearance);
         $id->forceFill(['status' => DocumentStatus::Approved])->save();
-        $permit->forceFill(['status' => DocumentStatus::Approved])->save();
+        $certificate->forceFill(['status' => DocumentStatus::Approved])->save();
+        $clearance->forceFill(['status' => DocumentStatus::Approved])->save();
         $replacement = $this->makeDocument($profile->id);
 
         $this->actingAs($admin)

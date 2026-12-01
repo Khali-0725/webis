@@ -70,7 +70,8 @@ class VerificationDocumentController extends Controller
 
                 $required = in_array($request->document_type, [
                     VerificationDocumentType::GovernmentId->value,
-                    VerificationDocumentType::BusinessPermit->value,
+                    VerificationDocumentType::SkillCertificate->value,
+                    VerificationDocumentType::BarangayClearance->value,
                 ], true);
                 if ($required && $locked->verification_status !== VerificationStatus::Pending) {
                     $locked->forceFill([

@@ -12,7 +12,8 @@ import { VerificationDocumentPreview } from '@/components/verification/Verificat
 
 const REQUIRED_DOCUMENTS = [
   { value: 'government_id', label: 'Government-issued ID' },
-  { value: 'business_permit', label: 'Business Permit' },
+  { value: 'skill_certificate', label: 'Certificate' },
+  { value: 'barangay_clearance', label: 'Barangay Clearance' },
 ];
 
 export default function ProviderVerificationPage() {
@@ -20,7 +21,7 @@ export default function ProviderVerificationPage() {
   const { refreshUser } = useAuth();
   const statusQuery = useQuery({ queryKey: ['provider', 'verification'], queryFn: verificationApi.myStatus });
   const [uploadingType, setUploadingType] = useState(null);
-  const [files, setFiles] = useState({ government_id: null, business_permit: null });
+  const [files, setFiles] = useState({ government_id: null, skill_certificate: null, barangay_clearance: null });
   const [notice, setNotice] = useState(null);
   const [previewDocument, setPreviewDocument] = useState(null);
   const documents = Array.isArray(statusQuery.data?.documents) ? statusQuery.data.documents : [];
@@ -60,14 +61,14 @@ export default function ProviderVerificationPage() {
   return (
     <Card title={<span className="inline-flex flex-wrap items-center gap-2">Provider verification {statusQuery.data?.verification_status === 'approved' && <VerifiedBadge verified />}</span>} className="mx-auto max-w-2xl">
       <p className="mb-4 text-sm text-ink-muted">
-        Upload a government-issued ID and a business permit. An administrator reviews each document, then makes a final provider decision. Business features remain unavailable until approval.
+        Upload a government-issued ID, certificate, and barangay clearance. An administrator reviews each document, then makes a final provider decision. Business features remain unavailable until approval.
       </p>
       <p className="mb-4 text-xs text-ink-muted">
         SERBISYOLINK verification means documents were reviewed by an administrator. It does not establish government validation, background clearance, or a guarantee of safety.
       </p>
       {statusQuery.data?.verification_status === 'approved' && (
         <Alert tone="warning" className="mb-4">
-          Uploading a replacement government ID or business permit will pause your verified status and provider business access until both current required documents receive final approval again.
+        Uploading a replacement document will pause your verified status and provider business access until all current required documents receive final approval again.
         </Alert>
       )}
       {statusQuery.isPending && <LoadingState label="Loading verification status…" />}
@@ -79,9 +80,9 @@ export default function ProviderVerificationPage() {
           </div>}
           {statusQuery.data.rejection_reason && <p className="mt-2 text-sm text-ink-muted">Reason: {statusQuery.data.rejection_reason}</p>}
           <ul className="mt-3 space-y-1 text-sm text-ink-muted">
-            {['government_id', 'business_permit'].map((requiredType) => {
+            {REQUIRED_DOCUMENTS.map(({ value: requiredType, label }) => {
               const current = statusQuery.data.documents.find((doc) => doc.document_type === requiredType);
-              return <li key={requiredType}>{requiredType === 'government_id' ? 'Government-issued ID' : 'Business permit'}: {current?.status === 'approved' ? 'Approved' : current?.status === 'rejected' ? 'Rejected — replace this document' : 'Required or under review'}</li>;
+              return <li key={requiredType}>{label}: {current?.status === 'approved' ? 'Approved' : current?.status === 'rejected' ? 'Rejected — replace this document' : 'Required or under review'}</li>;
             })}
           </ul>
           {documents.length > 0 && (

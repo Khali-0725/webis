@@ -20,6 +20,7 @@ export function ApiStatusCard() {
   });
 
   return (
+    <>
     <Card>
       <CardHeader title="System status" />
       <CardBody>
@@ -56,15 +57,15 @@ export function ApiStatusCard() {
               <dt className="text-xs text-ink-muted">Environment</dt>
               <dd className="mt-1 text-sm font-medium text-ink">{data.environment}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-ink-muted">Server time</dt>
-              <dd className="mt-1 text-sm font-medium text-ink">
-                {new Date(data.time).toLocaleTimeString()}
-              </dd>
-            </div>
           </dl>
         )}
       </CardBody>
     </Card>
+    {data?.time && (
+      <p className="mt-2 text-right text-xs text-ink-muted">
+        Server time: {new Date(data.time).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila' })}
+      </p>
+    )}
+    </>
   );
 }

@@ -13,12 +13,12 @@ class DemoVerificationDocuments
 {
     public static function createFor(ProviderProfile $profile, User $admin): void
     {
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::BusinessPermit] as $type) {
+        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
             if ($profile->verificationDocuments()->where('document_type', $type->value)->exists()) {
                 continue;
             }
 
-            $label = $type === VerificationDocumentType::GovernmentId ? 'GOVERNMENT ID' : 'BUSINESS PERMIT';
+            $label = $type->label();
             $image = imagecreatetruecolor(900, 540);
             $background = imagecolorallocate($image, 244, 245, 247);
             $ink = imagecolorallocate($image, 26, 40, 63);

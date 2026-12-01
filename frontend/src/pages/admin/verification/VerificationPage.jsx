@@ -64,7 +64,7 @@ export default function AdminVerificationPage() {
         setNotice({ tone: 'success', message: 'Replacement requested from provider.' });
       } else if (action.decision === 'approve') {
         await verificationApi.approveDocument(action.id);
-        setNotice({ tone: 'success', message: 'Document approved. Both required documents and a final provider decision are still needed.' });
+        setNotice({ tone: 'success', message: 'Document approved. All three required documents and a final provider decision are still needed.' });
       } else {
         await verificationApi.rejectDocument(action.id, reason);
         setNotice({ tone: 'success', message: 'Document rejected with the recorded reason.' });
@@ -86,7 +86,7 @@ export default function AdminVerificationPage() {
         a criminal background check, or a guarantee of safety.
       </p>
       <p className="mb-4 text-sm text-ink-muted">
-        Providers start in Unverified. After both required documents are approved, they move to Pending Activation for final approval.
+        Providers start in Unverified. After all three required documents are approved, they move to Pending Activation for final approval.
       </p>
       {notice && <Alert tone={notice.tone} className="mb-4">{notice.message}</Alert>}
 
@@ -121,7 +121,8 @@ export default function AdminVerificationPage() {
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <span>Government ID: {profile.required_documents.government_id}</span>
-                <span>Business permit: {profile.required_documents.business_permit}</span>
+                <span>Certificate: {profile.required_documents.skill_certificate}</span>
+                <span>Barangay Clearance: {profile.required_documents.barangay_clearance}</span>
               </div>
               {profile.rejection_reason && <p className="mt-2 text-sm text-ink-muted">Reason: {profile.rejection_reason}</p>}
               {profile.documents.length === 0 ? (
@@ -145,11 +146,11 @@ export default function AdminVerificationPage() {
                   ))}
                 </ul>
               )}
-              {profile.verification_status !== 'approved' && profile.required_documents.government_id === 'approved' && profile.required_documents.business_permit === 'approved' && (
+              {profile.verification_status !== 'approved' && profile.required_documents.government_id === 'approved' && profile.required_documents.skill_certificate === 'approved' && profile.required_documents.barangay_clearance === 'approved' && (
                 <Button className="mt-3" size="sm" onClick={() => setAction({ kind: 'provider', providerId: profile.id })}>Verify provider</Button>
               )}
-              {profile.verification_status !== 'approved' && (profile.required_documents.government_id !== 'approved' || profile.required_documents.business_permit !== 'approved') && (
-                <p className="mt-3 text-sm text-ink-muted">The provider must submit any outstanding documents. Review and approve the government ID and business permit before final verification.</p>
+              {profile.verification_status !== 'approved' && (profile.required_documents.government_id !== 'approved' || profile.required_documents.skill_certificate !== 'approved' || profile.required_documents.barangay_clearance !== 'approved') && (
+                <p className="mt-3 text-sm text-ink-muted">The provider must submit any outstanding documents. Review and approve the government ID, certificate, and barangay clearance before final verification.</p>
               )}
             </div>
           ))}
@@ -161,7 +162,7 @@ export default function AdminVerificationPage() {
 
       <ConfirmDialog open={Boolean(action)} onClose={() => { setAction(null); setActionError(null); setReason(''); }}
         onConfirm={runAction} title={action?.kind === 'provider' ? 'Verify this provider?' : action?.kind === 'replacement' ? 'Request a replacement?' : `${action?.decision === 'reject' ? 'Decline' : 'Approve'} selected document${action?.kind === 'bulk' ? 's' : ''}?`}
-        description={action?.kind === 'provider' ? 'Both required documents must already be approved.' : action?.kind === 'replacement' ? 'The provider will be allowed to upload a new copy of this approved document.' : 'This decision is recorded in the audit log.'}
+        description={action?.kind === 'provider' ? 'All three required documents must already be approved.' : action?.kind === 'replacement' ? 'The provider will be allowed to upload a new copy of this approved document.' : 'This decision is recorded in the audit log.'}
         confirmLabel={action?.kind === 'provider' ? 'Verify provider' : action?.kind === 'replacement' ? 'Request replacement' : action?.decision === 'reject' ? 'Decline' : 'Approve'}
         tone={action?.decision === 'reject' ? 'danger' : 'primary'} loading={busy} error={actionError}>
         {action?.decision === 'reject' && <Input label="Reason for declining" required value={reason} onChange={(event) => setReason(event.target.value)} />}

@@ -20,7 +20,7 @@ const profile = {
   owner_name: 'Joshua Apilado',
   verification_status: 'pending',
   rejection_reason: null,
-  required_documents: { government_id: 'approved', business_permit: 'missing' },
+  required_documents: { government_id: 'approved', skill_certificate: 'missing', barangay_clearance: 'missing' },
   documents: [document],
 };
 
@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 describe('verification document preview', () => {
-  it('shows an admin the private image inside WEBIS and explains the missing permit', async () => {
+  it('shows an admin the private image and explains missing verification documents', async () => {
     setSession(makeUser({ role: 'admin' }));
     const get = vi.spyOn(api, 'get').mockImplementation((path, options) => {
       if (path === '/admin/verification/documents') {
@@ -62,8 +62,8 @@ describe('verification document preview', () => {
 
     await user.click(screen.getByRole('tab', { name: /Unverified/ }));
     expect(await screen.findByText('Joshua Apilado')).toBeInTheDocument();
-    expect(screen.getByText(/business permit.*missing/i)).toBeInTheDocument();
-    expect(screen.getByText(/both required documents.*Verify provider/i)).toBeInTheDocument();
+    expect(screen.getByText(/certificate.*missing/i)).toBeInTheDocument();
+    expect(screen.getByText(/all three required documents are approved.*Pending Activation/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View government-id.jpg' }));
 
     expect(await screen.findByRole('img', { name: 'government-id.jpg' })).toHaveAttribute('src', 'blob:verification-preview');
@@ -76,7 +76,7 @@ describe('verification document preview', () => {
     setSession(makeUser({ role: 'provider' }));
     vi.spyOn(api, 'get').mockImplementation((path, options) => {
       if (path === '/provider/verification') {
-        return Promise.resolve(apiResponse({ verification_status: 'pending', rejection_reason: null, documents: [{ ...document, original_name: 'permit.pdf', document_type: 'business_permit' }] }));
+        return Promise.resolve(apiResponse({ verification_status: 'pending', rejection_reason: null, documents: [{ ...document, original_name: 'certificate.pdf', document_type: 'skill_certificate' }] }));
       }
       if (path === '/files/verification-document/1' && options?.responseType === 'blob') {
         return Promise.resolve({ data: new Blob(['%PDF-test'], { type: 'application/pdf' }) });
@@ -86,8 +86,8 @@ describe('verification document preview', () => {
     const user = userEvent.setup();
     renderWithProviders(<ProviderVerificationPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'View permit.pdf' }));
-    expect(await screen.findByTitle('permit.pdf')).toHaveAttribute('src', 'blob:verification-preview');
+    await user.click(await screen.findByRole('button', { name: 'View certificate.pdf' }));
+    expect(await screen.findByTitle('certificate.pdf')).toHaveAttribute('src', 'blob:verification-preview');
   });
 
   it('shows a readable error when the signed-in file request fails', async () => {

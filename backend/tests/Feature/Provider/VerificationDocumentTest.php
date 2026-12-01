@@ -41,7 +41,7 @@ class VerificationDocumentTest extends TestCase
         Storage::fake('local');
         $provider = User::factory()->provider()->create();
         $profile = ProviderProfile::factory()->verified()->create(['user_id' => $provider->id]);
-        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::BusinessPermit] as $type) {
+        foreach ([VerificationDocumentType::GovernmentId, VerificationDocumentType::SkillCertificate, VerificationDocumentType::BarangayClearance] as $type) {
             $document = ProviderVerificationDocument::create([
                 'provider_profile_id' => $profile->id,
                 'document_type' => $type,
@@ -63,14 +63,14 @@ class VerificationDocumentTest extends TestCase
         $this->actingAs($provider)->getJson('/api/bookings')->assertForbidden();
     }
 
-    public function test_optional_document_does_not_revoke_approved_status(): void
+    public function test_legacy_optional_document_does_not_revoke_approved_status(): void
     {
         Storage::fake('local');
         $provider = User::factory()->provider()->create();
         $profile = ProviderProfile::factory()->verified()->create(['user_id' => $provider->id]);
 
         $this->actingAs($provider)->postJson('/api/provider/verification/documents', [
-            'document_type' => VerificationDocumentType::SkillCertificate->value,
+            'document_type' => VerificationDocumentType::BusinessPermit->value,
             'document' => UploadedFile::fake()->create('certificate.pdf', 100, 'application/pdf'),
         ])->assertOk();
 
