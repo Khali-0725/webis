@@ -20,6 +20,8 @@ const DOCUMENTS = [
   { key: 'skill_certificate', value: 'skill_certificate', label: 'Professional Certificate (TESDA/PRC/Training)', required: false },
   { key: 'portfolio', value: 'other', subtype: 'portfolio', label: 'Portfolio / Previous Work', required: false, multiple: true },
 ];
+const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE_BYTES = 25 * 1024 * 1024;
 
 export default function ProviderVerificationPage() {
   const queryClient = useQueryClient();
@@ -37,6 +39,22 @@ export default function ProviderVerificationPage() {
     result[document.key] = documents.find((item) => item.document_type === document.value && item.document_subtype === (document.subtype ?? null));
     return result;
   }, {});
+
+  const handleFileChange = (event, document) => {
+    const file = event.target.files?.[0] ?? null;
+    const maxBytes = document.imageOnly ? MAX_IMAGE_SIZE_BYTES : MAX_DOCUMENT_SIZE_BYTES;
+    const maxLabel = document.imageOnly ? '4 MB' : '25 MB';
+
+    if (file && file.size > maxBytes) {
+      event.target.value = '';
+      setFiles((current) => ({ ...current, [document.key]: null }));
+      setNotice({ tone: 'error', message: `${file.name} exceeds the ${maxLabel} limit. Choose a smaller file.` });
+      return;
+    }
+
+    setNotice(null);
+    setFiles((current) => ({ ...current, [document.key]: file }));
+  };
 
   const handleSubmit = async (e, documentType) => {
     e.preventDefault();
@@ -165,7 +183,7 @@ export default function ProviderVerificationPage() {
           ) : (
             <form key={document.key} onSubmit={(event) => handleSubmit(event, document.key)} className="mb-3 rounded-lg border border-line p-3 last:mb-0">
               <label htmlFor={`${document.key}-file`} className="mb-1 block text-sm font-semibold text-ink">{document.label}</label>
-              <input id={`${document.key}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))} className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700" />
+              <input id={`${document.key}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => handleFileChange(event, document)} className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700" />
               <Button type="submit" className="mt-3" loading={uploadingType === document.key} disabled={!files[document.key] || Boolean(uploadingType)}>Upload {document.label}</Button>
             </form>
           ))}
@@ -189,7 +207,7 @@ export default function ProviderVerificationPage() {
               accept={document.imageOnly ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,application/pdf'}
               capture={document.capture}
               multiple={document.multiple}
-              onChange={(e) => setFiles((current) => ({ ...current, [document.key]: e.target.files[0] ?? null }))}
+              onChange={(event) => handleFileChange(event, document)}
               className="block w-full text-sm text-ink-muted file:mr-4 file:rounded-lg file:border-0 file:bg-navy-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-navy-700 hover:file:bg-navy-100"
             />
             <Button type="submit" className="mt-3" loading={uploadingType === document.key} disabled={!files[document.key] || Boolean(uploadingType)}>
