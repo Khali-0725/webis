@@ -62,6 +62,7 @@ export default function ProviderVerificationPage() {
     try {
       await verificationApi.uploadDocument(formData);
       await queryClient.invalidateQueries({ queryKey: ['provider', 'verification'] });
+      await statusQuery.refetch();
       await refreshUser();
       setNotice({ tone: 'success', message: 'Document submitted for administrator review.' });
       setFiles((current) => ({ ...current, [documentType]: null }));
