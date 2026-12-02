@@ -28,6 +28,28 @@ class SuspensionAppealTest extends TestCase
         $this->actingAs($client)->getJson('/api/bookings')->assertUnauthorized();
     }
 
+    public function test_provider_appeal_notifies_active_admin_and_super_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $superAdmin = User::factory()->superAdmin()->create();
+        $provider = User::factory()->provider()->create(['password' => 'Secret123!']);
+
+        $this->actingAs($admin)->patchJson("/api/admin/users/{$provider->id}/suspend", [
+            'basis' => 'Reported incident',
+            'reason' => 'Pending investigation of a report.',
+            'days' => 7,
+        ])->assertOk();
+
+        $this->postJson('/api/appeals', [
+            'email' => $provider->email,
+            'password' => 'Secret123!',
+            'explanation' => 'Please review this suspension and the attached records.',
+        ])->assertCreated();
+
+        $this->assertSame('suspension.appeal_submitted', $admin->notifications()->first()->data['event']);
+        $this->assertSame('suspension.appeal_submitted', $superAdmin->notifications()->first()->data['event']);
+    }
+
     public function test_admin_decision_is_audited_and_only_current_suspension_is_restored(): void
     {
         $admin = User::factory()->admin()->create();

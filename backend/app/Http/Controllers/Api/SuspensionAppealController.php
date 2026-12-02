@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\SuspensionAppeal;
 use App\Models\User;
+use App\Notifications\AccountEventNotification;
 use App\Support\Api\ApiResponse;
 use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
@@ -33,8 +35,8 @@ class SuspensionAppealController extends Controller
             'password' => ['required', 'string'],
             'explanation' => ['required', 'string', 'min:20', 'max:3000'],
         ]);
-        $appeal = DB::transaction(function () use ($data, $request) {
-            $user = $this->authenticateCredentials($data);
+        $user = $this->authenticateCredentials($data);
+        $appeal = DB::transaction(function () use ($data, $request, $user) {
             $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             if ($user->status !== UserStatus::Suspended || $user->terminated_at !== null) {
                 throw DomainException::conflict('This account has no active suspension to appeal.');
@@ -52,6 +54,15 @@ class SuspensionAppealController extends Controller
             AuditLogger::record($user, 'suspension.appealed', $appeal, [], $request);
             return $appeal;
         });
+
+        User::whereIn('role', [UserRole::Admin->value, UserRole::SuperAdmin->value])
+            ->where('status', UserStatus::Active->value)
+            ->get()
+            ->each(fn (User $admin) => $admin->notify(new AccountEventNotification(
+                'suspension.appeal_submitted',
+                "A new suspension appeal from {$user->full_name} is awaiting review.",
+                '/admin/appeals',
+            )));
 
         return ApiResponse::created(['id' => $appeal->id, 'status' => 'pending'], 'Appeal submitted.');
     }
