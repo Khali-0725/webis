@@ -11,18 +11,14 @@ namespace App\Enums;
  */
 enum PaymentMethodType: string
 {
-    case QrPh = 'qrph';
-    case Gcash = 'gcash';
-    case Maya = 'maya';
-    case Bank = 'bank';
+    case QrPh = 'QR CODE';
+    
 
     public function label(): string
     {
         return match ($this) {
-            self::QrPh => 'QR Ph',
-            self::Gcash => 'GCash',
-            self::Maya => 'Maya',
-            self::Bank => 'Bank Transfer',
+            self::QrPh => 'QR CODE',
+            
         };
     }
 
