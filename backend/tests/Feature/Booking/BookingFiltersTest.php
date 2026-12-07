@@ -48,4 +48,33 @@ class BookingFiltersTest extends TestCase
         $this->actingAs($admin)->getJson('/api/bookings?start_date=2026-11-13&end_date=2026-11-10')
             ->assertUnprocessable();
     }
+
+    public function test_provider_report_queries_only_return_own_bookings_within_inclusive_scheduled_dates(): void
+    {
+        $provider = ProviderProfile::factory()->verified()->create();
+        $other = ProviderProfile::factory()->verified()->create();
+        $attributes = ['provider_profile_id' => $provider->id];
+        $start = Booking::factory()->create([...$attributes, 'scheduled_date' => '2026-12-06']);
+        $end = Booking::factory()->create([...$attributes, 'scheduled_date' => '2026-12-08']);
+        Booking::factory()->create([...$attributes, 'scheduled_date' => '2026-12-05']);
+        Booking::factory()->create([...$attributes, 'scheduled_date' => '2026-12-09']);
+        Booking::factory()->create(['provider_profile_id' => $other->id, 'scheduled_date' => '2026-12-07']);
+
+        \App\Models\Payment::factory()->verified()->create([
+            'booking_id' => $start->id,
+            'client_id' => $start->client_id,
+            'provider_profile_id' => $provider->id,
+        ]);
+
+        $path = '/api/bookings?start_date=2026-12-06&end_date=2026-12-08&per_page=1&sort=oldest&provider_id='.$other->id;
+        $this->actingAs($provider->user)->getJson($path)
+            ->assertOk()->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.id', $start->id)
+            ->assertJsonPath('data.0.provider_name', $provider->user->full_name)
+            ->assertJsonPath('data.0.payment_status_label', 'Verified')
+            ->assertJsonMissingPath('data.0.location')
+            ->assertJsonMissingPath('data.0.payment');
+        $this->getJson($path.'&page=2')->assertOk()->assertJsonPath('data.0.id', $end->id);
+        $this->getJson('/api/bookings?start_date=2026-12-08&end_date=2026-12-06')->assertUnprocessable();
+    }
 }

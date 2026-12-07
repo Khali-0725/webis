@@ -55,7 +55,7 @@ class BookingController extends Controller
 
         if ($user->isProvider()) {
             $profile = $user->providerProfile()->firstOrFail();
-            $query->forProvider($profile->id);
+            $query->forProvider($profile->id)->with('payment');
         } elseif ($user->isClient()) {
             $query->forClient($user->id);
         }

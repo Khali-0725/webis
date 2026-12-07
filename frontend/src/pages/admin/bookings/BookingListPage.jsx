@@ -1,6 +1,4 @@
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { createBookingRecordsPdf } from '@/utils/pdfDownloads';
+import { BookingExportButton } from '@/components/bookings/BookingExportButton';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,7 +31,6 @@ export default function AdminBookingListPage() {
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
-  const [exportRange, setExportRange] = useState(null);
   const params = {
     ...(search.trim() ? { search: search.trim() } : {}),
     ...(status ? { status } : {}), ...(trashed ? { trashed } : {}),
@@ -59,31 +56,6 @@ export default function AdminBookingListPage() {
   const bookings = data?.items ?? [];
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'bookings'] });
 
-  const exportMutation = useMutation({
-    mutationFn: async (range) => {
-      const filters = { ...params, ...range, per_page: 100 };
-      const records = [];
-      let exportPage = 1;
-      let lastPage;
-      do {
-        const result = await bookingApi.list({ ...filters, page: exportPage });
-        records.push(...result.items);
-        lastPage = result.meta?.last_page ?? 1;
-        exportPage += 1;
-      } while (exportPage <= lastPage);
-      return records;
-    },
-    onSuccess: (records, range) => {
-      if (!records.length) {
-        setNotice({ tone: 'warning', message: 'No bookings were found for the selected dates and filters.' });
-      } else {
-        createBookingRecordsPdf(records, range.start_date, range.end_date).save('serbisyolink-booking-records.pdf');
-        setNotice(null);
-      }
-      setExportRange(null);
-    },
-  });
-
   const restoreMutation = useMutation({
     mutationFn: bookingApi.restore,
     onSuccess: () => {
@@ -104,7 +76,7 @@ export default function AdminBookingListPage() {
 
   return (
     <Card title="All Bookings" action={<div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" onClick={() => { exportMutation.reset(); setExportRange({ start_date: recordFilters.start_date, end_date: recordFilters.end_date }); }}>Export PDF</Button>
+      <BookingExportButton filters={params} confirmLabel="Download PDF" />
       <TrashToggle superAdminOnly value={trashed} onChange={(v) => { setTrashed(v); setPage(1); }} />
     </div>}>
       {notice && (
@@ -202,16 +174,6 @@ export default function AdminBookingListPage() {
       )}
 
       <Pagination meta={data?.meta} onChange={setPage} />
-
-      <ConfirmDialog open={Boolean(exportRange)} onClose={() => setExportRange(null)} onConfirm={() => exportMutation.mutate(exportRange)}
-        title="Export booking records" description="Review the scheduled date range. The export includes all bookings that match the selected dates and current filters."
-        confirmLabel="Download PDF" loading={exportMutation.isPending} error={exportMutation.error?.message}
-        disabled={!exportRange?.start_date || !exportRange?.end_date || exportRange.start_date > exportRange.end_date}>
-        {exportRange && <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Start Date" type="date" disabled={exportMutation.isPending} value={exportRange.start_date} max={exportRange.end_date || undefined} onChange={(event) => setExportRange({ ...exportRange, start_date: event.target.value })} />
-          <Input label="End Date" type="date" disabled={exportMutation.isPending} value={exportRange.end_date} min={exportRange.start_date || undefined} onChange={(event) => setExportRange({ ...exportRange, end_date: event.target.value })} />
-        </div>}
-      </ConfirmDialog>
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

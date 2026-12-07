@@ -16,7 +16,10 @@ class BookingResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'provider_name' => $this->when($request->user()?->isAdmin(), fn () => $this->providerProfile?->user?->full_name),
+            'provider_name' => $this->when(
+                ($request->user()?->isAdmin() || $request->user()?->isProvider()) && $this->resource->relationLoaded('providerProfile'),
+                fn () => $this->providerProfile?->user?->full_name,
+            ),
             'payment_status_label' => $this->whenLoaded('payment', fn () => $this->payment?->status?->label()),
             'booking_code' => $this->booking_code,
             'status' => $this->status->value,

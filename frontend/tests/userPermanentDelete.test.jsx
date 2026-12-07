@@ -67,9 +67,8 @@ describe('super administrator user archive', () => {
     expect(screen.getByRole('button', { name: 'Restore Deleted Provider' })).toBeInTheDocument();
   });
 
-  it('uses accessible neutral icons for terminate and delete while preventing self-deletion', async () => {
-    setSession(makeUser({ role: 'admin' }));
-    const user = userEvent.setup();
+  it.each(['admin', 'super_admin'])('keeps the remaining account actions for %s', async (role) => {
+    setSession(makeUser({ role }));
     userApi.list.mockResolvedValue({
       items: [
         { id: 2, full_name: 'Target User', email: 'target@example.com', role_label: 'Client', status: 'active', status_label: 'Active' },
@@ -79,19 +78,14 @@ describe('super administrator user archive', () => {
     });
     renderWithProviders(<UserListPage />);
 
-    const terminate = await screen.findByRole('button', { name: 'Terminate Target User' });
-    const remove = screen.getByRole('button', { name: 'Delete Target User' });
-    expect(terminate).toHaveTextContent('');
-    expect(remove).toHaveTextContent('');
-    expect(terminate.querySelector('svg')).toBeInTheDocument();
-    expect(remove.querySelector('svg')).toBeInTheDocument();
-    expect(terminate).not.toHaveClass('bg-red-600');
-    expect(remove).not.toHaveClass('bg-red-600');
+    const suspend = await screen.findByRole('button', { name: 'Suspend Target User' });
+    expect(screen.queryByRole('button', { name: 'Flag Target User' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Terminate Target User' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Target User' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete Target User' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Delete Demo Client' })).toBeDisabled();
-
-    await user.click(terminate);
-    expect(screen.getByRole('button', { name: 'Terminate account' })).not.toHaveClass('bg-red-600');
-    expect(screen.getByText('Terminate Target User?')).toBeInTheDocument();
+    await userEvent.setup().click(suspend);
+    expect(screen.getByRole('dialog', { name: 'Suspend Target User?' })).toBeInTheDocument();
   });
 
   it('does not offer archive access or permanent deletion to an Administrator', async () => {

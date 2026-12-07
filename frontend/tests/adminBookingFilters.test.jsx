@@ -45,8 +45,8 @@ it('exports every page in the reviewed scheduled range using the active filters'
 
   fireEvent.change(await screen.findByRole('combobox', { name: 'Filter by status' }), { target: { value: 'accepted' } });
   fireEvent.click(screen.getByRole('button', { name: 'Export PDF' }));
-  fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-12-06' } });
-  fireEvent.change(screen.getByLabelText('End Date'), { target: { value: '2026-12-08' } });
+  fireEvent.change(screen.getByLabelText(/Start Date/), { target: { value: '2026-12-06' } });
+  fireEvent.change(screen.getByLabelText(/End Date/), { target: { value: '2026-12-08' } });
   fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
 
   await waitFor(() => expect(createBookingRecordsPdf).toHaveBeenCalledWith([first, second], '2026-12-06', '2026-12-08'));

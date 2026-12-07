@@ -19,16 +19,6 @@ export const userApi = {
     return unwrap(response);
   },
 
-  async flag(id, payload) {
-    const response = await api.post('/admin/users/' + id + '/flags', payload);
-    return unwrap(response);
-  },
-
-  async terminate(id, payload) {
-    const response = await api.patch(`/admin/users/${id}/terminate`, payload);
-    return unwrap(response);
-  },
-
   async restoreTerminated(id, reason) {
     const response = await api.patch(`/admin/users/${id}/restore-terminated`, typeof reason === 'string' ? { reason } : reason);
     return unwrap(response);

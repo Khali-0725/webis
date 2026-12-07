@@ -14,30 +14,30 @@ const amount = (value) => `PHP ${Number(value || 0).toLocaleString('en-PH', {
   maximumFractionDigits: 2,
 })}`;
 
-function heading(doc, title, subtitle) {
+function heading(doc, title, subtitle, right = RIGHT) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.text(title, LEFT, 20);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.text(doc.splitTextToSize(pdfValue(subtitle), RIGHT - LEFT), LEFT, 28);
+  doc.text(doc.splitTextToSize(pdfValue(subtitle), right - LEFT), LEFT, 28);
   doc.setDrawColor(190, 201, 219);
-  doc.line(LEFT, 35, RIGHT, 35);
+  doc.line(LEFT, 35, right, 35);
   return 43;
 }
 
-function row(doc, cells, widths, y, header = false) {
+function row(doc, cells, widths, y, header = false, { right = RIGHT, bottom = BOTTOM } = {}) {
   doc.setFont('helvetica', header ? 'bold' : 'normal');
   doc.setFontSize(9);
   const lines = cells.map((cell, index) => doc.splitTextToSize(pdfValue(cell), widths[index] - 6));
   const height = Math.max(...lines.map((part) => part.length)) * LINE + 6;
-  if (y + height > BOTTOM) {
+  if (y + height > bottom) {
     doc.addPage();
     y = 18;
   }
   if (header) {
     doc.setFillColor(238, 242, 249);
-    doc.rect(LEFT, y, RIGHT - LEFT, height, 'F');
+    doc.rect(LEFT, y, right - LEFT, height, 'F');
   }
   let x = LEFT;
   lines.forEach((part, index) => {
@@ -45,7 +45,7 @@ function row(doc, cells, widths, y, header = false) {
     x += widths[index];
   });
   doc.setDrawColor(224, 230, 239);
-  doc.line(LEFT, y + height, RIGHT, y + height);
+  doc.line(LEFT, y + height, right, y + height);
   return y + height;
 }
 
@@ -107,34 +107,41 @@ export function createEarningsPdf(summary, transactions, from, to) {
 }
 
 export function createBookingRecordsPdf(bookings, from, to) {
-  const doc = new jsPDF();
-  const widths = [30, 38, 38, 41, 31];
-  const headers = ['Booking', 'Client', 'Provider', 'Service / Schedule', 'Status / Payment'];
-  let y = row(doc, headers, widths, heading(doc, 'SERBISYOLINK | Booking Records', from + ' to ' + to), true);
+  const doc = new jsPDF({ orientation: 'landscape' });
+  const layout = { right: doc.internal.pageSize.getWidth() - LEFT, bottom: doc.internal.pageSize.getHeight() - 18 };
+  const widths = [28, 43, 43, 46, 27, 27, 25, 26];
+  const headers = ['Booking ID', 'Client Name', 'Provider Name', 'Category / Service', 'Booking Date', 'Booking Time', 'Booking Status', 'Payment Status'];
+  const generated = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }).format(new Date());
+  const subtitle = 'Scheduled dates: ' + from + ' to ' + to + '  |  Generated: ' + generated;
+  let y = row(doc, headers, widths, heading(doc, 'SERBISYOLINK | Booking Records', subtitle, layout.right), true, layout);
 
   for (const booking of bookings) {
     const time = [booking.scheduled_start_time, booking.scheduled_end_time].filter(Boolean).map((value) => value.slice(0, 5)).join(' - ');
     const cells = [
       booking.booking_code ?? '#' + booking.id,
       booking.client?.full_name,
-      booking.provider?.business_name || booking.provider_name,
-      [booking.service?.title, booking.service?.category?.name, booking.scheduled_date, time].filter(Boolean).join('\n'),
-      [booking.status_label ?? booking.status, booking.payment_status_label].filter(Boolean).join('\n'),
+      booking.provider_name || booking.provider?.business_name,
+      [booking.service?.category?.name, booking.service?.title].filter(Boolean).join('\n') || '—',
+      booking.scheduled_date,
+      time || '—',
+      booking.status_label ?? booking.status,
+      booking.payment_status_label,
     ];
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     const height = Math.max(...cells.map((cell, index) => doc.splitTextToSize(pdfValue(cell), widths[index] - 6).length)) * LINE + 6;
-    if (y + height > BOTTOM) {
+    if (y + height > layout.bottom) {
       doc.addPage();
-      y = row(doc, headers, widths, 18, true);
+      y = row(doc, headers, widths, 18, true, layout);
     }
-    y = row(doc, cells, widths, y);
+    y = row(doc, cells, widths, y, false, layout);
   }
 
-  for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page += 1) {
     doc.setPage(page);
     doc.setFontSize(8);
-    doc.text(String(page) + ' / ' + doc.getNumberOfPages(), RIGHT, BOTTOM + 8, { align: 'right' });
+    doc.text(String(page) + ' / ' + pageCount, layout.right, layout.bottom + 8, { align: 'right' });
   }
   return doc;
 }

@@ -1,3 +1,4 @@
+import { BookingExportButton } from '@/components/bookings/BookingExportButton';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -53,7 +54,7 @@ export default function BookingListPage() {
   const rejectMutation = useMutation({ mutationFn: (id) => bookingApi.reject(id), onSuccess: invalidate });
 
   return (
-    <Card title="Bookings">
+    <Card title="Bookings" action={<BookingExportButton filters={filters} />}>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="flex flex-col gap-1 text-sm text-ink-muted">Search bookings
           <input aria-label="Search bookings" placeholder="Client name or booking reference" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} className="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink" />

@@ -32,7 +32,6 @@ const PATHS = {
   publish: 'M12 16V3M7 8l5-5 5 5M4 15v5h16v-5',
   decline: 'M12 3a9 9 0 100 18 9 9 0 000-18zM9 9l6 6M15 9l-6 6',
   close: 'M6 6l12 12M18 6L6 18',
-  terminate: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0110-7.7M17 16l5 5M22 16l-5 5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
   archive: 'M3 5h18v4H3zM5 9v11h14V9M9 13h6',
   restore: 'M4 11a8 8 0 111.8 5.1M4 5v6h6M12 8v5l3 2',

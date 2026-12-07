@@ -120,10 +120,6 @@ export default function UserListPage() {
     try {
       if (kind === 'suspend') {
         await userApi.suspend(user.id, { ...payload, days: Number(suspensionDays) });
-      } else if (kind === 'terminate') {
-        await userApi.terminate(user.id, payload);
-      } else if (kind === 'flag') {
-        await userApi.flag(user.id, payload);
       } else {
         await userApi.restoreTerminated(user.id, payload);
       }
@@ -134,7 +130,7 @@ export default function UserListPage() {
       setAccountBasis('');
       setReasonCategory('');
       setSuspensionDays('1');
-      setNotice({ tone: 'success', message: `Account ${kind === 'restore' ? 'restored' : kind === 'suspend' ? 'suspended' : kind === 'flag' ? 'flagged' : 'terminated'}.` });
+      setNotice({ tone: 'success', message: `Account ${kind === 'restore' ? 'restored' : 'suspended'}.` });
     } catch (error) {
       const message = fieldError(error, 'reason') ?? fieldError(error, 'basis') ?? fieldError(error, 'reason_category') ?? error?.message ?? 'Could not update this account.';
       setAccountActionError(message);
@@ -286,10 +282,6 @@ export default function UserListPage() {
                         ) : (
                           <IconActionButton icon="restore" label={`Restore access for ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'restore' })} />
                         )}
-                        {me?.role === ROLES.ADMIN && u.id !== me.id && <IconActionButton icon="warning" label={'Flag ' + u.full_name} onClick={() => setPendingAccountAction({ user: u, kind: 'flag' })} />}
-                        {u.status !== 'terminated' && u.id !== me?.id && (
-                          <IconActionButton icon="terminate" label={`Terminate ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'terminate' })} />
-                        )}
                         <IconActionButton
                           icon="trash"
                           label={`Delete ${u.full_name}`}
@@ -375,8 +367,8 @@ export default function UserListPage() {
         open={Boolean(pendingAccountAction)}
         onClose={() => { setPendingAccountAction(null); setAccountActionError(null); setAccountBasis(''); setReasonCategory(''); setAccountReason(''); setSuspensionDays('1'); }}
         onConfirm={submitAccountAction}
-        title={`${pendingAccountAction?.kind === 'restore' ? 'Restore' : pendingAccountAction?.kind === 'suspend' ? 'Suspend' : pendingAccountAction?.kind === 'flag' ? 'Flag' : 'Terminate'} ${pendingAccountAction?.user.full_name ?? 'account'}?`}
-        confirmLabel={pendingAccountAction?.kind === 'restore' ? 'Restore access' : pendingAccountAction?.kind === 'suspend' ? 'Suspend account' : pendingAccountAction?.kind === 'flag' ? 'Flag account' : 'Terminate account'}
+        title={`${pendingAccountAction?.kind === 'restore' ? 'Restore' : 'Suspend'} ${pendingAccountAction?.user.full_name ?? 'account'}?`}
+        confirmLabel={pendingAccountAction?.kind === 'restore' ? 'Restore access' : 'Suspend account'}
         tone={pendingAccountAction?.kind === 'suspend' ? 'danger' : 'primary'}
         loading={accountActionBusy}
         error={accountActionError}
