@@ -11,13 +11,13 @@ namespace App\Enums;
  */
 enum PaymentMethodType: string
 {
-    case QrPh = 'QR CODE';
+    case QRCODE = 'QR CODE';
     
 
     public function label(): string
     {
         return match ($this) {
-            self::QrPh => 'QR CODE',
+            self::QRCODE => 'QR CODE',
             
         };
     }
@@ -35,7 +35,7 @@ enum PaymentMethodType: string
      */
     public static function supportedValues(): array
     {
-        return [self::QrPh->value, self::Gcash->value, self::Maya->value];
+        return [self::QRCODE->value, ];
     }
 
     public static function values(): array
