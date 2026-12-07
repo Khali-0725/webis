@@ -50,6 +50,7 @@ class ServiceController extends Controller
 
         $service = $profile->services()->create($request->validated());
 
+        \App\Support\AuditLogger::provider($request->user(), 'service_submitted', ['details' => $service->title]);
         return ApiResponse::created(new ServiceResource($service->load('category')), 'Service created successfully.');
     }
 
@@ -58,6 +59,12 @@ class ServiceController extends Controller
         $this->authorize('update', $service);
 
         $service->update($request->validated());
+        if ($service->wasChanged('price')) {
+            \App\Support\AuditLogger::provider($request->user(), 'service_rate_changed', ['details' => $service->title]);
+        }
+        if (array_diff(array_keys($service->getChanges()), ['price', 'updated_at'])) {
+            \App\Support\AuditLogger::provider($request->user(), 'service_updated', ['details' => $service->title]);
+        }
 
         return ApiResponse::ok(new ServiceResource($service->fresh('category')), 'Service updated successfully.');
     }
@@ -76,6 +83,7 @@ class ServiceController extends Controller
 
         $service->forceFill(['published_at' => $service->published_at ?? now(), 'is_active' => true])->save();
 
+        \App\Support\AuditLogger::provider($request->user(), 'service_activated', ['details' => $service->title]);
         return ApiResponse::ok(new ServiceResource($service->fresh('category')), 'Service published successfully.');
     }
 
@@ -85,6 +93,7 @@ class ServiceController extends Controller
 
         $service->update(['is_active' => false]);
 
+        \App\Support\AuditLogger::provider($request->user(), 'service_paused', ['details' => $service->title]);
         return ApiResponse::ok(new ServiceResource($service->fresh('category')), 'Service deactivated successfully.');
     }
 

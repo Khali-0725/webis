@@ -175,13 +175,13 @@ export function AppRoutes() {
           <Route path="provider/bookings/:id" element={<DashboardLayout title="Booking Details" />}>
             <Route index element={<BookingDetailPage />} />
           </Route>
-          <Route path="provider/audit-logs" element={<DashboardLayout title="Account Activity" />}>
+          <Route path="provider/audit-logs" element={<DashboardLayout title="Audit Logs" />}>
             <Route index element={<AuditLogPage />} />
           </Route>
           <Route path="provider/availability" element={<DashboardLayout title="Availability" />}>
             <Route index element={<AvailabilityPage />} />
           </Route>
-          <Route path="provider/payment-methods" element={<DashboardLayout title="Payment Methods" />}>
+          <Route path="provider/payment-methods" element={<DashboardLayout title="Payment Information" />}>
             <Route index element={<PaymentMethodsPage />} />
           </Route>
           <Route path="provider/earnings" element={<DashboardLayout title="Earnings" />}>

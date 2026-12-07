@@ -158,6 +158,9 @@ class UserController extends Controller
             }
 
             $user->save();
+            if ($user->wasChanged('password')) {
+                AuditLogger::record($request->user(), 'user.password_changed', $user, [], $request);
+            }
         });
 
         AuditLogger::record($request->user(), 'user.updated', $user, ['fields' => array_keys($data)], $request);
@@ -168,7 +171,10 @@ class UserController extends Controller
     public function flag(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
-        $data = $request->validate($this->violationRules());
+        $data = $request->validate([
+            'basis' => $this->violationRules()['basis'],
+            'reason_category' => $this->violationRules()['reason_category'],
+        ]) + \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT);
         AuditLogger::record($request->user(), 'user.flagged', $user, $data, $request);
 
         return ApiResponse::ok(null, 'Account flagged.');
@@ -193,10 +199,8 @@ class UserController extends Controller
         }
 
         $maximumDays = AccountSuspensionService::maximumDays();
-        $data = $request->validate([
-            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        $data = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT) + $request->validate([
             'basis' => $request->filled('reason_category') ? $this->violationRules()['basis'] : ['required', 'string', 'max:120'],
-            'reason_category' => $this->violationRules(false)['reason_category'],
             'days' => ['required', 'integer', 'between:1,'.$maximumDays],
         ]);
 
@@ -224,7 +228,9 @@ class UserController extends Controller
         if ($user->id === $request->user()->id || $user->terminated_at !== null) {
             throw DomainException::forbidden('This account cannot be terminated.');
         }
-        $data = $request->validate($this->violationRules($request->filled('reason_category')));
+        $data = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT) + $request->validate([
+            'basis' => $this->violationRules($request->filled('reason_category'))['basis'],
+        ]);
 
         $user->forceFill([
             'terminated_at' => now(),
@@ -245,7 +251,7 @@ class UserController extends Controller
         if ($user->terminated_at === null) {
             throw DomainException::conflict('This account is not terminated.');
         }
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $data = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::APPEAL);
         $user->forceFill([
             'terminated_at' => null,
             'termination_reason' => null,

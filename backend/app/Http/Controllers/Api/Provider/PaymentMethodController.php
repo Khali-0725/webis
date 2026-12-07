@@ -16,6 +16,90 @@ use Illuminate\Support\Facades\DB;
 
 class PaymentMethodController extends Controller
 {
+
+    public function information(Request $request): JsonResponse
+    {
+        $profile = $request->user()->providerProfile()->firstOrFail();
+
+        return ApiResponse::ok($this->informationPayload($this->currentInformation($profile)))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function saveInformation(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'account_name' => ['required', 'string', 'max:150'],
+            'account_number' => ['required', 'string', 'regex:/^[0-9]{4,34}$/'],
+            'instructions' => ['nullable', 'string', 'max:1000'],
+            'accepts_online_payments' => ['sometimes', 'boolean'],
+            'qr_image' => ['nullable', \Illuminate\Validation\Rules\File::types(config('webis.uploads.image_mimes'))->max(config('webis.uploads.image_max_kb'))],
+        ]);
+
+        $profile = $request->user()->providerProfile()->firstOrFail();
+        $uploaded = $request->file('qr_image')?->store('payment-qr', config('webis.uploads.disk'));
+        if ($uploaded === false) {
+            throw DomainException::unprocessable('The payment QR code could not be saved. Try uploading it again.');
+        }
+        try {
+            $method = DB::transaction(function () use ($profile, $data, $uploaded) {
+                $profile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
+                $current = $this->currentInformation($profile);
+                $qr = $uploaded ?: $current?->qr_image_path;
+                $attributes = [
+                    'type' => $current?->type ?? \App\Enums\PaymentMethodType::QRCODE,
+                    'account_name' => $data['account_name'],
+                    'account_number' => $data['account_number'],
+                    'account_ref_masked' => '**** '.substr($data['account_number'], -4),
+                    'instructions' => $data['instructions'] ?? null,
+                    'qr_image_path' => $qr,
+                    'is_default' => true,
+                    'is_active' => ($qr !== null || ($current?->is_active ?? false))
+                        && ($data['accepts_online_payments'] ?? ($uploaded !== null || ($current?->is_active ?? false))),
+                ];
+
+                if ($current && ! $current->payments()->withTrashed()->exists()) {
+                    $profile->paymentMethods()->whereKeyNot($current->id)->where('is_default', true)->update(['is_default' => false]);
+                    $current->fill($attributes)->save();
+
+                    return $current;
+                }
+
+                $profile->paymentMethods()->where('is_default', true)->update(['is_default' => false]);
+
+                // A payment keeps the instructions and QR it was created with.
+                return $profile->paymentMethods()->create($attributes);
+            });
+        } catch (\Throwable $exception) {
+            if ($uploaded) {
+                \Illuminate\Support\Facades\Storage::disk(config('webis.uploads.disk'))->delete($uploaded);
+            }
+
+            throw $exception;
+        }
+
+        return ApiResponse::ok($this->informationPayload($method), 'Payment information saved.')->header('Cache-Control', 'private, no-store');
+    }
+
+    private function currentInformation(\App\Models\ProviderProfile $profile): ?ProviderPaymentMethod
+    {
+        return $profile->paymentMethods()->supported()->orderByDesc('is_default')->orderByDesc('is_active')->latest('id')->first();
+    }
+
+    private function informationPayload(?ProviderPaymentMethod $method): ?array
+    {
+        if (! $method) {
+            return null;
+        }
+
+        return [
+            'account_name' => $method->account_name,
+            'account_number' => $method->account_number,
+            'account_ref_masked' => $method->account_ref_masked,
+            'instructions' => $method->instructions,
+            'accepts_online_payments' => $method->is_active,
+            'qr_image_url' => $method->qr_image_path ? '/api/files/payment-qr/'.$method->id : null,
+        ];
+    }
+
     public function index(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();

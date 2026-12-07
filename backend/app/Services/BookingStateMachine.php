@@ -75,6 +75,12 @@ class BookingStateMachine
                 'reason' => $reason,
             ]);
 
+            if (in_array($to, [BookingStatus::Accepted, BookingStatus::Rejected, BookingStatus::Completed], true)) {
+                \App\Support\AuditLogger::provider($actor, 'booking_'.$to->value, [
+                    'details' => $locked->booking_code.' | '.$locked->scheduled_date->toDateString(),
+                ]);
+            }
+
             return $locked->fresh();
         });
 

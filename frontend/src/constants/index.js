@@ -126,7 +126,7 @@ export const PAYMENT_STATUS_META = Object.freeze({
  */
 export const SETTLEMENT_METHOD_META = Object.freeze({
   cash: { label: 'Cash', description: 'Pay the provider directly, in person.' },
-  online: { label: 'Online Payment', description: "Pay via the provider's GCash, Maya, or QR Ph." },
+  online: { label: 'Online Payment', description: "Pay using the provider's payment details." },
 });
 
 /**

@@ -18,6 +18,13 @@ class AuditLogger
     /**
      * @param  array<string, mixed>  $metadata
      */
+    public static function provider(User $user, string $action, array $metadata = [], ?Request $request = null): void
+    {
+        if ($user->isProvider()) {
+            self::record($user, 'provider.activity.'.$action, $user, $metadata, $request);
+        }
+    }
+
     public static function record(
         User $actor,
         string $action,

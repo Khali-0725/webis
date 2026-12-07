@@ -12,6 +12,14 @@ function toFormData(payload) {
 }
 
 export const paymentMethodApi = {
+  async information() {
+    return unwrap(await api.get('/provider/payment-information'));
+  },
+
+  async saveInformation(payload) {
+    return unwrap(await api.post('/provider/payment-information', toFormData(payload)));
+  },
+
   /** GET /api/provider/payment-methods */
   async list() {
     const response = await api.get('/provider/payment-methods');

@@ -1,3 +1,4 @@
+import { DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,6 +40,7 @@ export default function ReportListPage() {
   const [viewing, setViewing] = useState(null);
   const [pendingDecision, setPendingDecision] = useState(null);
   const [handlingNotes, setHandlingNotes] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const params = { ...(status ? { status } : {}), ...(trashed ? { trashed } : {}), ...Object.fromEntries(Object.entries(recordFilters).filter(([, v]) => v)), page };
 
@@ -51,11 +53,11 @@ export default function ReportListPage() {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
 
   const resolveMutation = useMutation({
-    mutationFn: ({ id, status: next, handling_notes }) => adminReportApi.resolve(id, { status: next, handling_notes }),
+    mutationFn: ({ id, ...payload }) => adminReportApi.resolve(id, payload),
     onSuccess: () => {
       invalidate();
       setPendingDecision(null);
-      setHandlingNotes('');
+      setHandlingNotes(''); setReasonCategory('');
       setNotice(null);
       showFeedback('success', 'Report updated', 'The administrator decision was saved.');
     },
@@ -82,7 +84,7 @@ export default function ReportListPage() {
 
   const chooseDecision = (report, decision) => {
     setPendingDecision({ report, decision });
-    setHandlingNotes('');
+    setHandlingNotes(''); setReasonCategory('');
     resolveMutation.reset();
   };
 
@@ -172,7 +174,7 @@ export default function ReportListPage() {
                           <IconActionButton icon="eye" label={`View report ${r.id}`} onClick={() => setViewing(r)} />
                           {(r.status === 'open' || r.status === 'reviewing') && (
                           <>
-                            {r.status === 'open' && <IconActionButton icon="flag" label={`Acknowledge report ${r.id}`} onClick={() => chooseDecision(r, 'reviewing')} />}
+                            {r.status === 'open' && <IconActionButton icon="warning" label={`Acknowledge report ${r.id}`} onClick={() => chooseDecision(r, 'reviewing')} />}
                             <IconActionButton icon="check" label={`Resolve report ${r.id}`} onClick={() => chooseDecision(r, 'resolved')} />
                             <IconActionButton icon="close" label={`Dismiss report ${r.id}`} onClick={() => chooseDecision(r, 'dismissed')} />
                           </>
@@ -209,18 +211,16 @@ export default function ReportListPage() {
 
       <ConfirmDialog
         open={Boolean(pendingDecision)}
-        onClose={() => { setPendingDecision(null); setHandlingNotes(''); resolveMutation.reset(); }}
-        onConfirm={() => resolveMutation.mutate({ id: pendingDecision.report.id, status: pendingDecision.decision, handling_notes: handlingNotes.trim() })}
+        onClose={() => { setPendingDecision(null); setHandlingNotes(''); setReasonCategory(''); resolveMutation.reset(); }}
+        onConfirm={() => resolveMutation.mutate({ id: pendingDecision.report.id, status: pendingDecision.decision, reason_category: reasonCategory, ...(reasonCategory === 'other' ? { handling_notes: handlingNotes.trim() } : {}) })}
         title={pendingDecision?.decision === 'reviewing' ? 'Acknowledge this report?' : pendingDecision?.decision === 'resolved' ? 'Resolve this report?' : 'Dismiss this report?'}
         description={pendingDecision ? `${pendingDecision.report.reason_label} · ${pendingDecision.report.reportable_type} #${pendingDecision.report.reportable_id}` : undefined}
         confirmLabel={pendingDecision?.decision === 'reviewing' ? 'Mark under review' : pendingDecision?.decision === 'resolved' ? 'Resolve report' : 'Dismiss report'}
-        disabled={handlingNotes.trim().length < 10}
+        disabled={!reasonCategory || (reasonCategory === 'other' && handlingNotes.trim().length < 10)}
         loading={resolveMutation.isPending}
         error={resolveMutation.error?.message}
       >
-        <label className="block text-sm font-medium text-ink">Handling notes
-          <textarea required minLength={10} maxLength={2000} rows={3} value={handlingNotes} onChange={(event) => setHandlingNotes(event.target.value)} placeholder="Record the basis for this decision" className="mt-1 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm" />
-        </label>
+        <DecisionReasonFields category={reasonCategory} onCategory={setReasonCategory} reason={handlingNotes} onReason={setHandlingNotes} maxLength={2000} />
         <p className="mt-2 text-xs text-ink-muted">The reporter receives only the updated status, not these internal notes.</p>
       </ConfirmDialog>
 

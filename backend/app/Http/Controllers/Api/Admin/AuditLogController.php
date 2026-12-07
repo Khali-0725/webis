@@ -32,16 +32,16 @@ class AuditLogController extends Controller
         return response()->streamDownload(function () use ($logs, $provider, $viewerId) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
-            $columns = ['When (Asia/Manila)', 'Actor', 'Action', 'Subject'];
+            $columns = $provider ? ['Date & time (Asia/Manila)', 'Action', 'Details', 'Status']
+                : ['When (Asia/Manila)', 'Actor', 'Action', 'Subject'];
             if (! $provider) {
                 array_push($columns, 'Violation basis', 'Reason category', 'Comment');
             }
             fputcsv($output, $columns, escape: '');
 
             foreach ($logs->lazyByIdDesc(500) as $log) {
-                $actor = $provider
-                    ? ($log->actor_id === $viewerId ? 'You' : 'Platform')
-                    : ($log->actor?->full_name ?? 'System');
+                $entry = $provider ? AuditLogResource::providerEntry($log, $viewerId) : null;
+                $actor = $log->actor?->full_name ?? 'System';
                 $values = [
                     $log->created_at?->setTimezone('Asia/Manila')->format('Y-m-d H:i:s'),
                     $actor,
@@ -49,7 +49,9 @@ class AuditLogController extends Controller
                     $log->auditable_type ? class_basename($log->auditable_type).' #'.$log->auditable_id : '',
                 ];
 
-                if (! $provider) {
+                if ($entry) {
+                    $values = [$values[0], $entry['action_label'], $entry['details'], $entry['status']];
+                } else {
                     $metadata = $log->metadata ?? [];
                     foreach (['basis', 'reason_category', 'reason'] as $field) {
                         $values[] = is_scalar($metadata[$field] ?? null) ? $metadata[$field] : '';
@@ -78,17 +80,27 @@ class AuditLogController extends Controller
         ]);
 
         $query = AuditLog::query()->with('actor')
-            ->when($filters['action'] ?? null, fn ($query, $action) => $query->where('action', 'like', "%{$action}%"))
             ->when($filters['auditable_type'] ?? null, fn ($query, $type) => $query->where('auditable_type', 'like', "%{$type}%"))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->where('created_at', '>=',
                 CarbonImmutable::parse($from, 'Asia/Manila')->startOfDay()->utc()))
             ->when($filters['to'] ?? null, fn ($query, $to) => $query->where('created_at', '<',
                 CarbonImmutable::parse($to, 'Asia/Manila')->addDay()->startOfDay()->utc()));
 
+        foreach (preg_split('/\s+/', trim($filters['action'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $word = strtolower($word);
+            $query->where(function ($matches) use ($word, $request) {
+                $matches->where('action', 'like', '%'.$word.'%');
+                if ($request->user()->isProvider()) {
+                    $matches->orWhere('metadata->details', 'like', '%'.$word.'%');
+                    if ($word === 'account') {
+                        $matches->orWhere('action', 'like', 'user.%')->orWhere('action', 'like', 'verification.provider_%');
+                    }
+                }
+            });
+        }
+
         if ($request->user()->isProvider()) {
-            return $query->where('auditable_type', User::class)
-                ->where('auditable_id', $request->user()->id)
-                ->whereIn('action', ['user.suspended', 'user.activated', 'user.restored', 'user.termination_restored', 'user.suspension_expired']);
+            return $query->forProvider($request->user());
         }
 
         return $query->when($filters['user_id'] ?? null, fn ($query, $id) => $query

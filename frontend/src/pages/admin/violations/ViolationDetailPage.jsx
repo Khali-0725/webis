@@ -1,3 +1,4 @@
+import { DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,8 +21,9 @@ export default function ViolationDetailPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState(null);
-  const [showSuspendConfirm, setShowSuspendConfirm] = useState(false);
+  const [pendingDecision, setPendingDecision] = useState(null);
   const [suspensionReason, setSuspensionReason] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('');
   const [suspensionBasis, setSuspensionBasis] = useState('');
   const [suspensionDays, setSuspensionDays] = useState(1);
 
@@ -35,7 +37,7 @@ export default function ViolationDetailPage() {
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.admin.violation(id), data);
       queryClient.invalidateQueries({ queryKey: ['admin', 'violations'] });
-      setShowSuspendConfirm(false);
+      setPendingDecision(null);
       setNotice({ tone: 'success', message: `Moderation case ${data.admin_status_label.toLowerCase()}.` });
     },
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Action failed.' }),
@@ -96,7 +98,7 @@ export default function ViolationDetailPage() {
           </Button>
           <Button
             variant="subtle"
-            onClick={() => actionMutation.mutate({ action: 'warn' })}
+            onClick={() => { actionMutation.reset(); setReasonCategory(''); setSuspensionReason(''); setPendingDecision('warn'); }}
             loading={actionMutation.isPending && actionMutation.variables?.action === 'warn'}
           >
             Warn
@@ -106,37 +108,37 @@ export default function ViolationDetailPage() {
             label={`Suspend ${violation.user?.full_name ?? 'account'}`}
             onClick={() => {
               actionMutation.reset();
-              setShowSuspendConfirm(true);
+              setReasonCategory(''); setSuspensionReason(''); setPendingDecision('suspend');
             }}
             loading={actionMutation.isPending && actionMutation.variables?.action === 'suspend'}
           />
         </div>
       )}
       <ConfirmDialog
-        open={showSuspendConfirm}
-        onClose={() => setShowSuspendConfirm(false)}
+        open={Boolean(pendingDecision)}
+        onClose={() => setPendingDecision(null)}
         onConfirm={() => {
-          if (!actionMutation.isPending) actionMutation.mutate({ action: 'suspend', payload: {
-            reason: suspensionReason, basis: suspensionBasis, days: Number(suspensionDays),
+          if (!actionMutation.isPending) actionMutation.mutate({ action: pendingDecision, payload: {
+            reason_category: reasonCategory, ...(reasonCategory === 'other' ? { reason: suspensionReason.trim() } : {}),
+            ...(pendingDecision === 'suspend' ? { basis: suspensionBasis, days: Number(suspensionDays) } : {}),
           } });
         }}
-        title={`Suspend ${violation.user?.full_name ?? 'this account'}?`}
-        description="Record the reason and policy basis. This action revokes the current session and expires automatically."
-        confirmLabel="Suspend account"
+        title={pendingDecision === 'warn' ? 'Warn this account?' : `Suspend ${violation.user?.full_name ?? 'this account'}?`}
+        description={pendingDecision === 'suspend' ? "Record the reason and policy basis. This action revokes the current session and expires automatically." : undefined}
+        confirmLabel={pendingDecision === 'warn' ? 'Warn account' : 'Suspend account'}
+        disabled={!reasonCategory || (pendingDecision === 'suspend' && !suspensionBasis.trim()) || (reasonCategory === 'other' && suspensionReason.trim().length < 5)}
         tone="danger"
         loading={actionMutation.isPending}
         error={actionMutation.error?.message}
       >
         <div className="space-y-3">
-          <label className="block text-sm font-medium text-ink">Violation basis
+          {pendingDecision === 'suspend' && (<label className="block text-sm font-medium text-ink">Violation basis
             <input value={suspensionBasis} onChange={(event) => setSuspensionBasis(event.target.value)} maxLength={120} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3" placeholder="Policy or evidence reference" />
-          </label>
-          <label className="block text-sm font-medium text-ink">Reason
-            <textarea value={suspensionReason} onChange={(event) => setSuspensionReason(event.target.value)} rows={3} maxLength={1000} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2" placeholder="Explain the decision" />
-          </label>
-          <label className="block text-sm font-medium text-ink">Duration in days (maximum 15)
+          </label>)}
+          <DecisionReasonFields category={reasonCategory} onCategory={setReasonCategory} reason={suspensionReason} onReason={setSuspensionReason} />
+          {pendingDecision === 'suspend' && (<label className="block text-sm font-medium text-ink">Duration in days (maximum 15)
             <input type="number" min={1} max={15} value={suspensionDays} onChange={(event) => setSuspensionDays(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3" />
-          </label>
+          </label>)}
         </div>
       </ConfirmDialog>
     </Card>

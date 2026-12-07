@@ -77,7 +77,7 @@ export default function AuditLogPage() {
   const logs = data?.items ?? [];
 
   return (
-    <Card title={provider ? 'Account Activity' : userId ? 'Account history' : 'Audit Logs'} action={(
+    <Card title={provider ? 'Audit Logs' : userId ? 'Account history' : 'Audit Logs'} action={(
       <div className="flex flex-wrap gap-2">
         {!provider && <Button size="sm" variant="outline" onClick={() => download('pdf')} loading={exporting === 'pdf'} disabled={Boolean(exporting) || !from || !to || rangeInvalid}>Export PDF</Button>}
         <Button size="sm" onClick={() => download('csv')} loading={exporting === 'csv'} disabled={Boolean(exporting) || !from || !to || rangeInvalid}>Export CSV</Button>
@@ -86,8 +86,8 @@ export default function AuditLogPage() {
       {userId && <Link to="/admin/users" className="mb-3 inline-block text-sm text-brand hover:underline">Back to users</Link>}
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Input
-          label="Action"
-          placeholder="Filter by action"
+          label={provider ? "Search logs" : "Action"}
+          placeholder={provider ? "Search by action or booking code" : "Filter by action"}
           value={action}
           onChange={(e) => {
             setAction(e.target.value);
@@ -113,10 +113,11 @@ export default function AuditLogPage() {
           <ResponsiveTable className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wide text-ink-muted">
-                <th className="py-2 pr-4 font-medium">When</th>
-                <th className="py-2 pr-4 font-medium">Actor</th>
+                <th className="py-2 pr-4 font-medium">{provider ? "Date & Time" : "When"}</th>
+                {!provider && <th className="py-2 pr-4 font-medium">Actor</th>}
                 <th className="py-2 pr-4 font-medium">Action</th>
-                <th className="py-2 font-medium">Subject</th>
+                <th className="py-2 font-medium">{provider ? "Details" : "Subject"}</th>
+                {provider && <th className="py-2 font-medium">Status</th>}
                 {userId && <th className="py-2 font-medium">Decision details</th>}
               </tr>
             </thead>
@@ -124,11 +125,12 @@ export default function AuditLogPage() {
               {logs.map((l) => (
                 <tr key={l.id}>
                   <td className="py-3 pr-4 text-ink-muted">{new Date(l.created_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}</td>
-                  <td className="py-3 pr-4 text-ink">{l.actor?.full_name ?? (provider ? 'Platform' : 'System')}</td>
-                  <td className="py-3 pr-4 text-ink-muted">{l.action}</td>
+                  {!provider && <td className="py-3 pr-4 text-ink">{l.actor?.full_name ?? "System"}</td>}
+                  <td className="py-3 pr-4 text-ink-muted">{l.action_label ?? l.action}</td>
                   <td className="py-3 text-ink-muted">
-                    {l.auditable_type ? `${l.auditable_type} #${l.auditable_id}` : '—'}
+                    {provider ? l.details || "—" : l.auditable_type ? l.auditable_type + " #" + l.auditable_id : "—"}
                   </td>
+                  {provider && <td className="py-3 text-ink-muted">{l.status}</td>}
                   {userId && (
                     <td className="py-3 text-xs text-ink-muted">
                       {l.metadata?.basis && <p>Basis: {l.metadata.basis}</p>}

@@ -54,10 +54,11 @@ describe('booking payment review', () => {
     renderBooking('admin');
     await user.click(await screen.findByRole('button', { name: 'Reject payment' }));
     expect(screen.getByRole('button', { name: 'Confirm rejection' })).toBeDisabled();
-    await user.type(screen.getByPlaceholderText('Reason for rejecting this payment'), 'QA proof does not match provider records.');
+    await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'other');
+    await user.type(screen.getByLabelText(/Additional explanation/), 'QA proof does not match provider records.');
     expect(paymentApi.reject).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
-    await waitFor(() => expect(paymentApi.reject).toHaveBeenCalledExactlyOnceWith(88, 'QA proof does not match provider records.'));
+    await waitFor(() => expect(paymentApi.reject).toHaveBeenCalledExactlyOnceWith(88, { reason_category: 'other', reason: 'QA proof does not match provider records.' }));
   });
 
   it('keeps verification and rejection controls away from clients', async () => {

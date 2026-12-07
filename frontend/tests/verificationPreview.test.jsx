@@ -85,10 +85,11 @@ describe('verification document preview', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Decline government-id.jpg' }));
-    await user.type(screen.getByLabelText(/Reason for declining/), 'The uploaded image is unreadable.');
+    await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'other');
+    await user.type(screen.getByLabelText(/Additional explanation/), 'The uploaded image is unreadable.');
     await user.click(screen.getByRole('button', { name: 'Decline', exact: true }));
 
-    expect(patch).toHaveBeenCalledWith('/admin/verification/documents/1/reject', { reason: 'The uploaded image is unreadable.' });
+    expect(patch).toHaveBeenCalledWith('/admin/verification/documents/1/reject', { reason_category: 'other', reason: 'The uploaded image is unreadable.' });
     expect(await screen.findByText('Document rejected with the recorded reason.')).toBeInTheDocument();
   });
 

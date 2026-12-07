@@ -72,7 +72,7 @@ class PaymentService
             $attributes['reference_number'] = $referenceNumber;
 
             $locked->forceFill($attributes)->save();
-            AuditLogger::record($client, 'payment.proof_submitted', $locked, ['proof_id' => $locked->proofs()->latest('id')->value('id')]);
+            AuditLogger::record($client, 'payment.proof_submitted', $locked, ['proof_id' => $locked->proofs()->latest('id')->value('id'), 'details' => $locked->booking->booking_code]);
 
             return $locked->fresh(['proofs', 'paymentMethod']);
         });
@@ -124,7 +124,7 @@ class PaymentService
                 'verified_at' => now(),
                 'rejection_reason' => null,
             ])->save();
-            AuditLogger::record($actor, 'payment.verified', $locked);
+            AuditLogger::record($actor, 'payment.verified', $locked, ['details' => $locked->booking->booking_code]);
 
             return $locked->fresh();
         });
@@ -139,9 +139,9 @@ class PaymentService
         return $updated;
     }
 
-    public function reject(Payment $payment, User $actor, string $reason): Payment
+    public function reject(Payment $payment, User $actor, string $reason, ?string $reasonCategory = null): Payment
     {
-        $updated = DB::transaction(function () use ($payment, $actor, $reason) {
+        $updated = DB::transaction(function () use ($payment, $actor, $reason, $reasonCategory) {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== PaymentStatus::ProofSubmitted) {
@@ -153,7 +153,7 @@ class PaymentService
                 'verified_by' => $actor->id,
                 'rejection_reason' => $reason,
             ])->save();
-            AuditLogger::record($actor, 'payment.rejected', $locked, ['reason' => $reason]);
+            AuditLogger::record($actor, 'payment.rejected', $locked, ['reason' => $reason, 'reason_category' => $reasonCategory, 'details' => $locked->booking->booking_code]);
 
             return $locked->fresh();
         });

@@ -23,6 +23,7 @@ enum VerificationDocumentType: string
     {
         return match ($this) {
             self::GovernmentId => 'Government-issued ID',
+            self::SelfieWithId => 'Selfie with ID',
             self::BarangayClearance => 'Barangay Clearance',
             self::NbiClearance => 'NBI Clearance',
             self::SkillCertificate => 'Certificate',

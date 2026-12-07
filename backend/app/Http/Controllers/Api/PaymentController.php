@@ -88,9 +88,9 @@ class PaymentController extends Controller
     {
         $this->authorize('reject', $payment);
 
-        $validated = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $validated = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::PAYMENT, max: 500, min: 1);
 
-        $updated = $this->payments->reject($payment, $request->user(), $validated['reason']);
+        $updated = $this->payments->reject($payment, $request->user(), $validated['reason'], $validated['reason_category']);
 
         return ApiResponse::ok(new PaymentResource($updated->load(['booking', 'paymentMethod', 'proofs'])), 'Payment rejected.');
     }

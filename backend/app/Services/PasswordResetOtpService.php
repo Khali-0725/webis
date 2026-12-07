@@ -90,6 +90,7 @@ class PasswordResetOtpService
             DB::table('password_reset_challenges')->where('email', $email)->delete();
             DB::table('password_reset_tokens')->where('email', $email)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            \App\Support\AuditLogger::provider($user, 'password_changed');
             event(new PasswordReset($user));
 
             DB::afterCommit(function () use ($user): void {

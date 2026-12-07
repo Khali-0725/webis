@@ -43,6 +43,7 @@ class EnforceAccountSession
 
             $lastActivity = $session->get('webis.last_user_activity');
             if ($lastActivity !== null && now()->timestamp - (int) $lastActivity >= 1800) {
+                \App\Support\AuditLogger::provider($user, 'idle_timeout', request: $request);
                 $session->invalidate();
 
                 return ApiResponse::error('Your session expired after 30 minutes of inactivity. Please sign in again.', ['session' => ['expired']], 401);

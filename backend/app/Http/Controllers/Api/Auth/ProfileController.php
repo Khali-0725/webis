@@ -19,6 +19,7 @@ class ProfileController extends Controller
             'password_setup_required' => false,
         ])->save();
 
+        \App\Support\AuditLogger::provider($user, 'password_changed');
         return ApiResponse::ok(new UserResource($user->fresh()), 'Password saved successfully.');
     }
 
@@ -31,6 +32,7 @@ class ProfileController extends Controller
             $values['email_verified_at'] = null;
         }
         $user->forceFill($values)->save();
+        \App\Support\AuditLogger::provider($user, 'profile_updated');
         if ($emailChanged) {
             $user->sendEmailVerificationNotification();
         }

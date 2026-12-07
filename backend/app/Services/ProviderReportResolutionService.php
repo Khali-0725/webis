@@ -36,6 +36,9 @@ class ProviderReportResolutionService
         );
 
         if ($violation->wasRecentlyCreated) {
+            \App\Support\AuditLogger::record($admin, 'provider.violation_recorded', $profile, [
+                'basis' => 'User report', 'reason' => $report->reason->label(),
+            ]);
             $profile->forceFill([
                 'performance_rate' => max(0, (int) $profile->performance_rate - self::PENALTY_POINTS),
                 'violation_count' => (int) $profile->violation_count + 1,

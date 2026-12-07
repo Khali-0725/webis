@@ -25,23 +25,30 @@ class AccountSuspensionService
             throw DomainException::unprocessable('The suspension duration exceeds the current policy.');
         }
 
-        $startsAt = now();
-        $endsAt = $startsAt->copy()->addDays($data['days']);
-        $user->forceFill([
-            'status' => UserStatus::Suspended,
-            'suspended_at' => $startsAt,
-            'suspended_until' => $endsAt,
-            'suspension_reason' => $data['reason'],
-            'suspension_basis' => $data['basis'],
-            'suspended_by' => $admin->id,
-            'active_session_id' => null,
-        ])->save();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $admin, $data, $request, $source) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if ($locked->getRawOriginal('terminated_at') !== null) {
+                throw DomainException::forbidden('This account cannot be suspended.');
+            }
 
-        AuditLogger::record($admin, 'user.suspended', $user, [
-            ...$data,
-            'starts_at' => $startsAt->toIso8601String(),
-            'ends_at' => $endsAt->toIso8601String(),
-            'source' => $source,
-        ], $request);
+            $startsAt = now();
+            $endsAt = $startsAt->copy()->addDays($data['days']);
+            $locked->forceFill([
+                'status' => UserStatus::Suspended,
+                'suspended_at' => $startsAt,
+                'suspended_until' => $endsAt,
+                'suspension_reason' => $data['reason'],
+                'suspension_basis' => $data['basis'],
+                'suspended_by' => $admin->id,
+                'active_session_id' => null,
+            ])->save();
+
+            AuditLogger::record($admin, 'user.suspended', $locked, [
+                ...$data,
+                'starts_at' => $startsAt->toIso8601String(),
+                'ends_at' => $endsAt->toIso8601String(),
+                'source' => $source,
+            ], $request);
+        });
     }
 }

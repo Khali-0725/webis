@@ -32,11 +32,17 @@ export function useSessionActivity() {
       navigate('/login', { replace: true, state: { sessionExpired: message } });
     };
 
+    const idle = () => {
+      expire('Your session expired after 30 minutes of inactivity.');
+      // The server checks its own inactivity clock and records the timeout.
+      if (user.role === 'provider') api.get('/auth/me').catch(() => {});
+    };
+
     const activity = () => {
       const now = Date.now();
       // Do not revive a session that has already reached the inactivity limit.
       if (now - lastGesture >= IDLE_MS) {
-        expire('Your session expired after 30 minutes of inactivity.');
+        idle();
         return;
       }
       lastGesture = now;
@@ -61,7 +67,7 @@ export function useSessionActivity() {
     window.addEventListener('webis:session-ended', sessionEnded);
     document.addEventListener('visibilitychange', visible);
     const timer = window.setInterval(() => {
-      if (Date.now() - lastGesture >= IDLE_MS) expire('Your session expired after 30 minutes of inactivity.');
+      if (Date.now() - lastGesture >= IDLE_MS) idle();
     }, 15_000);
 
     return () => {

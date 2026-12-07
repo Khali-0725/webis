@@ -38,6 +38,10 @@ class ProfileController extends Controller
             throw DomainException::unprocessable('The automatic welcome message contains content that SERBISYOLINK does not allow in chat.');
         }
         $profile->update($data);
+        \App\Support\AuditLogger::provider($request->user(), 'profile_updated');
+        if ($profile->wasChanged(['service_category_id', 'birthdate', 'base_barangay_id'])) {
+            \App\Support\AuditLogger::provider($request->user(), 'verification_updated');
+        }
 
         return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'serviceCategory', 'skills', 'serviceAreas'])), 'Profile updated successfully.');
     }
@@ -61,6 +65,8 @@ class ProfileController extends Controller
             }
         });
 
+        \App\Support\AuditLogger::provider($request->user(), 'profile_updated', ['details' => 'Skills']);
+
         return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'skills', 'serviceAreas'])), 'Skills updated successfully.');
     }
 
@@ -78,6 +84,8 @@ class ProfileController extends Controller
                 ProviderServiceArea::create(['provider_profile_id' => $profile->id, 'barangay_id' => $barangayId]);
             }
         });
+
+        \App\Support\AuditLogger::provider($request->user(), 'profile_updated', ['details' => 'Service areas']);
 
         return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'skills', 'serviceAreas'])), 'Service areas updated successfully.');
     }

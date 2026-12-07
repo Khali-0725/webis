@@ -1,3 +1,4 @@
+import { DecisionReasonFields, PAYMENT_REASONS } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -37,6 +38,7 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
   const [paidAt, setPaidAt] = useState('');
   const [proofFile, setProofFile] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [rejectCategory, setRejectCategory] = useState('');
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [showVerifyConfirm, setShowVerifyConfirm] = useState(false);
   const [showProofPreview, setShowProofPreview] = useState(false);
@@ -77,11 +79,12 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: () => paymentApi.reject(payment.id, rejectReason),
+    mutationFn: () => paymentApi.reject(payment.id, isAdmin ? { reason_category: rejectCategory, ...(rejectCategory === 'other' ? { reason: rejectReason.trim() } : {}) } : rejectReason),
     onSuccess: () => {
       invalidate();
       setShowRejectForm(false);
       setRejectReason('');
+      setRejectCategory('');
       setNotice({ tone: 'success', message: 'Payment rejected.' });
     },
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to reject the payment.' }),
@@ -294,6 +297,7 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
 
           {showRejectForm && (
             <div className="space-y-2">
+              {isAdmin ? <DecisionReasonFields options={PAYMENT_REASONS} category={rejectCategory} onCategory={setRejectCategory} reason={rejectReason} onReason={setRejectReason} maxLength={500} /> : (
               <textarea
                 rows={2}
                 value={rejectReason}
@@ -301,11 +305,12 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
                 placeholder="Reason for rejecting this payment"
                 className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-navy-500 focus:outline-none"
               />
+              )}
               <Button
                 variant="danger"
                 loading={rejectMutation.isPending}
                 onClick={() => rejectMutation.mutate()}
-                disabled={!rejectReason}
+                disabled={isAdmin ? (!rejectCategory || (rejectCategory === 'other' && !rejectReason.trim())) : !rejectReason.trim()}
               >
                 Confirm rejection
               </Button>

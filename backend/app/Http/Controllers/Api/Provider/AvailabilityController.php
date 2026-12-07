@@ -49,6 +49,7 @@ class AvailabilityController extends Controller
             }
         }
         $profile->forceFill(['exclude_all_holidays' => $data['exclude_all_holidays']])->save();
+        \App\Support\AuditLogger::provider($request->user(), 'schedule_updated');
         return ApiResponse::ok(['exclude_all_holidays' => $profile->exclude_all_holidays], 'Holiday preference updated. Existing bookings remain unchanged.');
     }
 
@@ -65,6 +66,9 @@ class AvailabilityController extends Controller
         $profile = $request->user()->providerProfile()->firstOrFail();
 
         DB::transaction(function () use ($profile, $request) {
+            $profile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
+            $active = fn () => $profile->availabilityRules()->where('is_active', true)->get()->toBase()->map(fn ($row) => $row->day_of_week.' '.$row->start_time.'-'.$row->end_time);
+            $before = $active();
             $profile->availabilityRules()->delete();
 
             foreach ($request->validated('rules') as $rule) {
@@ -76,6 +80,13 @@ class AvailabilityController extends Controller
                     'slot_minutes' => $rule['slot_minutes'],
                     'is_active' => $rule['is_active'] ?? true,
                 ]);
+            }
+            $after = $active();
+            \App\Support\AuditLogger::provider($request->user(), 'schedule_updated');
+            foreach (['availability_added' => $after->diff($before), 'availability_removed' => $before->diff($after)] as $event => $changes) {
+                if ($changes->isNotEmpty()) {
+                    \App\Support\AuditLogger::provider($request->user(), $event);
+                }
             }
         });
 
@@ -114,6 +125,7 @@ class AvailabilityController extends Controller
             $exception = $profile->availabilityExceptions()->create($request->validated());
         }
 
+        \App\Support\AuditLogger::provider($request->user(), 'exception_added');
         return ApiResponse::created(new AvailabilityExceptionResource($exception), 'Exception saved.');
     }
 
@@ -123,6 +135,7 @@ class AvailabilityController extends Controller
 
         $exception->update($request->validated());
 
+        \App\Support\AuditLogger::provider($request->user(), 'exception_updated');
         return ApiResponse::ok(new AvailabilityExceptionResource($exception->fresh()), 'Exception updated.');
     }
 
@@ -136,6 +149,7 @@ class AvailabilityController extends Controller
 
         $exception->delete();
 
+        \App\Support\AuditLogger::provider($request->user(), 'exception_removed');
         return ApiResponse::noContent('Exception removed.');
     }
 }

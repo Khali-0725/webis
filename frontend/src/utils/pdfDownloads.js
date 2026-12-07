@@ -105,3 +105,36 @@ export function createEarningsPdf(summary, transactions, from, to) {
   }
   return doc;
 }
+
+export function createBookingRecordsPdf(bookings, from, to) {
+  const doc = new jsPDF();
+  const widths = [30, 38, 38, 41, 31];
+  const headers = ['Booking', 'Client', 'Provider', 'Service / Schedule', 'Status / Payment'];
+  let y = row(doc, headers, widths, heading(doc, 'SERBISYOLINK | Booking Records', from + ' to ' + to), true);
+
+  for (const booking of bookings) {
+    const time = [booking.scheduled_start_time, booking.scheduled_end_time].filter(Boolean).map((value) => value.slice(0, 5)).join(' - ');
+    const cells = [
+      booking.booking_code ?? '#' + booking.id,
+      booking.client?.full_name,
+      booking.provider?.business_name || booking.provider_name,
+      [booking.service?.title, booking.service?.category?.name, booking.scheduled_date, time].filter(Boolean).join('\n'),
+      [booking.status_label ?? booking.status, booking.payment_status_label].filter(Boolean).join('\n'),
+    ];
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    const height = Math.max(...cells.map((cell, index) => doc.splitTextToSize(pdfValue(cell), widths[index] - 6).length)) * LINE + 6;
+    if (y + height > BOTTOM) {
+      doc.addPage();
+      y = row(doc, headers, widths, 18, true);
+    }
+    y = row(doc, cells, widths, y);
+  }
+
+  for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
+    doc.setPage(page);
+    doc.setFontSize(8);
+    doc.text(String(page) + ' / ' + doc.getNumberOfPages(), RIGHT, BOTTOM + 8, { align: 'right' });
+  }
+  return doc;
+}

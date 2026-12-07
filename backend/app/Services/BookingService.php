@@ -124,7 +124,7 @@ class BookingService
             // - created up front, same as DemoDataSeeder assumes, so
             // GET /bookings/{id}/payment never has to branch on "does one
             // exist yet".
-            Payment::create([
+            $payment = Payment::create([
                 'booking_id' => $booking->id,
                 'client_id' => $client->id,
                 'provider_profile_id' => $providerProfileId,
@@ -132,6 +132,8 @@ class BookingService
                 'settlement_method' => $settlementMethod,
                 'amount' => $service->price,
             ]);
+
+            \App\Support\AuditLogger::record($client, 'payment.record_created', $payment, ['details' => $booking->booking_code]);
 
             return $booking->fresh(['service.category', 'providerProfile.user', 'location.barangay']);
         });

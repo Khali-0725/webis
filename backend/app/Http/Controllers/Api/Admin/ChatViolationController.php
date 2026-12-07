@@ -71,11 +71,14 @@ class ChatViolationController extends Controller
 
     private function act(Request $request, ChatViolation $violation, ChatViolationService $service, string $action): JsonResponse
     {
-        $suspension = $action === 'suspend' ? $request->validate([
-            'reason' => ['required', 'string', 'min:5', 'max:1000'],
-            'basis' => ['required', 'string', 'max:120'],
-            'days' => ['required', 'integer', 'between:1,'.AccountSuspensionService::maximumDays()],
-        ]) : [];
+        $suspension = ($action === 'suspend' || $request->has('reason_category'))
+            ? \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT) : [];
+        if ($action === 'suspend') {
+            $suspension += $request->validate([
+                'basis' => ['required', 'string', 'max:120'],
+                'days' => ['required', 'integer', 'between:1,'.AccountSuspensionService::maximumDays()],
+            ]);
+        }
         $violation = $service->action($violation, $request->user(), $action, $suspension, $request);
 
         AuditLogger::record($request->user(), "chat_violation.{$action}", $violation, $suspension, $request);

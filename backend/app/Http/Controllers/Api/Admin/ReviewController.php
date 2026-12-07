@@ -32,8 +32,7 @@ class ReviewController extends Controller
     {
         $data = $request->validate([
             'is_visible' => ['required', 'boolean'],
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-        ]);
+        ]) + \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT, max: 500);
         $reviews->setVisibility($review, $data['is_visible']);
         AuditLogger::record($request->user(), 'review.visibility_changed', $review, $data, $request);
         return ApiResponse::ok(new ReviewResource($review->fresh(['client', 'booking.service'])), 'Review visibility updated.');
@@ -41,7 +40,7 @@ class ReviewController extends Controller
 
     public function archive(Request $request, Review $review, ReviewService $reviews): JsonResponse
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        $data = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT, max: 500);
         $reviews->setVisibility($review, false);
         $review->delete();
         AuditLogger::record($request->user(), 'review.archived', $review, $data, $request);

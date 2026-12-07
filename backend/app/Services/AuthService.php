@@ -92,6 +92,10 @@ class AuthService
         if (! Auth::guard('web')->attempt(['email' => $email, 'password' => $password], false)) {
             // Deliberately identical message for "no such user" and "wrong password"
             // so the endpoint cannot be used to enumerate registered emails.
+            $provider = User::where('email', $email)->where('role', UserRole::Provider->value)->first();
+            if ($provider) {
+                \App\Support\AuditLogger::provider($provider, 'login_failed', request: $request);
+            }
             throw new DomainException('These credentials do not match our records.', 422, [
                 'email' => ['These credentials do not match our records.'],
             ]);
@@ -157,7 +161,7 @@ class AuthService
             throw DomainException::forbidden(
                 $user->getRawOriginal('terminated_at') !== null
                     ? 'This account has been terminated. Please contact the SERBISYOLINK administrator.'
-                    : 'This account has been suspended. Please contact the SERBISYOLINK administrator.'
+                    : 'This account has been suspended. '.($user->getRawOriginal('suspension_reason') ? 'Reason: '.$user->getRawOriginal('suspension_reason') : 'Please contact the SERBISYOLINK administrator.')
             );
         } elseif ($role !== null && $user->role->value !== $role) {
             throw new DomainException(
@@ -241,7 +245,7 @@ class AuthService
             throw DomainException::forbidden(
                 $user->getRawOriginal('terminated_at') !== null
                     ? 'This account has been terminated. Please contact the SERBISYOLINK administrator.'
-                    : 'This account has been suspended. Please contact the SERBISYOLINK administrator.'
+                    : 'This account has been suspended. '.($user->getRawOriginal('suspension_reason') ? 'Reason: '.$user->getRawOriginal('suspension_reason') : 'Please contact the SERBISYOLINK administrator.')
             );
         }
 
@@ -258,6 +262,7 @@ class AuthService
             'last_login_ip' => $request->ip(),
             'active_session_id' => $request->hasSession() ? $request->session()->getId() : null,
         ])->saveQuietly();
+        \App\Support\AuditLogger::provider($user, 'login', request: $request);
 
         return $user;
     }
@@ -270,6 +275,9 @@ class AuthService
         $user = Auth::guard('web')->user();
         if ($user && $request->hasSession() && $user->getRawOriginal('active_session_id') === $request->session()->getId()) {
             $user->forceFill(['active_session_id' => null, 'last_seen_at' => null])->saveQuietly();
+        }
+        if ($user) {
+            \App\Support\AuditLogger::provider($user, 'logout', request: $request);
         }
         Auth::guard('web')->logout();
 

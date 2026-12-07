@@ -88,8 +88,7 @@ class SuspensionAppealController extends Controller
     {
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approved', 'rejected'])],
-            'rationale' => ['required', 'string', 'min:10', 'max:3000'],
-        ]);
+        ]) + \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::APPEAL, 'rationale', 3000, 10);
         DB::transaction(function () use ($request, $appealId, $data) {
             $appeal = SuspensionAppeal::whereKey($appealId)->lockForUpdate()->firstOrFail();
             if ($appeal->status !== 'pending') throw DomainException::conflict('This appeal has already been decided.');

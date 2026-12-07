@@ -53,6 +53,11 @@ class ChatViolationService
             }
 
             if ($action === 'warn' && $violation->user) {
+                \App\Support\AuditLogger::record($admin, 'user.warned', $violation->user, [
+                    'basis' => $suspension['basis'] ?? 'Messaging conduct policy',
+                    'reason' => $suspension['reason'] ?? 'An administrator reviewed a flagged message.',
+                    'reason_category' => $suspension['reason_category'] ?? null,
+                ], $request);
                 $audience = $violation->user->isProvider() ? 'provider' : 'client';
                 $violation->user->notify(new AccountEventNotification(
                     'chat.warning',

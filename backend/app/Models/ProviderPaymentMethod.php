@@ -20,6 +20,7 @@ class ProviderPaymentMethod extends Model
         'provider_profile_id',
         'type',
         'account_name',
+        'account_number',
         'account_ref_masked',
         'qr_image_path',
         'instructions',
@@ -27,10 +28,13 @@ class ProviderPaymentMethod extends Model
         'is_active',
     ];
 
+    protected $hidden = ['account_number'];
+
     protected function casts(): array
     {
         return [
             'type' => PaymentMethodType::class,
+            'account_number' => 'encrypted',
             'is_default' => 'boolean',
             'is_active' => 'boolean',
         ];

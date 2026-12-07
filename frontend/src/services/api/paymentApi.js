@@ -34,7 +34,7 @@ export const paymentApi = {
 
   /** POST /api/payments/{id}/reject */
   async reject(paymentId, reason) {
-    const response = await api.post(`/payments/${paymentId}/reject`, { reason });
+    const response = await api.post(`/payments/${paymentId}/reject`, typeof reason === 'string' ? { reason } : reason);
     return unwrap(response);
   },
 

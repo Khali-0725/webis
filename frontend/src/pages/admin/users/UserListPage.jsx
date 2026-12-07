@@ -1,3 +1,4 @@
+import { APPEAL_REASONS, DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,10 +28,6 @@ const ROLE_OPTIONS = ['', ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN, ROLES.SUPER
 const VIOLATION_BASES = [
   ['booking_record', 'Booking record'], ['user_report', 'User report'], ['chat_violation', 'Chat violation'],
   ['verification_record', 'Verification record'], ['account_review', 'Account review'], ['other', 'Others'],
-];
-const VIOLATION_REASONS = [
-  ['misconduct', 'Misconduct'], ['misrepresentation', 'Misrepresentation'], ['service_issue', 'Service issue'],
-  ['payment_issue', 'Payment issue'], ['policy_breach', 'Policy breach'], ['other', 'Others'],
 ];
 const STATUS_OPTIONS = ['', 'active', 'suspended', 'terminated'];
 
@@ -113,8 +110,8 @@ export default function UserListPage() {
   const submitAccountAction = async () => {
     if (!pendingAccountAction) return;
     const { user, kind } = pendingAccountAction;
-    const payload = { reason: accountReason.trim(), basis: accountBasis, reason_category: reasonCategory };
-    if (payload.reason.length < 5 || (kind !== 'restore' && (!accountBasis || !reasonCategory))) {
+    const payload = { basis: accountBasis, reason_category: reasonCategory, ...(reasonCategory === 'other' ? { reason: accountReason.trim() } : {}) };
+    if (!reasonCategory || (kind !== 'restore' && !accountBasis) || (reasonCategory === 'other' && accountReason.trim().length < 5)) {
       setAccountActionError('Complete the reason and any required selections. Enter at least five characters.');
       return;
     }
@@ -128,7 +125,7 @@ export default function UserListPage() {
       } else if (kind === 'flag') {
         await userApi.flag(user.id, payload);
       } else {
-        await userApi.restoreTerminated(user.id, accountReason);
+        await userApi.restoreTerminated(user.id, payload);
       }
       await invalidate();
       await queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
@@ -289,7 +286,7 @@ export default function UserListPage() {
                         ) : (
                           <IconActionButton icon="restore" label={`Restore access for ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'restore' })} />
                         )}
-                        {me?.role === ROLES.ADMIN && u.id !== me.id && <IconActionButton icon="flag" label={'Flag ' + u.full_name} onClick={() => setPendingAccountAction({ user: u, kind: 'flag' })} />}
+                        {me?.role === ROLES.ADMIN && u.id !== me.id && <IconActionButton icon="warning" label={'Flag ' + u.full_name} onClick={() => setPendingAccountAction({ user: u, kind: 'flag' })} />}
                         {u.status !== 'terminated' && u.id !== me?.id && (
                           <IconActionButton icon="terminate" label={`Terminate ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'terminate' })} />
                         )}
@@ -388,11 +385,11 @@ export default function UserListPage() {
           {pendingAccountAction?.kind !== 'restore' && (
             <>
               <Select label="Violation basis" required value={accountBasis} onChange={(event) => setAccountBasis(event.target.value)} options={[{ value: '', label: 'Select a basis' }, ...VIOLATION_BASES.map(([value, label]) => ({ value, label }))]} />
-              <Select label="Reason" required value={reasonCategory} onChange={(event) => setReasonCategory(event.target.value)} options={[{ value: '', label: 'Select a reason' }, ...VIOLATION_REASONS.map(([value, label]) => ({ value, label }))]} />
+              <DecisionReasonFields category={reasonCategory} onCategory={setReasonCategory} reason={accountReason} onReason={setAccountReason} />
             </>
           )}
           {pendingAccountAction?.kind === 'suspend' && <Input label="Duration in days (1–15)" type="number" min="1" max="15" required value={suspensionDays} onChange={(event) => setSuspensionDays(event.target.value)} />}
-          <Input label={pendingAccountAction?.kind === 'restore' ? 'Reason' : 'Comment'} required minLength={5} maxLength={1000} value={accountReason} onChange={(event) => setAccountReason(event.target.value)} hint={accountBasis === 'other' || reasonCategory === 'other' ? 'Describe the custom basis or reason.' : 'Briefly explain the decision.'} />
+          {pendingAccountAction?.kind === 'restore' && <DecisionReasonFields options={APPEAL_REASONS} category={reasonCategory} onCategory={setReasonCategory} reason={accountReason} onReason={setAccountReason} />}
         </div>
       </ConfirmDialog>
     </Card>

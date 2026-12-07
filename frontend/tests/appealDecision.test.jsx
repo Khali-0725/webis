@@ -21,8 +21,9 @@ describe('appeal decision', () => {
     expect(screen.getByRole('button', { name: 'Choose a decision' })).toBeDisabled();
     expect(appealApi.decide).not.toHaveBeenCalled();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Decision' }), 'rejected');
-    await user.type(screen.getByRole('textbox', { name: 'Rationale' }), 'Local test decision with an adequate reason.');
-    expect(screen.getByRole('textbox', { name: 'Rationale' })).toHaveValue('Local test decision with an adequate reason.');
+    await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'other');
+    await user.type(screen.getByRole('textbox', { name: /Additional explanation/ }), 'Local test decision with an adequate reason.');
+    expect(screen.getByRole('textbox', { name: /Additional explanation/ })).toHaveValue('Local test decision with an adequate reason.');
     expect(screen.getByRole('button', { name: 'Reject appeal' })).toBeEnabled();
   });
 });

@@ -49,7 +49,7 @@ class ReportController extends Controller
                 'status' => $request->validated('status'),
                 'handled_by' => $request->user()->id,
                 'handled_at' => now(),
-                'handling_notes' => $request->validated('handling_notes'),
+                'handling_notes' => $request->validated('reason_category') === 'other' ? $request->validated('handling_notes') : (\App\Support\DecisionReason::ACCOUNT[$request->validated('reason_category')] ?? $request->validated('handling_notes')),
             ])->save();
 
             if ($locked->status === ReportStatus::Resolved) {
@@ -58,6 +58,8 @@ class ReportController extends Controller
 
             AuditLogger::record($request->user(), $locked->status === ReportStatus::Reviewing ? 'report.acknowledged' : 'report.resolved', $locked, [
                 'status' => $locked->status->value,
+                'reason_category' => $request->validated('reason_category'),
+                'reason' => $locked->handling_notes,
             ], $request);
 
             return $locked;

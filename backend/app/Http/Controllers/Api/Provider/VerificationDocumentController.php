@@ -98,7 +98,7 @@ class VerificationDocumentController extends Controller
         $disk = config('webis.uploads.disk');
         $path = $request->file('document')->store('documents', $disk);
         try {
-            $document = DB::transaction(function () use ($request, $profile, $path) {
+            $document = DB::transaction(function () use ($request, $profile, $path, $current) {
                 $locked = ProviderProfile::whereKey($profile->id)->lockForUpdate()->firstOrFail();
                 $document = $locked->verificationDocuments()->create([
                     'document_type' => $request->document_type,
@@ -122,7 +122,10 @@ class VerificationDocumentController extends Controller
                         'document_id' => $document->id,
                     ], $request);
                 }
-                AuditLogger::record($request->user(), 'verification.document_uploaded', $document, [], $request);
+                AuditLogger::record($request->user(), $current?->status === \App\Enums\DocumentStatus::Rejected
+                    ? 'verification.document_resubmitted' : 'verification.document_uploaded', $document, [
+                    'details' => $document->document_type->label(),
+                ], $request);
 
                 return $document;
             });

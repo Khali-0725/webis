@@ -37,6 +37,34 @@ class AuditLog extends Model
     // Relationships
     // -----------------------------------------------------------------
 
+
+    public function scopeForProvider($query, User $provider)
+    {
+        $profiles = \Illuminate\Support\Facades\DB::table('provider_profiles')->where('user_id', $provider->id)->select('id');
+        $owned = fn (string $table) => \Illuminate\Support\Facades\DB::table($table)->whereIn('provider_profile_id', clone $profiles)->select('id');
+
+        return $query->where(function ($records) use ($provider, $profiles, $owned) {
+            $records->where(fn ($users) => $users->where('auditable_type', User::class)->where('auditable_id', $provider->id)
+                ->where(fn ($actions) => $actions->where('action', 'like', 'provider.activity.%')->orWhereIn('action', [
+                    'user.suspended', 'user.warned', 'user.updated', 'user.password_changed', 'user.activated', 'user.restored', 'user.terminated', 'user.termination_restored', 'user.suspension_expired',
+                ])))
+                ->orWhere(fn ($profile) => $profile->where('auditable_type', ProviderProfile::class)->whereIn('auditable_id', $profiles)
+                    ->whereIn('action', ['provider.updated', 'provider.violation_recorded', 'verification.provider_approved', 'verification.provider_rejected', 'verification.provider_review_reopened']))
+                ->orWhere(fn ($documents) => $documents->where('auditable_type', ProviderVerificationDocument::class)
+                    ->whereIn('auditable_id', $owned('provider_verification_documents'))->whereIn('action', [
+                        'verification.document_uploaded', 'verification.document_resubmitted', 'verification.document_approved',
+                        'verification.document_rejected', 'verification.document_replacement_requested',
+                    ]))
+                ->orWhere(fn ($reviews) => $reviews->where('auditable_type', Review::class)->whereIn('auditable_id', $owned('reviews'))
+                    ->whereIn('action', ['review.visibility_changed', 'review.archived', 'review.restored']))
+                ->orWhere(fn ($payments) => $payments->where('auditable_type', Payment::class)
+                    ->whereIn('auditable_id', $owned('payments'))->whereIn('action', ['payment.record_created', 'payment.proof_submitted', 'payment.verified', 'payment.rejected']))
+                ->orWhere(fn ($appeals) => $appeals->where('auditable_type', SuspensionAppeal::class)
+                    ->whereIn('auditable_id', \Illuminate\Support\Facades\DB::table('suspension_appeals')->where('user_id', $provider->id)->select('id'))
+                    ->whereIn('action', ['suspension.appealed', 'suspension.appeal_decided']));
+        });
+    }
+
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');

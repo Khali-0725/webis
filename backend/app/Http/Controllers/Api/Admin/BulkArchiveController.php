@@ -40,11 +40,11 @@ class BulkArchiveController extends Controller
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:50'],
             'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
-            'reason' => [$resource === 'reviews' ? 'required' : 'nullable', 'string', 'min:5', 'max:500'],
         ]);
+        $decision = $resource === 'reviews' ? \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT, max: 500) : [];
 
         [$model, $action] = self::TYPES[$resource];
-        $count = DB::transaction(function () use ($model, $action, $data, $request, $resource, $reviews): int {
+        $count = DB::transaction(function () use ($model, $action, $data, $request, $resource, $reviews, $decision): int {
             $records = $model::query()->whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
             if ($records->count() !== count($data['ids'])) {
                 throw DomainException::conflict('One or more selected records are no longer eligible. Refresh the list and try again.');
@@ -57,7 +57,7 @@ class BulkArchiveController extends Controller
                 $record->delete();
                 AuditLogger::record($request->user(), $action, $record, [
                     'bulk' => true,
-                    ...($resource === 'reviews' ? ['reason' => $data['reason']] : []),
+                    ...$decision,
                 ], $request);
             }
 

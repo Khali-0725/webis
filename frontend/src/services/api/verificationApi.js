@@ -33,7 +33,7 @@ export const verificationApi = {
 
   /** PATCH /api/admin/verification/documents/{document}/reject */
   async rejectDocument(documentId, reason) {
-    const response = await api.patch(`/admin/verification/documents/${documentId}/reject`, { reason });
+    const response = await api.patch(`/admin/verification/documents/${documentId}/reject`, typeof reason === 'string' ? { reason } : reason);
     return unwrap(response);
   },
 
@@ -56,7 +56,7 @@ export const verificationApi = {
     const response = await api.post('/admin/verification/documents/bulk', {
       document_ids: documentIds,
       action,
-      ...(reason ? { reason } : {}),
+      ...(typeof reason === 'string' ? { reason } : reason),
     });
     return unwrap(response);
   },

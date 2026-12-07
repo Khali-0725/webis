@@ -26,6 +26,7 @@ class AvatarController extends Controller
 
         $user->avatar_path = $path;
         $user->save();
+        \App\Support\AuditLogger::provider($user, 'profile_updated', ['details' => 'Profile photo'], $request);
 
         return ApiResponse::ok(null, 'Avatar updated successfully.');
     }

@@ -27,7 +27,6 @@ const PATHS = {
   tag: 'M3 12l9-9h8v8l-9 9zM16.5 7.5h.01',
   clipboard:
     'M9 4h6v3H9zM7 5H6a1 1 0 00-1 1v14a1 1 0 001 1h12a1 1 0 001-1V6a1 1 0 00-1-1h-1',
-  flag: 'M5 21V4M5 4h12l-2 4 2 4H5',
   warning: 'M12 3L2 21h20L12 3zM12 9v6M12 18h.01',
   menu: 'M4 7h16M4 12h16M4 17h16',
   publish: 'M12 16V3M7 8l5-5 5 5M4 15v5h16v-5',

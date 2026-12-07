@@ -13,7 +13,7 @@ const QUICK_LINKS = [
   { to: '/admin/users', label: 'Manage users', icon: 'users' },
   { to: '/admin/verification', label: 'Verification queue', icon: 'shield' },
   { to: '/admin/bookings', label: 'All bookings', icon: 'bookings' },
-  { to: '/admin/reports', label: 'User reports', icon: 'flag' },
+  { to: '/admin/reports', label: 'User reports', icon: 'clipboard' },
 ];
 
 export default function AdminDashboard() {

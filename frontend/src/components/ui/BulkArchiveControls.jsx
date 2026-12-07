@@ -1,3 +1,4 @@
+import { DecisionReasonFields } from './DecisionReasonFields';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconActionButton } from '@/components/ui/IconActionButton';
@@ -6,6 +7,7 @@ import { bulkArchiveApi } from '@/services/api/admin/bulkArchiveApi';
 export function BulkArchiveControls({ resource, rows, selectedIds, onSelectionChange, onArchived }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const visibleIds = rows.filter((row) => !row.deleted_at).map((row) => row.id);
@@ -13,17 +15,19 @@ export function BulkArchiveControls({ resource, rows, selectedIds, onSelectionCh
   const allSelected = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
 
   const submit = async () => {
-    if (resource === 'reviews' && reason.trim().length < 5) {
+    if (resource === 'reviews' && (!reasonCategory || (reasonCategory === 'other' && reason.trim().length < 5))) {
       setError('Enter a moderation reason of at least 5 characters.');
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await bulkArchiveApi.archive(resource, selectedVisible, reason);
+      const decision = resource === 'reviews' ? { reason_category: reasonCategory, ...(reasonCategory === 'other' ? { reason: reason.trim() } : {}) } : '';
+      await bulkArchiveApi.archive(resource, selectedVisible, decision);
       onSelectionChange([]);
       setConfirmOpen(false);
       setReason('');
+      setReasonCategory('');
       onArchived(selectedVisible.length);
     } catch (err) {
       setError(err?.message ?? 'Could not archive the selected records.');
@@ -62,9 +66,7 @@ export function BulkArchiveControls({ resource, rows, selectedIds, onSelectionCh
         loading={busy}
         error={error}
       >
-        {resource === 'reviews' && <label className="block text-sm text-ink">Moderation reason
-          <textarea value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} rows={3} className="mt-1 block w-full rounded-lg border border-line p-2" />
-        </label>}
+        {resource === 'reviews' && <DecisionReasonFields category={reasonCategory} onCategory={setReasonCategory} reason={reason} onReason={setReason} maxLength={500} />}
       </ConfirmDialog>
     </div>
   );

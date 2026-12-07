@@ -208,6 +208,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::patch('/availability/exceptions/{exception}', [App\Http\Controllers\Api\Provider\AvailabilityController::class, 'updateException'])->name('availability.exceptions.update');
         Route::delete('/availability/exceptions/{exception}', [App\Http\Controllers\Api\Provider\AvailabilityController::class, 'destroyException'])->name('availability.exceptions.destroy');
 
+        Route::get('/payment-information', [PaymentMethodController::class, 'information'])->name('payment-information.show');
+        Route::post('/payment-information', [PaymentMethodController::class, 'saveInformation'])->middleware('throttle:writes')->name('payment-information.update');
         Route::get('/payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
         Route::post('/payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
         Route::patch('/payment-methods/{method}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');

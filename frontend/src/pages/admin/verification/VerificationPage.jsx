@@ -1,10 +1,10 @@
+import { DecisionReasonFields, VERIFICATION_REASONS } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { IconActionButton } from '@/components/ui/IconActionButton';
-import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
@@ -27,6 +27,8 @@ export default function AdminVerificationPage() {
   const [page, setPage] = useState(1);
   const [action, setAction] = useState(null);
   const [reason, setReason] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('');
+  const rejection = { reason_category: reasonCategory, ...(reasonCategory === 'other' ? { reason: reason.trim() } : {}) };
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -59,7 +61,7 @@ export default function AdminVerificationPage() {
     setActionError(null);
     try {
       if (action.kind === 'bulk') {
-        const result = await verificationApi.bulk(action.ids, action.decision, reason);
+        const result = await verificationApi.bulk(action.ids, action.decision, action.decision === 'reject' ? rejection : undefined);
         setNotice({ tone: 'success', message: `${result.processed} document(s) reviewed; ${result.skipped} ineligible document(s) skipped. Final provider approval remains separate.` });
       } else if (action.kind === 'provider') {
         await verificationApi.approveProvider(action.providerId);
@@ -71,11 +73,11 @@ export default function AdminVerificationPage() {
         await verificationApi.approveDocument(action.id);
         setNotice({ tone: 'success', message: 'Document approved. All required ID sides, selfie, proof of address, and a final provider decision are still needed.' });
       } else {
-        await verificationApi.rejectDocument(action.id, reason);
+        await verificationApi.rejectDocument(action.id, rejection);
         setNotice({ tone: 'success', message: 'Document rejected with the recorded reason.' });
       }
       setAction(null);
-      setReason('');
+      setReason(''); setReasonCategory('');
       await queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] });
     } catch (err) {
       setActionError(err?.message ?? 'Could not finish the review.');
@@ -185,12 +187,13 @@ export default function AdminVerificationPage() {
 
       {previewDocument && <VerificationDocumentPreview document={previewDocument} onClose={() => setPreviewDocument(null)} />}
 
-      <ConfirmDialog open={Boolean(action)} onClose={() => { setAction(null); setActionError(null); setReason(''); }}
+      <ConfirmDialog open={Boolean(action)} onClose={() => { setAction(null); setActionError(null); setReason(''); setReasonCategory(''); }}
         onConfirm={runAction} title={action?.kind === 'provider' ? 'Verify this provider?' : action?.kind === 'replacement' ? 'Request a replacement?' : `${action?.decision === 'reject' ? 'Decline' : 'Approve'} selected document${action?.kind === 'bulk' ? 's' : ''}?`}
         description={action?.kind === 'provider' ? 'Both ID sides, selfie with ID, and proof of address must already be approved.' : action?.kind === 'replacement' ? 'The provider will be allowed to upload a new copy of this approved document.' : 'This decision is recorded in the audit log.'}
         confirmLabel={action?.kind === 'provider' ? 'Verify provider' : action?.kind === 'replacement' ? 'Request replacement' : action?.decision === 'reject' ? 'Decline' : 'Approve'}
+        disabled={action?.decision === 'reject' && (!reasonCategory || (reasonCategory === 'other' && reason.trim().length < 5))}
         tone={action?.decision === 'reject' ? 'danger' : 'primary'} loading={busy} error={actionError}>
-        {action?.decision === 'reject' && <Input label="Reason for declining" required value={reason} onChange={(event) => setReason(event.target.value)} />}
+        {action?.decision === 'reject' && <DecisionReasonFields options={VERIFICATION_REASONS} category={reasonCategory} onCategory={setReasonCategory} reason={reason} onReason={setReason} maxLength={500} />}
       </ConfirmDialog>
     </Card>
   );

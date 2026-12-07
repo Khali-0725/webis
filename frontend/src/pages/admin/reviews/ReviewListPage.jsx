@@ -1,3 +1,4 @@
+import { DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -17,16 +18,18 @@ export default function AdminReviewListPage() {
   const [selected, setSelected] = useState(null);
   const [action, setAction] = useState('hide');
   const [reason, setReason] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('');
+  const reasonPayload = { reason_category: reasonCategory, ...(reasonCategory === 'other' ? { reason: reason.trim() } : {}) };
   const [selectedIds, setSelectedIds] = useState([]);
   const queryClient = useQueryClient();
   const params = { ...(trashed ? { trashed } : {}), sort, ...Object.fromEntries(Object.entries(dates).filter(([, v]) => v)), page };
   const { data, isPending, isError, error, refetch } = useQuery({ queryKey: ['admin', 'reviews', params], queryFn: () => reviewApi.adminList(params) });
   const mutation = useMutation({ mutationFn: () => {
     if (action === 'restore') return reviewApi.adminRestore(selected.id);
-    if (action === 'archive') return reviewApi.adminArchive(selected.id, reason);
-    return reviewApi.adminVisibility(selected.id, action === 'show', reason);
-  }, onSuccess: () => { setSelected(null); setReason(''); queryClient.invalidateQueries({ queryKey: ['admin', 'reviews'] }); } });
-  const select = (review, nextAction) => { setSelected(review); setAction(nextAction); setReason(''); mutation.reset(); };
+    if (action === 'archive') return reviewApi.adminArchive(selected.id, reasonPayload);
+    return reviewApi.adminVisibility(selected.id, action === 'show', reasonPayload);
+  }, onSuccess: () => { setSelected(null); setReason(''); setReasonCategory(''); queryClient.invalidateQueries({ queryKey: ['admin', 'reviews'] }); } });
+  const select = (review, nextAction) => { setSelected(review); setAction(nextAction); setReason(''); setReasonCategory(''); mutation.reset(); };
 
   return <Card title="Review Records">
     <div className="mb-4 print:hidden"><select aria-label="Review records" value={trashed} onChange={(e) => { setTrashed(e.target.value); setPage(1); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm"><option value="">Active</option><option value="only">Archived</option><option value="with">All</option></select></div>
@@ -46,8 +49,8 @@ export default function AdminReviewListPage() {
       {review.comment && <p className="mt-2 text-sm text-ink-muted">{review.comment}</p>}
     </div>)}</div>}
     <Pagination meta={data?.meta} onChange={setPage} />
-    <ConfirmDialog open={Boolean(selected)} onClose={() => setSelected(null)} onConfirm={() => { if (action === 'restore' || reason.trim().length >= 5) mutation.mutate(); }} title={`${action[0]?.toUpperCase()}${action.slice(1)} review?`} description={selected?.service_title} confirmLabel={action === 'restore' ? 'Restore hidden' : `${action[0]?.toUpperCase()}${action.slice(1)} review`} tone={action === 'archive' ? 'danger' : 'primary'} loading={mutation.isPending} error={mutation.error?.message}>
-      {action !== 'restore' && <label className="block text-sm text-ink">Moderation reason<textarea required minLength={5} maxLength={500} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block w-full rounded-lg border border-line p-2" /></label>}
+    <ConfirmDialog open={Boolean(selected)} onClose={() => setSelected(null)} onConfirm={() => mutation.mutate()} disabled={action !== 'restore' && (!reasonCategory || (reasonCategory === 'other' && reason.trim().length < 5))} title={`${action[0]?.toUpperCase()}${action.slice(1)} review?`} description={selected?.service_title} confirmLabel={action === 'restore' ? 'Restore hidden' : `${action[0]?.toUpperCase()}${action.slice(1)} review`} tone={action === 'archive' ? 'danger' : 'primary'} loading={mutation.isPending} error={mutation.error?.message}>
+      {action !== 'restore' && <DecisionReasonFields category={reasonCategory} onCategory={setReasonCategory} reason={reason} onReason={setReason} maxLength={500} />}
       {action === 'restore' && <p className="text-sm text-ink-muted">The review will return as hidden until an administrator chooses to show it.</p>}
     </ConfirmDialog>
   </Card>;

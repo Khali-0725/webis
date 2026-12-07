@@ -49,6 +49,7 @@ class BookingController extends Controller
         // Only admin gets the trash view - a client/provider never sees a
         // row that was deleted from under them.
         if ($user->isAdmin()) {
+            $query->with(['payment' => fn ($payment) => $payment->withTrashed()]);
             TrashFilter::apply($query, $request);
         }
 

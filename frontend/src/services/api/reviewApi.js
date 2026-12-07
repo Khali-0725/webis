@@ -2,8 +2,8 @@ import { api, unwrap, unwrapMeta } from '@/services/api/client';
 
 export const reviewApi = {
   async adminList(params = {}) { const response = await api.get('/admin/reviews', { params }); return { items: unwrap(response), meta: unwrapMeta(response) }; },
-  async adminVisibility(id, isVisible, reason) { const response = await api.patch(`/admin/reviews/${id}/visibility`, { is_visible: isVisible, reason }); return unwrap(response); },
-  async adminArchive(id, reason) { const response = await api.delete(`/admin/reviews/${id}`, { data: { reason } }); return unwrap(response); },
+  async adminVisibility(id, isVisible, reason) { const response = await api.patch(`/admin/reviews/${id}/visibility`, { is_visible: isVisible, ...(typeof reason === 'string' ? { reason } : reason) }); return unwrap(response); },
+  async adminArchive(id, reason) { const response = await api.delete(`/admin/reviews/${id}`, { data: typeof reason === 'string' ? { reason } : reason }); return unwrap(response); },
   async adminRestore(id) { const response = await api.post(`/admin/reviews/${id}/restore`); return unwrap(response); },
   /** GET /api/bookings/{id}/review */
   async forBooking(bookingId) {

@@ -30,7 +30,7 @@ export const userApi = {
   },
 
   async restoreTerminated(id, reason) {
-    const response = await api.patch(`/admin/users/${id}/restore-terminated`, { reason });
+    const response = await api.patch(`/admin/users/${id}/restore-terminated`, typeof reason === 'string' ? { reason } : reason);
     return unwrap(response);
   },
 

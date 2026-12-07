@@ -95,9 +95,7 @@ class VerificationController extends Controller
 
     public function reject(Request $request, ProviderVerificationDocument $document): JsonResponse
     {
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-        ]);
+        $validated = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::VERIFICATION, max: 500);
 
         DB::transaction(function () use ($request, $document, $validated) {
             $document = ProviderVerificationDocument::whereKey($document->id)->lockForUpdate()->firstOrFail();
@@ -118,8 +116,9 @@ class VerificationController extends Controller
                     'verified_by' => null,
                     'rejection_reason' => $validated['reason'],
                 ])->save();
+                AuditLogger::record($request->user(), 'verification.provider_rejected', $document->providerProfile, $validated, $request);
             }
-            AuditLogger::record($request->user(), 'verification.document_rejected', $document, ['reason' => $validated['reason']], $request);
+            AuditLogger::record($request->user(), 'verification.document_rejected', $document, $validated, $request);
         });
 
         return ApiResponse::ok(null, 'Document rejected.');
@@ -170,8 +169,10 @@ class VerificationController extends Controller
             'document_ids' => ['required', 'array', 'min:1', 'max:100'],
             'document_ids.*' => ['required', 'integer', 'distinct', 'exists:provider_verification_documents,id'],
             'action' => ['required', Rule::in(['approve', 'reject'])],
-            'reason' => ['required_if:action,reject', 'nullable', 'string', 'min:5', 'max:500'],
         ]);
+        if ($data['action'] === 'reject') {
+            $data += \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::VERIFICATION, max: 500);
+        }
 
         $processed = DB::transaction(function () use ($request, $data) {
             $documents = ProviderVerificationDocument::whereIn('id', $data['document_ids'])
@@ -193,8 +194,9 @@ class VerificationController extends Controller
                         'verified_by' => null,
                         'rejection_reason' => $data['reason'],
                     ])->save();
+                    AuditLogger::record($request->user(), 'verification.provider_rejected', $document->providerProfile, array_intersect_key($data, array_flip(['reason', 'reason_category'])), $request);
                 }
-                AuditLogger::record($request->user(), $approve ? 'verification.document_approved' : 'verification.document_rejected', $document, ['reason' => $data['reason'] ?? null], $request);
+                AuditLogger::record($request->user(), $approve ? 'verification.document_approved' : 'verification.document_rejected', $document, $approve ? [] : array_intersect_key($data, array_flip(['reason', 'reason_category'])), $request);
             }
 
             return $documents->count();
