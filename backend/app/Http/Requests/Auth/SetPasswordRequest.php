@@ -15,7 +15,8 @@ class SetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
+            'current_password' => $this->user()?->getRawOriginal('password_setup_required') ? ['exclude'] : ['required', 'string', 'current_password:web'],
+            'password' => ['required', 'string', 'confirmed', Password::min(8), new \App\Rules\StrongPassword],
         ];
     }
 }

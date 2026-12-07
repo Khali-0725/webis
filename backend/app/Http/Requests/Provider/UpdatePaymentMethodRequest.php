@@ -17,7 +17,7 @@ class UpdatePaymentMethodRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['sometimes', Rule::in(PaymentMethodType::values())],
+            'type' => ['sometimes', Rule::in(PaymentMethodType::supportedValues())],
             'account_name' => ['sometimes', 'string', 'max:150'],
             'account_ref_masked' => ['nullable', 'string', 'max:100'],
             'instructions' => ['nullable', 'string', 'max:1000'],

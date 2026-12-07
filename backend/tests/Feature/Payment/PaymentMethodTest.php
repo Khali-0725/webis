@@ -42,7 +42,7 @@ class PaymentMethodTest extends TestCase
         ]);
     }
 
-    public function test_bank_transfer_does_not_require_a_qr_image(): void
+    public function test_bank_transfer_cannot_be_added(): void
     {
         [$user] = $this->providerWithProfile();
 
@@ -50,7 +50,7 @@ class PaymentMethodTest extends TestCase
             'type' => 'bank',
             'account_name' => 'Juan Dela Cruz',
             'account_ref_masked' => 'BPI **** 5678',
-        ])->assertStatus(201);
+        ])->assertUnprocessable()->assertJsonValidationErrors('type');
     }
 
     public function test_qr_based_method_requires_a_qr_image(): void
@@ -75,10 +75,11 @@ class PaymentMethodTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($user)->postJson('/api/provider/payment-methods', [
-            'type' => 'bank',
+        $this->actingAs($user)->post('/api/provider/payment-methods', [
+            'type' => 'maya',
             'account_name' => 'Second',
             'is_default' => true,
+            'qr_image' => UploadedFile::fake()->image('second-qr.jpg'),
         ])->assertStatus(201);
 
         $this->assertFalse($first->fresh()->is_default);

@@ -37,6 +37,16 @@ describe('Super Admin content management', () => {
     ]));
   });
 
+  it('publishes a draft FAQ with the publish action', async () => {
+    faqApi.list.mockResolvedValue([{ id: 11, question: 'How do I book?', is_published: false }]);
+    faqApi.update.mockResolvedValue({ id: 11, is_published: true });
+    renderWithProviders(<CmsPage />);
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Publish How do I book?' }));
+    await waitFor(() => expect(faqApi.update).toHaveBeenCalledWith(11, { is_published: true }));
+    expect(await screen.findByText('FAQ published.')).toBeInTheDocument();
+  });
+
   it('creates a draft FAQ with its display order', async () => {
     faqApi.create.mockResolvedValue({ id: 1 });
     renderWithProviders(<CmsPage />);

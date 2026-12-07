@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ApiStatusCard } from '@/components/layout/ApiStatusCard';
-import { Alert } from '@/components/ui/Alert';
 import { Card, StatCard } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingState, ErrorState } from '@/components/ui/States';
@@ -27,17 +26,16 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-5">
-      <Alert tone="warning" title={`Signed in as ${user?.full_name} (${user?.role === ROLES.SUPER_ADMIN ? 'super administrator' : 'administrator'}).`}>
-        Review provider verification, bookings, and user reports from one place.
-      </Alert>
-
-      <ApiStatusCard />
+      <section className="rounded-xl bg-navy-800 px-5 py-5 text-white sm:px-6">
+        <h2 className="font-display text-xl font-semibold">Platform overview</h2>
+        <p className="mt-1 text-sm text-white/80">{user?.role === ROLES.SUPER_ADMIN ? "Super administrator" : "Administrator"} · {user?.full_name}</p>
+      </section>
 
       {isPending && <LoadingState label="Loading platform overview…" />}
       {isError && <ErrorState description={error?.message} onRetry={() => refetch()} />}
 
       {summary && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard value={summary.users.total} label="Total Users" tone="navy" />
           <StatCard value={summary.providers.verified} label="Verified Providers" tone="success" />
           <StatCard value={summary.providers.pending} label="Pending Verification" tone="warning" />
@@ -63,6 +61,7 @@ export default function AdminDashboard() {
           ))}
         </div>
       </Card>
+      <ApiStatusCard />
     </div>
   );
 }

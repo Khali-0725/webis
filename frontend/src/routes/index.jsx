@@ -175,6 +175,9 @@ export function AppRoutes() {
           <Route path="provider/bookings/:id" element={<DashboardLayout title="Booking Details" />}>
             <Route index element={<BookingDetailPage />} />
           </Route>
+          <Route path="provider/audit-logs" element={<DashboardLayout title="Account Activity" />}>
+            <Route index element={<AuditLogPage />} />
+          </Route>
           <Route path="provider/availability" element={<DashboardLayout title="Availability" />}>
             <Route index element={<AvailabilityPage />} />
           </Route>
@@ -244,8 +247,10 @@ export function AppRoutes() {
           <Route path="admin/reports" element={<DashboardLayout title="Reports" />}>
             <Route index element={<ReportListPage />} />
           </Route>
-          <Route path="admin/audit-logs" element={<DashboardLayout title="Audit Logs" />}>
-            <Route index element={<AuditLogPage />} />
+          <Route element={<ProtectedRoute allow={[ROLES.ADMIN]} />}>
+            <Route path="admin/audit-logs" element={<DashboardLayout title="Audit Logs" />}>
+              <Route index element={<AuditLogPage />} />
+            </Route>
           </Route>
           <Route path="admin/settings" element={<DashboardLayout title="Platform Settings" />}>
             <Route index element={<SettingsPage />} />

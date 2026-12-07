@@ -40,6 +40,11 @@ class ProviderPaymentMethod extends Model
     // Scopes
     // -----------------------------------------------------------------
 
+    public function scopeSupported($query)
+    {
+        return $query->whereIn('type', PaymentMethodType::supportedValues());
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

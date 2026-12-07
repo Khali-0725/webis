@@ -165,6 +165,26 @@ class UserController extends Controller
         return ApiResponse::ok(new UserResource($user->fresh()), 'User updated successfully.');
     }
 
+    public function flag(Request $request, User $user): JsonResponse
+    {
+        $this->authorize('manage', $user);
+        $data = $request->validate($this->violationRules());
+        AuditLogger::record($request->user(), 'user.flagged', $user, $data, $request);
+
+        return ApiResponse::ok(null, 'Account flagged.');
+    }
+
+    private function violationRules(bool $required = true): array
+    {
+        $presence = $required ? 'required' : 'sometimes';
+
+        return [
+            'basis' => [$presence, Rule::in(['booking_record', 'user_report', 'chat_violation', 'verification_record', 'account_review', 'other'])],
+            'reason_category' => [$presence, Rule::in(['misconduct', 'misrepresentation', 'service_issue', 'payment_issue', 'policy_breach', 'other'])],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ];
+    }
+
     public function suspend(Request $request, User $user, AccountSuspensionService $suspensions): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -175,7 +195,8 @@ class UserController extends Controller
         $maximumDays = AccountSuspensionService::maximumDays();
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
-            'basis' => ['required', 'string', 'max:120'],
+            'basis' => $request->filled('reason_category') ? $this->violationRules()['basis'] : ['required', 'string', 'max:120'],
+            'reason_category' => $this->violationRules(false)['reason_category'],
             'days' => ['required', 'integer', 'between:1,'.$maximumDays],
         ]);
 
@@ -203,7 +224,7 @@ class UserController extends Controller
         if ($user->id === $request->user()->id || $user->terminated_at !== null) {
             throw DomainException::forbidden('This account cannot be terminated.');
         }
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $data = $request->validate($this->violationRules($request->filled('reason_category')));
 
         $user->forceFill([
             'terminated_at' => now(),

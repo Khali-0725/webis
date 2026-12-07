@@ -12,6 +12,21 @@ class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_password_change_requires_current_password_and_a_strong_replacement(): void
+    {
+        $user = User::factory()->client()->create(['password' => 'OldPassword123!']);
+        $payload = ['password' => 'NewPassword123!', 'password_confirmation' => 'NewPassword123!'];
+        $this->actingAs($user)->postJson('/api/me/password', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->postJson('/api/me/password', [
+            'current_password' => 'OldPassword123!',
+            'password' => 'WeakPassword123',
+            'password_confirmation' => 'WeakPassword123',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->postJson('/api/me/password', [...$payload, 'current_password' => 'OldPassword123!'])->assertOk();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword123!', $user->fresh()->password));
+    }
+
     public function test_new_user_without_an_address_can_load_their_account(): void
     {
         $user = User::factory()->create();

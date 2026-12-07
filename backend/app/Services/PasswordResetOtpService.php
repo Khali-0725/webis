@@ -84,6 +84,7 @@ class PasswordResetOtpService
 
             $user->forceFill([
                 'password' => Hash::make($password),
+                'password_setup_required' => false,
                 'remember_token' => Str::random(60),
             ])->save();
             DB::table('password_reset_challenges')->where('email', $email)->delete();

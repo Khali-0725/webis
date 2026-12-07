@@ -19,7 +19,7 @@ class PaymentMethodController extends Controller
     public function index(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
-        $methods = $profile->paymentMethods()->orderByDesc('is_default')->get();
+        $methods = $profile->paymentMethods()->supported()->orderByDesc('is_default')->get();
 
         return ApiResponse::ok(ProviderPaymentMethodResource::collection($methods));
     }
@@ -50,6 +50,9 @@ class PaymentMethodController extends Controller
     public function update(UpdatePaymentMethodRequest $request, ProviderPaymentMethod $method): JsonResponse
     {
         $this->authorize('update', $method);
+        if ($method->type === \App\Enums\PaymentMethodType::Bank) {
+            return ApiResponse::error('This payment method has been retired.', [], 404);
+        }
 
         $data = $request->safe()->except('qr_image');
 
@@ -71,6 +74,9 @@ class PaymentMethodController extends Controller
     public function toggle(Request $request, ProviderPaymentMethod $method): JsonResponse
     {
         $this->authorize('update', $method);
+        if ($method->type === \App\Enums\PaymentMethodType::Bank) {
+            return ApiResponse::error('This payment method has been retired.', [], 404);
+        }
 
         $method->update(['is_active' => ! $method->is_active]);
 
@@ -80,6 +86,9 @@ class PaymentMethodController extends Controller
     public function show(Request $request, ProviderPaymentMethod $method): JsonResponse
     {
         $this->authorize('update', $method);
+        if ($method->type === \App\Enums\PaymentMethodType::Bank) {
+            return ApiResponse::error('This payment method has been retired.', [], 404);
+        }
 
         return ApiResponse::ok(new ProviderPaymentMethodResource($method));
     }
@@ -109,7 +118,7 @@ class PaymentMethodController extends Controller
 
             // Promote another active method so online bookings keep working.
             if ($wasDefault) {
-                $method->providerProfile->paymentMethods()->active()->orderBy('id')->first()?->update(['is_default' => true]);
+                $method->providerProfile->paymentMethods()->supported()->active()->orderBy('id')->first()?->update(['is_default' => true]);
             }
         });
 

@@ -174,6 +174,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Provider
     // -----------------------------------------------------------------------
     Route::prefix('provider')->name('api.provider.')->middleware('role:provider')->group(function () {
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
         Route::get('/ping', fn () => response()->json(['success' => true]));
         Route::post('/verification/documents', [VerificationDocumentController::class, 'store'])->name('verification.store');
         Route::get('/verification', [VerificationDocumentController::class, 'index'])->name('verification.index');
@@ -325,6 +327,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
         Route::delete('/users/{user}/permanent', [UserController::class, 'destroyPermanently'])->middleware('role:super_admin')->withTrashed()->name('users.destroy-permanently');
         Route::post('/users/{user}/restore', [UserController::class, 'restore'])->middleware('role:super_admin')->withTrashed()->name('users.restore');
+        Route::post('/users/{user}/flags', [UserController::class, 'flag'])->middleware(['role:admin', 'throttle:writes'])->name('users.flags.store');
         Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
         Route::patch('/users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
         Route::patch('/users/{user}/terminate', [UserController::class, 'terminate'])->name('users.terminate');
@@ -397,7 +400,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/reports/{report}/restore', [App\Http\Controllers\Api\Admin\ReportController::class, 'restore'])->middleware('role:super_admin')->withTrashed()->name('reports.restore');
 
         // Audit logs
-        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::middleware('role:admin')->group(function () {
+            Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+            Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
+        });
 
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

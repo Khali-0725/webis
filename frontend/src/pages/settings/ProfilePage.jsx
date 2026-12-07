@@ -1,3 +1,5 @@
+import { authApi } from '@/services/auth/authApi';
+import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/ui/Avatar';
@@ -186,6 +188,8 @@ export default function ProfilePage() {
         </Button>
       </form>
 
+      {user && !user.password_setup_required && <ChangePassword />}
+
       {user?.role !== ROLES.ADMIN && (
         <div className="mt-6 border-t border-line pt-5">
           <p className="text-sm font-medium text-ink">Delete account</p>
@@ -221,5 +225,47 @@ export default function ProfilePage() {
         />
       </ConfirmDialog>
     </Card>
+  );
+}
+
+function ChangePassword() {
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    const validation = strongPassword.safeParse(values.password);
+    if (!validation.success || values.password !== values.password_confirmation) {
+      setFeedback({ tone: 'error', text: validation.error?.issues[0].message ?? 'Passwords do not match.' });
+      return;
+    }
+
+    setSaving(true);
+    setFeedback(null);
+    try {
+      await authApi.setPassword(values);
+      form.reset();
+      setFeedback({ tone: 'success', text: 'Password updated.' });
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        text: fieldError(error, 'current_password') ?? fieldError(error, 'password') ?? error.message,
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-3 border-t border-line pt-5">
+      <h2 className="font-semibold text-navy-800">Change password</h2>
+      {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+      <Input label="Current password" name="current_password" type="password" autoComplete="current-password" required />
+      <Input label="New password" name="password" type="password" autoComplete="new-password" hint={passwordHint} required />
+      <Input label="Confirm new password" name="password_confirmation" type="password" autoComplete="new-password" required />
+      <Button type="submit" loading={saving}>Update password</Button>
+    </form>
   );
 }

@@ -1,3 +1,4 @@
+import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -40,7 +41,6 @@ export function DashboardLayout({ title }) {
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [passwordError, setPasswordError] = useState(null);
   const [savingPassword, setSavingPassword] = useState(false);
-  const [googlePasswordSetup, setGooglePasswordSetup] = useState(() => sessionStorage.getItem('webis:google-password-setup') === '1');
   const [authWelcome, setAuthWelcome] = useState(() => sessionStorage.getItem('serbisyolink:auth-welcome') === '1');
   const finishAuthWelcome = useCallback(() => {
     sessionStorage.removeItem('serbisyolink:auth-welcome');
@@ -65,8 +65,8 @@ export function DashboardLayout({ title }) {
   const savePassword = async (event) => {
     event.preventDefault();
     setPasswordError(null);
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      setPasswordError('Use at least 8 characters, including a letter and a number.');
+    if (!strongPassword.safeParse(password).success) {
+      setPasswordError(passwordHint);
       return;
     }
     if (password !== passwordConfirmation) {
@@ -77,8 +77,6 @@ export function DashboardLayout({ title }) {
     try {
       await authApi.setPassword({ password, password_confirmation: passwordConfirmation });
       await refreshUser();
-      sessionStorage.removeItem('webis:google-password-setup');
-      setGooglePasswordSetup(false);
       setPassword('');
       setPasswordConfirmation('');
     } catch (error) {
@@ -186,18 +184,20 @@ export function DashboardLayout({ title }) {
               ← {backLink.label}
             </Link>
           )}
-          <Outlet />
+          {[ROLES.ADMIN, ROLES.SUPER_ADMIN].includes(role) ? (
+            <div className="min-w-0 space-y-5"><Outlet /></div>
+          ) : <Outlet />}
         </main>
       </div>
       <Modal
-        open={!authWelcome && Boolean(user?.password_setup_required || googlePasswordSetup)}
+        open={!authWelcome && Boolean(user?.password_setup_required)}
         onClose={() => {}}
         title="Create your SERBISYOLINK password"
         description="Set a password before exploring your dashboard. You can use it to sign in without Google."
       >
         {passwordError && <Alert tone="error" className="mb-4">{passwordError}</Alert>}
         <form onSubmit={savePassword} className="space-y-4">
-          <Input label="New password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} hint="At least 8 characters, with a letter and a number." required />
+          <Input label="New password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} hint={passwordHint} required />
           <Input label="Confirm new password" type="password" autoComplete="new-password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required />
           <Button type="submit" fullWidth loading={savingPassword}>Save password</Button>
         </form>

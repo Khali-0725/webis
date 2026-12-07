@@ -22,8 +22,8 @@ export const authApi = {
    * it decides the role of the account *if one has to be created*. Omit it
    * (LoginPage) to only ever sign in to an existing account.
    */
-  async google({ credential, role }) {
-    const response = await api.post('/auth/google', { credential, role });
+  async google(payload) {
+    const response = await api.post('/auth/google', payload);
 
     return unwrap(response);
   },

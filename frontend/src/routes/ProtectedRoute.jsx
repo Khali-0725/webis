@@ -33,7 +33,7 @@ export function ProtectedRoute({ allow }) {
   }
 
   if (role === 'provider' && user.provider_verification_status !== 'approved'
-      && !['/provider/verification', '/provider/profile', '/profile'].includes(location.pathname)) {
+      && !['/provider/verification', '/provider/profile', '/provider/audit-logs', '/profile'].includes(location.pathname)) {
     return <Navigate to="/provider/verification" replace />;
   }
 

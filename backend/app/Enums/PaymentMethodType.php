@@ -37,6 +37,11 @@ enum PaymentMethodType: string
     /**
      * @return array<int, string>
      */
+    public static function supportedValues(): array
+    {
+        return [self::QrPh->value, self::Gcash->value, self::Maya->value];
+    }
+
     public static function values(): array
     {
         return array_column(self::cases(), 'value');

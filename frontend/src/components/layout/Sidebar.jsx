@@ -35,6 +35,7 @@ const NAV = {
     { to: '/provider/messages', label: 'Messages', icon: 'message', group: 'Work' },
     { to: '/provider/earnings', label: 'Earnings', icon: 'wallet', group: 'Work' },
     { to: '/provider/reviews', label: 'Reviews', icon: 'star', group: 'Feedback' },
+    { to: '/provider/audit-logs', label: 'Account Activity', icon: 'clipboard', group: 'Feedback' },
     { to: '/provider/reports', label: 'My Reports', icon: 'flag', group: 'Feedback' },
   ],
   [ROLES.ADMIN]: [
@@ -58,7 +59,7 @@ const NAV = {
 };
 
 NAV[ROLES.SUPER_ADMIN] = [
-  ...NAV[ROLES.ADMIN].filter((item) => item.to !== '/admin/reviews'),
+  ...NAV[ROLES.ADMIN].filter((item) => !['/admin/reviews', '/admin/audit-logs'].includes(item.to)),
 ];
 
 const PORTAL_LABEL = {

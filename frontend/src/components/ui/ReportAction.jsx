@@ -14,7 +14,7 @@ export function ReportAction({ type, id, label }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [reason, setReason] = useState('other');
+  const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const mutation = useMutation({
     mutationFn: () => reportApi.submit({ reportable_type: type, reportable_id: id, reason, details }),
@@ -35,14 +35,15 @@ export function ReportAction({ type, id, label }) {
           {mutation.error && <Alert tone="error">{mutation.error.message ?? 'Failed to submit the report.'}</Alert>}
           <label className="block text-sm font-medium text-ink">Reason
             <select required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block h-11 w-full rounded-lg border border-line bg-white px-3 text-sm sm:max-w-xs">
+              <option value="">Select a reason</option>
               {REASONS.map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
             </select>
           </label>
           <label className="block text-sm font-medium text-ink">Explanation
-            <textarea required minLength={10} maxLength={2000} rows={3} value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Explain what happened (at least 10 characters)" className="mt-1 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm" />
+            <textarea required minLength={10} maxLength={2000} rows={3} value={details} onChange={(event) => setDetails(event.target.value)} placeholder={reason === 'other' ? 'Describe the other reason (at least 10 characters)' : 'Explain what happened (at least 10 characters)'} className="mt-1 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm" />
           </label>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" loading={mutation.isPending} disabled={details.trim().length < 10}>Submit report</Button>
+            <Button type="submit" loading={mutation.isPending} disabled={!reason || details.trim().length < 10}>Submit report</Button>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
           </div>
         </form>

@@ -70,8 +70,20 @@ export default function CmsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'faqs'] });
       setEditing(null);
       setFaqForm(emptyFaq);
+      queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] });
       setNotice({ tone: 'success', message: 'FAQ saved.' });
     },
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: (faq) => faqApi.update(faq.id, { is_published: !faq.is_published }),
+    onSuccess: (_, faq) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'faqs'] });
+      queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] });
+      if (editing?.id === faq.id) setFaqForm((form) => ({ ...form, is_published: !faq.is_published }));
+      setNotice({ tone: 'success', message: faq.is_published ? 'FAQ unpublished.' : 'FAQ published.' });
+    },
+    onError: (error) => setNotice({ tone: 'error', message: error.message }),
   });
 
   const deleteMutation = useMutation({
@@ -79,6 +91,7 @@ export default function CmsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'faqs'] });
       setPendingDelete(null);
+      queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] });
       setNotice({ tone: 'success', message: 'FAQ archived.' });
     },
   });
@@ -130,6 +143,7 @@ export default function CmsPage() {
                     <p className="mt-1 text-xs text-ink-soft">Order: {faq.sort_order}</p>
                   </div>
                   <div className="flex gap-2">
+                    <IconActionButton icon={faq.is_published ? "eyeOff" : "publish"} label={(faq.is_published ? "Unpublish " : "Publish ") + faq.question} loading={publishMutation.isPending && publishMutation.variables?.id === faq.id} disabled={publishMutation.isPending} onClick={() => publishMutation.mutate(faq)} />
                     <IconActionButton icon="edit" label={`Edit ${faq.question}`} onClick={() => beginEdit(faq)} />
                     <IconActionButton icon="archive" label={`Archive ${faq.question}`} onClick={() => setPendingDelete(faq)} />
                   </div>

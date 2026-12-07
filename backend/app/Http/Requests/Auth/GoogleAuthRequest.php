@@ -22,12 +22,13 @@ class GoogleAuthRequest extends FormRequest
     {
         return [
             'credential' => ['required', 'string'],
+            'accepted_provider_agreement' => ['exclude_unless:role,provider', 'accepted'],
 
             // Optional: only the Register page sends it, to say which role a
             // brand-new account should get. Omitted (Login page) means "sign
             // in to an existing account only, never create one."
             'role' => ['nullable', 'string', Rule::in(UserRole::selfRegisterable())],
-            'password' => ['sometimes', 'nullable', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['sometimes', 'nullable', 'string', 'confirmed', Password::min(8), new \App\Rules\StrongPassword],
         ];
     }
 
@@ -37,6 +38,7 @@ class GoogleAuthRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'accepted_provider_agreement.accepted' => 'Accept the Provider Agreement to continue.',
             'role.in' => 'Choose whether you are signing up as a client or a service provider.',
         ];
     }

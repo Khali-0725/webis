@@ -57,7 +57,10 @@ class AuthService
             $user->save();
 
             if ($role === UserRole::Provider) {
-                $user->providerProfile()->create([]);
+                $user->providerProfile()->create([])->forceFill([
+                    'agreement_accepted_at' => now(),
+                    'agreement_version' => '1',
+                ])->save();
             }
 
             return $user;
@@ -197,10 +200,10 @@ class AuthService
                 'last_name' => $google['family_name'],
                 'email' => $google['email'],
                 'password' => $password ?: Str::random(40),
-                'password_setup_required' => true,
             ]);
 
             $user->google_id = $google['sub'];
+            $user->password_setup_required = $password === null;
             $user->role = $role;
             $user->status = UserStatus::Active;
             // Google already verified this address; asking WEBIS to re-verify
@@ -210,7 +213,10 @@ class AuthService
             $user->save();
 
             if ($role === UserRole::Provider) {
-                $user->providerProfile()->create([]);
+                $user->providerProfile()->create([])->forceFill([
+                    'agreement_accepted_at' => now(),
+                    'agreement_version' => '1',
+                ])->save();
             }
 
             return $user;

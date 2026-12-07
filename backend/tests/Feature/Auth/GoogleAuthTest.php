@@ -63,13 +63,13 @@ class GoogleAuthTest extends TestCase
     {
         $this->fakeGoogleToken(['email' => 'plumber@example.com']);
 
-        $this->postJson('/api/auth/google', ['credential' => 'fake-jwt', 'role' => 'provider'])
+        $this->postJson('/api/auth/google', ['credential' => 'fake-jwt', 'role' => 'provider', 'accepted_provider_agreement' => true])
             ->assertCreated()
             ->assertJsonPath('data.role', 'provider');
 
         $user = User::where('email', 'plumber@example.com')->firstOrFail();
 
-        $this->assertNotNull($user->providerProfile);
+        $this->assertNotNull($user->providerProfile->agreement_accepted_at);
     }
 
     public function test_login_page_flow_signs_in_an_existing_account_with_no_role_sent(): void

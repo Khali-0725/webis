@@ -72,6 +72,26 @@ describe('verification document preview', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:verification-preview');
   });
 
+  it('sends the reason to the decline endpoint after confirmation', async () => {
+    setSession(makeUser({ role: 'admin' }));
+    vi.spyOn(api, 'get').mockImplementation(async (path) => {
+      if (path === '/admin/verification/documents') {
+        return apiResponse([{ ...document, status: 'pending' }], { counts: { pending: 1 } });
+      }
+      return apiResponse([{ ...profile, documents: [{ ...document, status: 'pending' }] }], { last_page: 1 });
+    });
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue(apiResponse(null));
+    renderWithProviders(<AdminVerificationPage />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Decline government-id.jpg' }));
+    await user.type(screen.getByLabelText(/Reason for declining/), 'The uploaded image is unreadable.');
+    await user.click(screen.getByRole('button', { name: 'Decline', exact: true }));
+
+    expect(patch).toHaveBeenCalledWith('/admin/verification/documents/1/reject', { reason: 'The uploaded image is unreadable.' });
+    expect(await screen.findByText('Document rejected with the recorded reason.')).toBeInTheDocument();
+  });
+
   it('shows the provider a PDF preview without direct file navigation', async () => {
     setSession(makeUser({ role: 'provider' }));
     vi.spyOn(api, 'get').mockImplementation((path, options) => {

@@ -24,6 +24,14 @@ import { useAuth } from '@/hooks/useAuth';
 import { showFeedback } from '@/utils/feedback';
 
 const ROLE_OPTIONS = ['', ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN, ROLES.SUPER_ADMIN];
+const VIOLATION_BASES = [
+  ['booking_record', 'Booking record'], ['user_report', 'User report'], ['chat_violation', 'Chat violation'],
+  ['verification_record', 'Verification record'], ['account_review', 'Account review'], ['other', 'Others'],
+];
+const VIOLATION_REASONS = [
+  ['misconduct', 'Misconduct'], ['misrepresentation', 'Misrepresentation'], ['service_issue', 'Service issue'],
+  ['payment_issue', 'Payment issue'], ['policy_breach', 'Policy breach'], ['other', 'Others'],
+];
 const STATUS_OPTIONS = ['', 'active', 'suspended', 'terminated'];
 
 const EMPTY_FORM = {
@@ -63,6 +71,7 @@ export default function UserListPage() {
   const [pendingAccountAction, setPendingAccountAction] = useState(null);
   const [accountReason, setAccountReason] = useState('');
   const [accountBasis, setAccountBasis] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('');
   const [suspensionDays, setSuspensionDays] = useState('1');
   const [accountActionBusy, setAccountActionBusy] = useState(false);
   const [accountActionError, setAccountActionError] = useState(null);
@@ -104,23 +113,33 @@ export default function UserListPage() {
   const submitAccountAction = async () => {
     if (!pendingAccountAction) return;
     const { user, kind } = pendingAccountAction;
+    const payload = { reason: accountReason.trim(), basis: accountBasis, reason_category: reasonCategory };
+    if (payload.reason.length < 5 || (kind !== 'restore' && (!accountBasis || !reasonCategory))) {
+      setAccountActionError('Complete the reason and any required selections. Enter at least five characters.');
+      return;
+    }
     setAccountActionBusy(true);
     setAccountActionError(null);
     try {
       if (kind === 'suspend') {
-        await userApi.suspend(user.id, { reason: accountReason, basis: accountBasis, days: Number(suspensionDays) });
+        await userApi.suspend(user.id, { ...payload, days: Number(suspensionDays) });
       } else if (kind === 'terminate') {
-        await userApi.terminate(user.id, accountReason);
+        await userApi.terminate(user.id, payload);
+      } else if (kind === 'flag') {
+        await userApi.flag(user.id, payload);
       } else {
         await userApi.restoreTerminated(user.id, accountReason);
       }
       await invalidate();
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
       setPendingAccountAction(null);
       setAccountReason('');
       setAccountBasis('');
-      setNotice({ tone: 'success', message: `Account ${kind === 'restore' ? 'restored' : kind === 'suspend' ? 'suspended' : 'terminated'}.` });
+      setReasonCategory('');
+      setSuspensionDays('1');
+      setNotice({ tone: 'success', message: `Account ${kind === 'restore' ? 'restored' : kind === 'suspend' ? 'suspended' : kind === 'flag' ? 'flagged' : 'terminated'}.` });
     } catch (error) {
-      const message = fieldError(error, 'reason') ?? error?.message ?? 'Could not update this account.';
+      const message = fieldError(error, 'reason') ?? fieldError(error, 'basis') ?? fieldError(error, 'reason_category') ?? error?.message ?? 'Could not update this account.';
       setAccountActionError(message);
       showFeedback('error', 'Account update failed', message);
     } finally {
@@ -252,7 +271,7 @@ export default function UserListPage() {
                       </div>
                     ) : (
                       <div className="flex flex-wrap gap-2">
-                        <IconActionLink to={`/admin/audit-logs?user_id=${u.id}`} icon="clipboard" label={`History for ${u.full_name}`} />
+                        {me?.role === ROLES.ADMIN && <IconActionLink to={'/admin/audit-logs?user_id=' + u.id} icon="clipboard" label={'History for ' + u.full_name} />}
                         <IconActionButton icon="edit" label={`Edit ${u.full_name}`} onClick={() => setEditor({ mode: 'edit', user: u })} />
                         {u.status === 'active' ? (
                           <IconActionButton
@@ -270,6 +289,7 @@ export default function UserListPage() {
                         ) : (
                           <IconActionButton icon="restore" label={`Restore access for ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'restore' })} />
                         )}
+                        {me?.role === ROLES.ADMIN && u.id !== me.id && <IconActionButton icon="flag" label={'Flag ' + u.full_name} onClick={() => setPendingAccountAction({ user: u, kind: 'flag' })} />}
                         {u.status !== 'terminated' && u.id !== me?.id && (
                           <IconActionButton icon="terminate" label={`Terminate ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'terminate' })} />
                         )}
@@ -356,22 +376,23 @@ export default function UserListPage() {
       </ConfirmDialog>}
       <ConfirmDialog
         open={Boolean(pendingAccountAction)}
-        onClose={() => { setPendingAccountAction(null); setAccountActionError(null); }}
+        onClose={() => { setPendingAccountAction(null); setAccountActionError(null); setAccountBasis(''); setReasonCategory(''); setAccountReason(''); setSuspensionDays('1'); }}
         onConfirm={submitAccountAction}
-        title={`${pendingAccountAction?.kind === 'restore' ? 'Restore' : pendingAccountAction?.kind === 'suspend' ? 'Suspend' : 'Terminate'} ${pendingAccountAction?.user.full_name ?? 'account'}?`}
-        confirmLabel={pendingAccountAction?.kind === 'restore' ? 'Restore access' : pendingAccountAction?.kind === 'suspend' ? 'Suspend account' : 'Terminate account'}
+        title={`${pendingAccountAction?.kind === 'restore' ? 'Restore' : pendingAccountAction?.kind === 'suspend' ? 'Suspend' : pendingAccountAction?.kind === 'flag' ? 'Flag' : 'Terminate'} ${pendingAccountAction?.user.full_name ?? 'account'}?`}
+        confirmLabel={pendingAccountAction?.kind === 'restore' ? 'Restore access' : pendingAccountAction?.kind === 'suspend' ? 'Suspend account' : pendingAccountAction?.kind === 'flag' ? 'Flag account' : 'Terminate account'}
         tone={pendingAccountAction?.kind === 'suspend' ? 'danger' : 'primary'}
         loading={accountActionBusy}
         error={accountActionError}
       >
         <div className="space-y-3">
-          {pendingAccountAction?.kind === 'suspend' && (
+          {pendingAccountAction?.kind !== 'restore' && (
             <>
-              <Input label="Violation basis" required value={accountBasis} onChange={(event) => setAccountBasis(event.target.value)} />
-              <Input label="Duration in days (1–15)" type="number" min="1" max="15" required value={suspensionDays} onChange={(event) => setSuspensionDays(event.target.value)} />
+              <Select label="Violation basis" required value={accountBasis} onChange={(event) => setAccountBasis(event.target.value)} options={[{ value: '', label: 'Select a basis' }, ...VIOLATION_BASES.map(([value, label]) => ({ value, label }))]} />
+              <Select label="Reason" required value={reasonCategory} onChange={(event) => setReasonCategory(event.target.value)} options={[{ value: '', label: 'Select a reason' }, ...VIOLATION_REASONS.map(([value, label]) => ({ value, label }))]} />
             </>
           )}
-              <Input label="Reason" required minLength={5} value={accountReason} onChange={(event) => setAccountReason(event.target.value)} hint="Enter at least 5 characters." />
+          {pendingAccountAction?.kind === 'suspend' && <Input label="Duration in days (1–15)" type="number" min="1" max="15" required value={suspensionDays} onChange={(event) => setSuspensionDays(event.target.value)} />}
+          <Input label={pendingAccountAction?.kind === 'restore' ? 'Reason' : 'Comment'} required minLength={5} maxLength={1000} value={accountReason} onChange={(event) => setAccountReason(event.target.value)} hint={accountBasis === 'other' || reasonCategory === 'other' ? 'Describe the custom basis or reason.' : 'Briefly explain the decision.'} />
         </div>
       </ConfirmDialog>
     </Card>

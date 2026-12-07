@@ -165,7 +165,7 @@ export default function PaymentMethodsPage() {
         {!isPending && methods.length === 0 && (
           <EmptyState
             title="No payment methods yet"
-            description="Add a GCash, Maya, QR Ph, or bank account above so clients can pay you."
+            description="Add a GCash, Maya, or QR Ph payment method above so clients can pay you."
           />
         )}
 

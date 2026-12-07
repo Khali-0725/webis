@@ -3,7 +3,7 @@ const SECTIONS = [
     title: 'What we collect',
     body: `When you register we collect your name, email address, and optionally your phone number
       and barangay. Providers additionally submit a bio, skills, service areas, a government ID and
-      other documents for admin verification, and a payment method (GCash/QR/bank details) clients
+      other documents for admin verification, and a payment method (GCash, Maya, or QR Ph details) clients
       pay into. Bookings record a service location, and payments record a proof-of-transfer
       screenshot and reference number. If you sign in with Google, we receive your name, email, and
       whether Google has verified that email - never your Google password.`,

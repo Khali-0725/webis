@@ -40,7 +40,7 @@ class UpdateUserRequest extends FormRequest
             'phone' => ['sometimes', 'nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],
             'role' => ['sometimes', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
-            'password' => ['sometimes', 'nullable', 'string', Password::min(8)->letters()->numbers()],
+            'password' => ['sometimes', 'nullable', 'string', Password::min(8), new \App\Rules\StrongPassword],
         ];
     }
 

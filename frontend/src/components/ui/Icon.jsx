@@ -30,6 +30,8 @@ const PATHS = {
   flag: 'M5 21V4M5 4h12l-2 4 2 4H5',
   warning: 'M12 3L2 21h20L12 3zM12 9v6M12 18h.01',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  publish: 'M12 16V3M7 8l5-5 5 5M4 15v5h16v-5',
+  decline: 'M12 3a9 9 0 100 18 9 9 0 000-18zM9 9l6 6M15 9l-6 6',
   close: 'M6 6l12 12M18 6L6 18',
   terminate: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0110-7.7M17 16l5 5M22 16l-5 5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',

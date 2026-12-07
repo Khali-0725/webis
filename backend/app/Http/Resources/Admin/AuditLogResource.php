@@ -12,6 +12,16 @@ class AuditLogResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($request->user()->isProvider()) {
+            return [
+                'id' => $this->id,
+                'action' => $this->action,
+                'auditable_type' => 'User',
+                'auditable_id' => $request->user()->id,
+                'created_at' => $this->created_at?->toIso8601String(),
+            ];
+        }
+
         return [
             'id' => $this->id,
             'actor' => $this->whenLoaded('actor', fn () => $this->actor ? [

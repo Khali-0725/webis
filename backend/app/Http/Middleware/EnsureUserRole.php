@@ -37,6 +37,8 @@ class EnsureUserRole
             && ! $user->providerProfile()->first()?->isVerified()
             && ! $request->is(
                 'api/provider/ping',
+                'api/provider/audit-logs',
+                'api/provider/audit-logs/export',
                 'api/provider/verification/documents',
                 'api/provider/verification',
                 'api/provider/profile',

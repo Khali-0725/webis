@@ -39,7 +39,7 @@ class AdminCrudSoftDeleteTest extends TestCase
                 'last_name' => 'Santos',
                 'email' => 'Maria.Santos@Example.com',
                 'role' => 'provider',
-                'password' => 'password123',
+                'password' => 'Password123!',
             ])
             ->assertCreated()
             ->assertJsonPath('data.email', 'maria.santos@example.com')

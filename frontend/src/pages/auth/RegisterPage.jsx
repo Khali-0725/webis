@@ -1,3 +1,4 @@
+import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
@@ -24,15 +25,16 @@ const schema = z
       .regex(/^09\d{9}$/, 'Enter 11 digits starting with 09 (e.g. 09171234567).')
       .or(z.literal('')),
     role: z.enum([ROLES.CLIENT, ROLES.PROVIDER]),
-    password: z
-      .string()
-      .min(8, 'Use at least 8 characters.')
-      .regex(/[A-Za-z]/, 'Include at least one letter.')
-      .regex(/\d/, 'Include at least one number.'),
+    password: strongPassword,
+    accepted_provider_agreement: z.boolean().optional(),
     password_confirmation: z.string(),
     accepted_terms: z.literal(true, {
       errorMap: () => ({ message: 'You must accept the terms of use.' }),
     }),
+  })
+  .refine((data) => data.role !== ROLES.PROVIDER || data.accepted_provider_agreement, {
+    path: ['accepted_provider_agreement'],
+    message: 'Accept the Provider Agreement to continue.',
   })
   .refine((data) => data.password === data.password_confirmation, {
     path: ['password_confirmation'],
@@ -69,6 +71,7 @@ export default function RegisterPage() {
       password: '',
       password_confirmation: '',
       accepted_terms: false,
+      accepted_provider_agreement: false,
     },
   });
 
@@ -76,6 +79,7 @@ export default function RegisterPage() {
   // which the React Compiler cannot memoize safely. useWatch subscribes to the
   // single field and re-renders only when it changes.
   const selectedRole = useWatch({ control, name: 'role' });
+  const acceptedAgreement = useWatch({ control, name: 'accepted_provider_agreement' });
 
   const onSubmit = async (values) => {
     setFormError(null);
@@ -109,17 +113,17 @@ export default function RegisterPage() {
         const user = await googleAuth.mutateAsync({
           credential,
           role: getValues('role'),
+          accepted_provider_agreement: getValues('accepted_provider_agreement'),
           ...(getValues('password') ? {
             password: getValues('password'),
             password_confirmation: getValues('password_confirmation'),
           } : {}),
         });
 
-        sessionStorage.setItem('webis:google-password-setup', '1');
         sessionStorage.setItem('serbisyolink:auth-welcome', '1');
         navigate(ROLE_HOME[user.role] ?? '/', { replace: true });
       } catch (error) {
-        setFormError(error?.message ?? 'Unable to continue with Google right now.');
+        setFormError(error?.errors?.password?.[0] ?? error?.errors?.accepted_provider_agreement?.[0] ?? error?.message ?? 'Unable to continue with Google right now.');
       }
     },
     [getValues, googleAuth, navigate],
@@ -171,9 +175,20 @@ export default function RegisterPage() {
           )}
         </fieldset>
 
+        {selectedRole === ROLES.PROVIDER && (
+          <section className="mb-4 space-y-2 rounded-lg border border-line p-4 text-sm">
+            <h2 className="font-semibold">Provider Agreement</h2>
+            <p>Keep your identity, qualifications, prices, and availability accurate. Honor accepted bookings or communicate changes promptly. Handle client information only as needed to deliver the service, and use the platform respectfully.</p>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" {...register('accepted_provider_agreement')} />
+              I have read and accept the Provider Agreement.
+            </label>
+            {errors.accepted_provider_agreement && <p role="alert" className="text-red-600">{errors.accepted_provider_agreement.message}</p>}
+          </section>
+        )}
         {googleSignInEnabled && (
           <>
-            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting} />
+            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || (selectedRole === ROLES.PROVIDER && !acceptedAgreement)} />
             <Divider>Or create with email</Divider>
           </>
         )}
@@ -223,7 +238,7 @@ export default function RegisterPage() {
             label="Password"
             type="password"
             autoComplete="new-password"
-            hint="At least 8 characters, with a letter and a number."
+            hint={passwordHint}
             error={errors.password?.message}
             required
             {...register('password')}

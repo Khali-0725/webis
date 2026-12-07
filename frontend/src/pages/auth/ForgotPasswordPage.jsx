@@ -1,3 +1,4 @@
+import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -12,7 +13,7 @@ import { useForgotPassword, useResetPassword, useVerifyResetCode } from '@/hooks
 const emailSchema = z.object({ email: z.string().min(1, 'Email address is required.').email('Enter a valid email address.') });
 const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the six-digit code from your email.') });
 const passwordSchema = z.object({
-  password: z.string().min(8, 'Use at least 8 characters.').regex(/[A-Za-z]/, 'Include at least one letter.').regex(/\d/, 'Include at least one number.'),
+  password: strongPassword,
   password_confirmation: z.string(),
 }).refine((value) => value.password === value.password_confirmation, {
   path: ['password_confirmation'], message: 'Passwords do not match.',
@@ -126,7 +127,7 @@ export default function ForgotPasswordPage() {
 
       {step === 'password' && (
         <form onSubmit={passwordForm.handleSubmit(reset)} noValidate className="space-y-4">
-          <Input label="New Password" type="password" autoComplete="new-password" hint="At least 8 characters, with a letter and a number." error={passwordForm.formState.errors.password?.message} required {...passwordForm.register('password')} />
+          <Input label="New Password" type="password" autoComplete="new-password" hint={passwordHint} error={passwordForm.formState.errors.password?.message} required {...passwordForm.register('password')} />
           <Input label="Confirm New Password" type="password" autoComplete="new-password" error={passwordForm.formState.errors.password_confirmation?.message} required {...passwordForm.register('password_confirmation')} />
           <Button type="submit" fullWidth loading={resetPassword.isPending}>Reset password</Button>
         </form>

@@ -162,7 +162,7 @@ export default function ServiceListPage() {
                         <IconActionLink to={`/provider/services/${service.id}/edit`} icon="edit" label={`Edit ${service.title}`} />
                         {(!service.is_published || !service.is_active) && (
                           <IconActionButton
-                            icon="check"
+                            icon={service.is_published ? "check" : "publish"}
                             label={`${service.is_published ? 'Activate' : 'Publish'} ${service.title}`}
                             onClick={() => publishMutation.mutate(service.id)}
                             loading={publishMutation.isPending && publishMutation.variables === service.id}

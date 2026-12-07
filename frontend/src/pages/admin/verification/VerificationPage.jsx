@@ -116,7 +116,7 @@ export default function AdminVerificationPage() {
                 <span className="flex gap-2">
                   <IconActionButton icon="eye" label={`View ${document.original_name}`} onClick={() => setPreviewDocument(document)} />
                   <IconActionButton icon="check" label={`Approve ${document.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'approve', id: document.id })} />
-                  <IconActionButton icon="close" label={`Decline ${document.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'reject', id: document.id })} />
+                  <IconActionButton icon="decline" label={`Decline ${document.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'reject', id: document.id })} />
                 </span>
               </li>
             ))}
@@ -161,7 +161,7 @@ export default function AdminVerificationPage() {
                         <IconActionButton icon="eye" label={`View ${doc.original_name}`} onClick={() => setPreviewDocument(doc)} />
                         {doc.status === 'pending' && <>
                           <IconActionButton icon="check" label={`Approve ${doc.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'approve', id: doc.id })} />
-                          <IconActionButton icon="close" label={`Decline ${doc.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'reject', id: doc.id })} />
+                          <IconActionButton icon="decline" label={`Decline ${doc.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'reject', id: doc.id })} />
                         </>}
                         {doc.status === 'approved' && !doc.replacement_requested && (
                           <IconActionButton icon="settings" label={`Request a new ${doc.document_type.replaceAll('_', ' ')} from ${profile.owner_name}`} onClick={() => setAction({ kind: 'replacement', id: doc.id })} />

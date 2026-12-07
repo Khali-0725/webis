@@ -108,7 +108,7 @@ class BookingService
             $providerPaymentMethodId = null;
 
             if ($settlementMethod === SettlementMethod::Online) {
-                $providerPaymentMethodId = ProviderPaymentMethod::where('provider_profile_id', $providerProfileId)
+                $providerPaymentMethodId = ProviderPaymentMethod::supported()->where('provider_profile_id', $providerProfileId)
                     ->where('is_default', true)
                     ->where('is_active', true)
                     ->value('id');

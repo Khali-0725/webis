@@ -126,7 +126,7 @@ export const PAYMENT_STATUS_META = Object.freeze({
  */
 export const SETTLEMENT_METHOD_META = Object.freeze({
   cash: { label: 'Cash', description: 'Pay the provider directly, in person.' },
-  online: { label: 'Online Payment', description: "Pay via the provider's GCash, Maya, bank, or QR Ph." },
+  online: { label: 'Online Payment', description: "Pay via the provider's GCash, Maya, or QR Ph." },
 });
 
 /**
@@ -139,7 +139,7 @@ export const REPORT_REASON_META = Object.freeze({
   inappropriate_content: { label: 'Inappropriate content or behaviour' },
   poor_service_quality: { label: 'Poor service quality' },
   impersonation: { label: 'Impersonation / fake account' },
-  other: { label: 'Other' },
+  other: { label: 'Others' },
 });
 
 /**
@@ -149,14 +149,12 @@ export const PAYMENT_METHOD_TYPE = Object.freeze({
   QRPH: 'qrph',
   GCASH: 'gcash',
   MAYA: 'maya',
-  BANK: 'bank',
 });
 
 export const PAYMENT_METHOD_TYPE_META = Object.freeze({
   qrph: { label: 'QR Ph', usesQrImage: true },
   gcash: { label: 'GCash', usesQrImage: true },
   maya: { label: 'Maya', usesQrImage: true },
-  bank: { label: 'Bank Transfer', usesQrImage: false },
 });
 
 export const SERVICE_SORT_OPTIONS = Object.freeze([

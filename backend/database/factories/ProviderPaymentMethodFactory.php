@@ -18,7 +18,7 @@ class ProviderPaymentMethodFactory extends Factory
     {
         return [
             'provider_profile_id' => ProviderProfile::factory(),
-            'type' => fake()->randomElement(PaymentMethodType::cases()),
+            'type' => fake()->randomElement(PaymentMethodType::supportedValues()),
             'account_name' => fake()->name(),
             'account_ref_masked' => '**** '.fake()->numerify('####'),
             'qr_image_path' => null,

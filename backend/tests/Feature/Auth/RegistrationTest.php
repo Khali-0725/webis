@@ -26,8 +26,8 @@ class RegistrationTest extends TestCase
             'email' => 'juan@example.com',
             'phone' => '09171234567',
             'role' => 'client',
-            'password' => 'Password123',
-            'password_confirmation' => 'Password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'accepted_terms' => true,
         ], $overrides);
     }
@@ -66,8 +66,28 @@ class RegistrationTest extends TestCase
         $this->postJson('/api/auth/register', $this->payload([
             'email' => 'plumber@example.com',
             'role' => 'provider',
+            'accepted_provider_agreement' => true,
         ]))->assertCreated()
             ->assertJsonPath('data.role', 'provider');
+
+        $profile = User::where('email', 'plumber@example.com')->firstOrFail()->providerProfile;
+        $this->assertNotNull($profile->agreement_accepted_at);
+        $this->assertSame('1', $profile->agreement_version);
+    }
+
+    public function test_provider_registration_requires_agreement(): void
+    {
+        $this->postJson('/api/auth/register', $this->payload(['role' => 'provider']))
+            ->assertUnprocessable()->assertJsonValidationErrors('accepted_provider_agreement');
+    }
+
+    public function test_password_missing_a_required_character_is_rejected(): void
+    {
+        foreach (['password123!', 'PasswordAbc!', 'Password123'] as $password) {
+            $this->postJson('/api/auth/register', $this->payload([
+                'password' => $password, 'password_confirmation' => $password,
+            ]))->assertUnprocessable()->assertJsonValidationErrors('password');
+        }
     }
 
     public function test_passwords_are_hashed_and_never_returned(): void
@@ -76,8 +96,8 @@ class RegistrationTest extends TestCase
 
         $user = User::where('email', 'juan@example.com')->firstOrFail();
 
-        $this->assertNotSame('Password123', $user->password);
-        $this->assertTrue(Hash::check('Password123', $user->password));
+        $this->assertNotSame('Password123!', $user->password);
+        $this->assertTrue(Hash::check('Password123!', $user->password));
         $this->assertArrayNotHasKey('password', $response->json('data'));
     }
 

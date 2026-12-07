@@ -17,7 +17,7 @@ class StorePaymentMethodRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::in(PaymentMethodType::values())],
+            'type' => ['required', Rule::in(PaymentMethodType::supportedValues())],
             'account_name' => ['required', 'string', 'max:150'],
             'account_ref_masked' => ['nullable', 'string', 'max:100'],
             'instructions' => ['nullable', 'string', 'max:1000'],

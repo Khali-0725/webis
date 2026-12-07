@@ -107,7 +107,7 @@ class SuperAdminAccessTest extends TestCase
             'last_name' => 'Admin',
             'email' => 'other-admin@example.com',
             'role' => 'admin',
-            'password' => 'password123',
+            'password' => 'Password123!',
         ])->assertCreated();
 
         $this->actingAs($actor)->putJson('/api/admin/settings', [
