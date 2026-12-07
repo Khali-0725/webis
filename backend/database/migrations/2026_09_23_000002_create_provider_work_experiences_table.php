@@ -9,8 +9,12 @@ use Illuminate\Support\Facades\Schema;
  * their current published services and the single `experience_years` count -
  * e.g. "Electrician at ABC Corp, 2018-2021". `ended_on` null means ongoing.
  */
+/** Migration to create provider work experiences table. Tables referenced: provider_work_experiences. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_work_experiences', function (Blueprint $table) {
@@ -29,6 +33,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_work_experiences');

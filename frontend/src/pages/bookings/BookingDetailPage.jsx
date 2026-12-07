@@ -1,3 +1,5 @@
+/** Implements the booking detail screen and connects its controls to the relevant data and actions. */
+
 import { DecisionReasonFields, PAYMENT_REASONS } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -46,16 +48,28 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
 
   const { data: payment, isPending } = useQuery({
     queryKey: queryKeys.payments.forBooking(booking.id),
+    /**
+     * Loads the data associated with this query key. It calls paymentApi.getForBooking.
+     */
     queryFn: () => paymentApi.getForBooking(booking.id),
     refetchInterval: POLL_FAST,
   });
 
+  /**
+   * Handles invalidate for booking detail. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.payments.forBooking(booking.id) });
 
   const submitProofMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls paymentApi.submitProof.
+     */
     mutationFn: () => paymentApi.submitProof(booking.id, {
       proof: proofFile, reference_number: referenceNumber, declared_amount: declaredAmount, paid_at: paidAt,
     }),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setProofFile(null);
@@ -63,11 +77,20 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
       setPaidAt('');
       setNotice({ tone: 'success', message: 'Payment proof submitted. Waiting for the provider to verify it.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to submit payment proof.' }),
   });
 
   const verifyMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls paymentApi.verify.
+     */
     mutationFn: () => paymentApi.verify(payment.id),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setShowVerifyConfirm(false);
@@ -75,11 +98,20 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
         ? 'Payment verified. The provider can now mark this job completed.'
         : 'Payment marked as received. You can now mark this job completed.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to verify the payment.' }),
   });
 
   const rejectMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls paymentApi.reject.
+     */
     mutationFn: () => paymentApi.reject(payment.id, isAdmin ? { reason_category: rejectCategory, ...(rejectCategory === 'other' ? { reason: rejectReason.trim() } : {}) } : rejectReason),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setShowRejectForm(false);
@@ -87,6 +119,9 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
       setRejectCategory('');
       setNotice({ tone: 'success', message: 'Payment rejected.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to reject the payment.' }),
   });
 
@@ -111,6 +146,9 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
   );
   const canReject = canReviewPayment && !isCash && payment.status === 'proof_submitted';
 
+  /**
+   * Handles the submit proof. Receives event.
+   */
   const handleSubmitProof = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -323,15 +361,25 @@ function PaymentSection({ booking, isClient, isProvider, isAdmin }) {
   );
 }
 
+/**
+ * Renders the booking report section component. It calls reportApi.submit, tracks requests that
+ * change data. Receives booking, isClient.
+ */
 function BookingReportSection({ booking, isClient }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(isClient ? 'other' : 'non_payment');
   const [details, setDetails] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls reportApi.submit.
+     */
     mutationFn: () => reportApi.submit({
       reportable_type: 'booking', reportable_id: booking.id, reason, details,
     }),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => { setSubmitted(true); setOpen(false); },
   });
   const reasons = Object.entries(REPORT_REASON_META).filter(([value]) => !isClient || value !== 'non_payment');
@@ -379,17 +427,32 @@ function ReviewSection({ booking, isClient, isProvider }) {
 
   const { data: review, isPending } = useQuery({
     queryKey: queryKeys.reviews.forBooking(booking.id),
+    /**
+     * Loads the data associated with this query key. It calls reviewApi.forBooking.
+     */
     queryFn: () => reviewApi.forBooking(booking.id),
   });
 
+  /**
+   * Handles invalidate for booking detail. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.reviews.forBooking(booking.id) });
 
   const submitMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls reviewApi.submit.
+     */
     mutationFn: () => reviewApi.submit(booking.id, { rating, comment: comment || undefined }),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Review submitted. Thank you!' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to submit your review.' }),
   });
 
@@ -405,6 +468,9 @@ function ReviewSection({ booking, isClient, isProvider }) {
     );
   }
 
+  /**
+   * Handles the submit. Receives event.
+   */
   const handleSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -490,6 +556,9 @@ export default function BookingDetailPage() {
   // the job - shows up live instead of needing a manual page refresh.
   const { data: booking, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.bookings.detail(id),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.get.
+     */
     queryFn: () => bookingApi.get(id),
     refetchInterval: POLL_FAST,
   });
@@ -499,11 +568,17 @@ export default function BookingDetailPage() {
   // whatever PaymentSection just did (submit proof / verify / reject).
   const { data: payment } = useQuery({
     queryKey: queryKeys.payments.forBooking(id),
+    /**
+     * Loads the data associated with this query key. It calls paymentApi.getForBooking.
+     */
     queryFn: () => paymentApi.getForBooking(id),
     enabled: Boolean(booking),
     refetchInterval: POLL_FAST,
   });
 
+  /**
+   * Handles invalidate for booking detail. It marks related queries for refresh.
+   */
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.bookings.detail(id) });
     queryClient.invalidateQueries({ queryKey: ['bookings'] });
@@ -513,7 +588,14 @@ export default function BookingDetailPage() {
     role === ROLES.PROVIDER ? '/provider/bookings' : role === ROLES.ADMIN ? '/admin/bookings' : '/client/bookings';
 
   const deleteMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls bookingApi.remove.
+     */
     mutationFn: () => bookingApi.remove(id),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh,
+     * uses React Router to change screens.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'bookings'] });
@@ -522,12 +604,19 @@ export default function BookingDetailPage() {
   });
 
   const actionMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls bookingApi.accept and
+     * bookingApi.reject. Receives action, payload.
+     */
     mutationFn: ({ action, payload }) => {
       if (action === 'accept') return bookingApi.accept(id);
       if (action === 'reject') return bookingApi.reject(id, payload);
       if (action === 'cancel') return bookingApi.cancel(id, payload);
       return bookingApi.updateStatus(id, payload);
     },
+    /**
+     * Updates the interface after the request succeeds. Receives updated.
+     */
     onSuccess: (updated) => {
       invalidate();
       setShowAcceptConfirm(false);
@@ -535,10 +624,16 @@ export default function BookingDetailPage() {
       setCancelReason('');
       setNotice({ tone: 'success', message: `Booking is now ${updated.status_label}.` });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'That action failed.' }),
   });
 
   const messageMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls conversationApi.start.
+     */
     mutationFn: async () => {
       if (role === ROLES.CLIENT) {
         return conversationApi.start({ provider_profile_id: booking.provider.id });
@@ -547,9 +642,16 @@ export default function BookingDetailPage() {
       // Provider may open or create the thread from their own booking.
       return conversationApi.start({ booking_id: booking.id });
     },
+    /**
+     * Updates the interface after the request succeeds. It uses React Router to change screens.
+     * Receives conversation.
+     */
     onSuccess: (conversation) => {
       navigate(`/${role}/messages/${conversation.id}`);
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Could not open the conversation.' }),
   });
 
@@ -561,6 +663,9 @@ export default function BookingDetailPage() {
     return <ErrorState description={error?.message} onRetry={() => refetch()} className="mt-10" />;
   }
 
+  /**
+   * Handles can transition to for booking detail. Receives target.
+   */
   const canTransitionTo = (target) => (BOOKING_TRANSITIONS[booking.status] ?? []).includes(target);
   const isProvider = role === ROLES.PROVIDER;
   const isClient = role === ROLES.CLIENT;
@@ -813,6 +918,9 @@ function BookingEditor({ booking, onClose, onSaved }) {
   const [notes, setNotes] = useState(booking.client_notes ?? '');
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls bookingApi.update.
+     */
     mutationFn: () => {
       const payload = { client_notes: notes || null };
       if (date !== booking.scheduled_date || start !== booking.scheduled_start_time?.slice(0, 5)) {

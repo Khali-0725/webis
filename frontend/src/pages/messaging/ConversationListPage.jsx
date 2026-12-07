@@ -1,3 +1,5 @@
+/** Implements the conversation list screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -10,6 +12,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROLES } from '@/constants';
 import { formatPresence } from '@/utils/presence';
 
+/**
+ * Renders the conversation list screen. It calls conversationApi.list, reads cached query
+ * results and their loading or error state.
+ */
 export default function ConversationListPage() {
   const { role } = useAuth();
   const basePath = role === ROLES.PROVIDER ? '/provider/messages' : '/client/messages';

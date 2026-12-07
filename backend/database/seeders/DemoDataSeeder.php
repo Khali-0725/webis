@@ -28,9 +28,16 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+/**
+ * Supplies demo data records when Laravel runs the database seeder.
+ */
 class DemoDataSeeder extends Seeder
 {
     private static ?string $pw = null;
+    /**
+     * Populates the database when Laravel runs this seeder. The calls below define the records or
+     * child seeders that are used.
+     */
     public function run(): void
     {
         self::$pw ??= Hash::make('password123');
@@ -46,6 +53,10 @@ class DemoDataSeeder extends Seeder
         $this->convos($bk, $pr);
         $this->settings();
     }
+    /**
+     * Handles clients for demo data. It saves changes through the database or model layer.
+     * Receives $bg.
+     */
     private function clients($bg): array {
         $n=[['Maria','Santos'],['Juan','DelaCruz'],['Ana','Reyes'],['Pedro','Garcia'],['Rosa','Lopez'],['Carlos','Martinez'],['Elena','Hernandez'],['Miguel','Gonzales'],['Sofia','Rodriguez'],['Antonio','Bautista'],['Isabel','Rivera'],['Jose','Cruz'],['Patricia','Torres'],['Manuel','Flores'],['Carmen','Ramos'],['Ricardo','Villanueva'],['Diana','Mendoza'],['Eduardo','Castro'],['Lucia','Diaz'],['Roberto','Aquino']];
         $r=[];
@@ -57,6 +68,10 @@ class DemoDataSeeder extends Seeder
         }
         return $r;
     }
+    /**
+     * Handles providers for demo data. It reads matching records, saves changes through the
+     * database or model layer. Receives $bg.
+     */
     private function providers($bg): array {
         $d=[['Mark','Plumbing',8],['Jenny','Electrical',6],['Rico','Aircon Services',10],['Liza','Carpentry',12],['Danny','House Cleaning',4],['Grace','Painting',7],['Roy','Appliance Repair',9],['Beth','General Home Maintenance',5],['Erwin','Plumbing',3],['Tina','Electrical',6],['Joel','Aircon Services',4],['Amy','House Cleaning',2]];
         $sk=['Plumbing'=>['Pipe Repair','Faucet Install','Leak Detection'],'Electrical'=>['Wiring','Outlets','Lighting'],'Aircon Services'=>['AC Cleaning','Freon Recharge'],'Carpentry'=>['Cabinet Making','Furniture Repair'],'House Cleaning'=>['Deep Cleaning','General Cleaning'],'Painting'=>['Interior','Exterior'],'Appliance Repair'=>['Washing Machine','Refrigerator'],'General Home Maintenance'=>['Minor Repairs','Fixture Install']];
@@ -78,6 +93,9 @@ class DemoDataSeeder extends Seeder
         }
         return $r;
     }
+    /**
+     * Handles services for demo data. Receives $pr, $cats.
+     */
     private function services(array $pr, $cats): array {
         $t=['Plumbing'=>[['Pipe Repair',500,60],['Faucet Install',800,90]],'Electrical'=>[['Outlet Install',600,45],['Lighting Install',800,60]],'Aircon Services'=>[['AC Cleaning Window',450,60],['AC Cleaning Split',600,90]],'Carpentry'=>[['Cabinet Repair',350,120]],'House Cleaning'=>[['General Cleaning',1200,180],['Deep Cleaning',2500,300]],'Painting'=>[['Room Painting',3000,480]],'Appliance Repair'=>[['Washer Repair',800,90],['Fridge Repair',1000,120]],'General Home Maintenance'=>[['Handyman HalfDay',1500,240]]];
         $sv=[];
@@ -91,6 +109,10 @@ class DemoDataSeeder extends Seeder
         }
         return $sv;
     }
+    /**
+     * Handles bookings for demo data. It reads matching records, saves changes through the
+     * database or model layer. Receives $cl, $pr, $sv, $bg.
+     */
     private function bookings(array $cl, array $pr, array $sv, $bg): array {
         $bk=[];
         $vp=collect($pr)->filter(fn($p)=>$p['profile']->isVerified());
@@ -119,20 +141,34 @@ class DemoDataSeeder extends Seeder
         foreach($vp as $p){$cnt=Booking::where('provider_profile_id',$p['profile']->id)->where('status',BookingStatus::Completed)->count();$p['profile']->forceFill(['completed_bookings_count'=>$cnt])->save();}
         return $bk;
     }
+    /**
+     * Handles reviews for demo data. It reads matching records, saves changes through the database
+     * or model layer. Receives $bk.
+     */
     private function reviews(array $bk): void {
         $done=collect($bk)->filter(fn(Booking $b)=>$b->status===BookingStatus::Completed);
         foreach($done as $b){if(rand(1,10)>8)continue;Review::firstOrCreate(['booking_id'=>$b->id],['client_id'=>$b->client_id,'provider_profile_id'=>$b->provider_profile_id,'rating'=>rand(3,5),'comment'=>'Great service!','is_visible'=>true]);}
         $pids=Review::pluck('provider_profile_id')->unique();
         foreach($pids as $pid){$avg=Review::where('provider_profile_id',$pid)->where('is_visible',true)->avg('rating');$cnt=Review::where('provider_profile_id',$pid)->where('is_visible',true)->count();ProviderProfile::where('id',$pid)->update(['rating_avg'=>round($avg,2),'rating_count'=>$cnt]);}
     }
+    /**
+     * Handles payments for demo data. Receives $bk.
+     */
     private function payments(array $bk): void {
         $pay=collect($bk)->filter(fn(Booking $b)=>in_array($b->status,[BookingStatus::Accepted,BookingStatus::InProgress,BookingStatus::Completed]));
         foreach($pay as $b){$pm=ProviderPaymentMethod::where('provider_profile_id',$b->provider_profile_id)->first();$st=$b->status===BookingStatus::Completed?PaymentStatus::Verified:PaymentStatus::Pending;Payment::firstOrCreate(['booking_id'=>$b->id],['client_id'=>$b->client_id,'provider_profile_id'=>$b->provider_profile_id,'provider_payment_method_id'=>$pm?->id,'amount'=>$b->final_price??$b->quoted_price??1000,'status'=>$st,'reference_number'=>$st===PaymentStatus::Verified?strtoupper(Str::random(8)):null,'verified_at'=>$st===PaymentStatus::Verified?now():null]);}
     }
+    /**
+     * Handles convos for demo data. It reads matching records, saves changes through the database
+     * or model layer. Receives $bk, $pr.
+     */
     private function convos(array $bk, array $pr): void {
         $cb=collect($bk)->filter(fn($b)=>in_array($b->status,[BookingStatus::Accepted,BookingStatus::InProgress,BookingStatus::Completed]))->take(10);
         foreach($cb as $b){$pv=collect($pr)->first(fn($p)=>$p['profile']->id===$b->provider_profile_id);if(!$pv)continue;$c=Conversation::firstOrCreate(['client_id'=>$b->client_id,'provider_user_id'=>$pv['user']->id],['booking_id'=>$b->id,'last_message_at'=>now()]);if($c->messages()->count()===0){Message::create(['conversation_id'=>$c->id,'sender_id'=>$b->client_id,'body'=>'Hi, booked your service.','moderation_status'=>ModerationStatus::Allowed]);Message::create(['conversation_id'=>$c->id,'sender_id'=>$pv['user']->id,'body'=>'Hello! See you then.','moderation_status'=>ModerationStatus::Allowed]);}}
     }
+    /**
+     * Handles settings for demo data.
+     */
     private function settings(): void {
         SystemSetting::firstOrCreate(['key'=>'platform.name'],['value'=>'SERBISYOLINK','group'=>'general','description'=>'Platform name']);
         SystemSetting::firstOrCreate(['key'=>'booking.min_lead_hours'],['value'=>0,'group'=>'booking','description'=>'Min lead hours']);

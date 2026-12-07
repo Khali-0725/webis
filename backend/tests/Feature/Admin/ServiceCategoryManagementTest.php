@@ -7,10 +7,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests service category management test behavior with the application's test configuration.
+ */
 class ServiceCategoryManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can create update and toggle a category.
+     */
     public function test_admin_can_create_update_and_toggle_a_category(): void
     {
         $admin = User::factory()->admin()->create();
@@ -32,6 +38,9 @@ class ServiceCategoryManagementTest extends TestCase
             ->assertJsonPath('data.is_active', false);
     }
 
+    /**
+     * Checks that non admin cannot manage categories.
+     */
     public function test_non_admin_cannot_manage_categories(): void
     {
         $provider = User::factory()->provider()->create();

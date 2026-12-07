@@ -1,3 +1,5 @@
+/** Implements the appeal screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -7,6 +9,10 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { appealApi } from '@/services/api/appealApi';
 
+/**
+ * Renders the appeal screen. It calls appealApi.submit and appealApi.status, tracks requests
+ * that change data.
+ */
 export default function AppealPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,6 +22,9 @@ export default function AppealPage() {
   const status = useMutation({ mutationFn: appealApi.status });
   const mutation = mode === 'submit' ? submit : status;
 
+  /**
+   * Handles the submit. Receives event.
+   */
   const handleSubmit = (event) => {
     event.preventDefault();
     mutation.mutate(mode === 'submit' ? { email, password, explanation } : { email, password });

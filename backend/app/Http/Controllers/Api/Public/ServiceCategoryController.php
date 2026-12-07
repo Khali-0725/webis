@@ -9,8 +9,15 @@ use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * Handles service category API requests and returns responses to the React application.
+ */
 class ServiceCategoryController extends Controller
 {
+    /**
+     * Lists service category records for the caller. It reads matching records, returns the
+     * standard API response.
+     */
     public function index(): JsonResponse
     {
         // Cache the materialised array, never the models - see ApiResponse::toArray().

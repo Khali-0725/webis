@@ -4,6 +4,9 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 
+/**
+ * Supplies database records when Laravel runs the database seeder.
+ */
 class DatabaseSeeder extends Seeder
 {
     /**

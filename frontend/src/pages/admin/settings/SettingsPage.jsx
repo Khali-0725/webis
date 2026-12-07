@@ -1,3 +1,5 @@
+/** Implements the settings screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -16,6 +18,10 @@ const KNOWN_KEYS = [
   { key: 'booking.max_advance_days', label: 'Maximum booking advance (days)', defaultValue: '30' },
 ];
 
+/**
+ * Renders the settings screen. It calls settingsApi.list and settingsApi.update, reads cached
+ * query results and their loading or error state, tracks requests that change data.
+ */
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState(null);
@@ -34,16 +40,29 @@ export default function SettingsPage() {
   }
 
   const updateMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls settingsApi.update. Receives
+     * settings.
+     */
     mutationFn: (settings) => settingsApi.update(settings),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.settings });
       setNotice({ tone: 'success', message: 'Settings updated.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => {
       if (!err?.errors) setNotice({ tone: 'error', message: err?.message ?? 'Failed to update settings.' });
     },
   });
 
+  /**
+   * Handles the submit. Receives event.
+   */
   const handleSubmit = (event) => {
     event.preventDefault();
     setNotice(null);

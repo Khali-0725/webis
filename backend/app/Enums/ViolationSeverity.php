@@ -11,6 +11,9 @@ enum ViolationSeverity: string
     case Medium = 'medium';
     case High = 'high';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -21,6 +24,8 @@ enum ViolationSeverity: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

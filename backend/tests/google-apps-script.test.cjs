@@ -1,3 +1,5 @@
+/** Exercises the google apps script behavior with Vitest and local fixtures or mocked dependencies. */
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -8,25 +10,50 @@ const { createHmac } = require('node:crypto');
 const source = readFileSync(resolve(__dirname, '../../docs/google-apps-script/Code.gs'), 'utf8');
 const secret = 'a'.repeat(64);
 
+/**
+ * Handles relay for google apps script.
+ */
 function relay({ quota = 100, sendFails = false, configured = true } = {}) {
     const properties = configured ? { WEBIS_MAIL_SECRET: secret } : {};
     const sent = [];
     const context = createContext({
         Date, JSON,
         PropertiesService: { getScriptProperties: () => ({
+            /**
+             * Returns the property. Receives key.
+             */
             getProperty: key => properties[key] ?? null,
+            /**
+             * Returns the properties.
+             */
             getProperties: () => ({ ...properties }),
+            /**
+             * Sets the property. Receives key, value.
+             */
             setProperty: (key, value) => { properties[key] = value; },
+            /**
+             * Handles delete property for google apps script. Receives key.
+             */
             deleteProperty: key => { delete properties[key]; },
         }) },
         Utilities: {
             Charset: { UTF_8: 'UTF-8' },
+            /**
+             * Handles compute hmac sha256 signature for google apps script. Receives value,
+             * key.
+             */
             computeHmacSha256Signature: (value, key) => [...createHmac('sha256', key).update(value).digest()]
                 .map(byte => byte > 127 ? byte - 256 : byte),
         },
         LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
         MailApp: {
+            /**
+             * Returns the remaining daily quota.
+             */
             getRemainingDailyQuota: () => quota,
+            /**
+             * Handles send email for google apps script. Receives message.
+             */
             sendEmail: message => {
                 if (sendFails) throw Error('Private upstream error');
                 sent.push(JSON.parse(JSON.stringify(message)));
@@ -34,6 +61,9 @@ function relay({ quota = 100, sendFails = false, configured = true } = {}) {
         },
         ContentService: {
             MimeType: { JSON: 'application/json' },
+            /**
+             * Creates the text output. Receives text.
+             */
             createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }),
         },
     });
@@ -41,6 +71,9 @@ function relay({ quota = 100, sendFails = false, configured = true } = {}) {
     return { context, sent };
 }
 
+/**
+ * Handles request for google apps script. Receives overrides, signingKey.
+ */
 function request(overrides = {}, signingKey = secret) {
     const payload = JSON.stringify({
         timestamp: Math.floor(Date.now() / 1000), id: 'b'.repeat(32),

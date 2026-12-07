@@ -14,6 +14,9 @@ enum ViolationCategory: string
     case OffPlatformTransaction = 'off_platform_transaction';
     case Other = 'other';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -27,6 +30,8 @@ enum ViolationCategory: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

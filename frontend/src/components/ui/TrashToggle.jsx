@@ -1,3 +1,5 @@
+/** Provides the reusable trash toggle component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 import { Badge } from './Badge';
 import { useAuth } from '@/hooks/useAuth';

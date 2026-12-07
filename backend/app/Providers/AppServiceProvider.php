@@ -12,13 +12,22 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * Implements app service provider logic used by the Laravel application.
+ */
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Registers the supplied data or application services.
+     */
     public function register(): void
     {
         //
     }
 
+    /**
+     * Registers application setup when Laravel boots the provider.
+     */
     public function boot(): void
     {
         $this->configureModels();
@@ -84,6 +93,9 @@ class AppServiceProvider extends ServiceProvider
             ->response($tooMany));
     }
 
+    /**
+     * Configure urls.
+     */
     private function configureUrls(): void
     {
         if ($this->app->isProduction()) {

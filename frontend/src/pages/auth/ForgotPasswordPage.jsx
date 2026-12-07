@@ -1,3 +1,5 @@
+/** Implements the forgot password screen and connects its controls to the relevant data and actions. */
+
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -19,6 +21,9 @@ const passwordSchema = z.object({
   path: ['password_confirmation'], message: 'Passwords do not match.',
 });
 
+/**
+ * Renders the forgot password screen. It uses React Router to change screens, uses a timer.
+ */
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const sendCode = useForgotPassword();
@@ -40,6 +45,9 @@ export default function ForgotPasswordPage() {
     return () => window.clearInterval(timer);
   }, [secondsLeft, step]);
 
+  /**
+   * Handles request for forgot password. Receives email.
+   */
   const request = async ({ email: address }) => {
     setFormError(null);
     try {
@@ -52,6 +60,9 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  /**
+   * Handles resend for forgot password.
+   */
   const resend = async () => {
     setFormError(null);
     try {
@@ -63,6 +74,9 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  /**
+   * Handles verify for forgot password. Receives code.
+   */
   const verify = async ({ code }) => {
     setFormError(null);
     try {
@@ -74,6 +88,9 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  /**
+   * Handles reset for forgot password. It uses React Router to change screens. Receives values.
+   */
   const reset = async (values) => {
     setFormError(null);
     try {

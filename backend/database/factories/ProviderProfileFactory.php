@@ -9,12 +9,18 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds provider profile records for automated tests using Laravel factories.
+ *
  * @extends Factory<ProviderProfile>
  */
 class ProviderProfileFactory extends Factory
 {
     protected $model = ProviderProfile::class;
 
+    /**
+     * Returns default values for a new provider profile fixture. Laravel persists the fixture only
+     * when the caller requests creation.
+     */
     public function definition(): array
     {
         return [
@@ -30,6 +36,10 @@ class ProviderProfileFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the verified state. The caller can build or save the
+     * resulting fixture.
+     */
     public function verified(): static
     {
         return $this->state(fn () => [
@@ -38,6 +48,10 @@ class ProviderProfileFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the rejected state. The caller can build or save the
+     * resulting fixture.
+     */
     public function rejected(): static
     {
         return $this->state(fn () => [
@@ -46,6 +60,10 @@ class ProviderProfileFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the with rating state. The caller can build or save the
+     * resulting fixture.
+     */
     public function withRating(float $avg, int $count): static
     {
         return $this->state(fn () => [

@@ -8,8 +8,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use App\Rules\NoProfanity;
 
+/**
+ * Validates and authorizes incoming data for store user before it reaches the API controller.
+ */
 class StoreUserRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         $actor = $this->user();
@@ -20,6 +26,10 @@ class StoreUserRequest extends FormRequest
         return $this->input('role') !== UserRole::Admin->value || $actor->isSuperAdmin();
     }
 
+    /**
+     * Returns Laravel validation rules for user input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [
@@ -34,6 +44,9 @@ class StoreUserRequest extends FormRequest
         ];
     }
 
+    /**
+     * Returns replacement messages for selected validation errors shown to the caller.
+     */
     public function messages(): array
     {
         return [
@@ -41,6 +54,9 @@ class StoreUserRequest extends FormRequest
         ];
     }
 
+    /**
+     * Normalizes selected request fields before Laravel applies the rules.
+     */
     protected function prepareForValidation(): void
     {
         $this->merge([

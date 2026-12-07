@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\Storage;
 /** Private, visibly invalid image fixtures for approved demo providers only. */
 class DemoVerificationDocuments
 {
+    /**
+     * Create for. It reads matching records, saves changes through the database or model layer,
+     * uses the configured file storage. Receives $profile, $admin.
+     */
     public static function createFor(ProviderProfile $profile, User $admin): void
     {
         foreach ([

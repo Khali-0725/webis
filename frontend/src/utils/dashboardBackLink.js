@@ -1,3 +1,8 @@
+/** Collects dashboard back link helpers so screens can reuse the same behavior. */
+
+/**
+ * Handles dashboard back link for dashboard back link. Receives pathname, homePath.
+ */
 export function dashboardBackLink(pathname, homePath) {
   const bookingRoute = pathname.match(/^\/(client|provider|admin)\/bookings(?:\/([^/]+))?(?:\/receipt)?$/);
 

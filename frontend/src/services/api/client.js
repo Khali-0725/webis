@@ -1,3 +1,5 @@
+/** Connects client operations to Laravel through the shared API client and response helpers. */
+
 import axios from 'axios';
 
 // An explicitly empty VITE_API_URL means "same origin, relative path" -
@@ -28,6 +30,7 @@ export const api = axios.create({
   },
 });
 
+// Share the CSRF request across concurrent write requests instead of fetching a cookie for each call.
 let csrfPromise = null;
 
 /**
@@ -52,6 +55,7 @@ export function resetCsrfCookie() {
   csrfPromise = null;
 }
 
+// Read requests use the session cookie directly. Write requests first ensure CSRF setup.
 const MUTATING = new Set(['post', 'put', 'patch', 'delete']);
 
 api.interceptors.request.use(async (config) => {
@@ -112,6 +116,9 @@ api.interceptors.response.use(
   },
 );
 
+/**
+ * Finds the default message used by client. Receives status.
+ */
 function defaultMessageFor(status) {
   switch (status) {
     case 401:

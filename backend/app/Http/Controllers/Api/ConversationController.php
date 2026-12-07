@@ -21,8 +21,15 @@ use Illuminate\Http\Request;
  */
 class ConversationController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $messaging.
+     */
     public function __construct(private readonly MessagingService $messaging) {}
 
+    /**
+     * Creates a conversation record from the submitted input. It uses validated input, returns the
+     * standard API response. Receives $request.
+     */
     public function store(StoreConversationRequest $request): JsonResponse
     {
         $conversation = $this->messaging->startOrGetConversation($request->user(), $request->validated());
@@ -32,6 +39,10 @@ class ConversationController extends Controller
         return ApiResponse::ok(new ConversationResource($conversation));
     }
 
+    /**
+     * Lists conversation records for the caller. It reads matching records, returns the standard
+     * API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -45,6 +56,10 @@ class ConversationController extends Controller
         return ApiResponse::ok(ConversationResource::collection($conversations));
     }
 
+    /**
+     * Handles messages for conversation. It checks permission, reads matching records, returns the
+     * standard API response. Receives $request, $conversation.
+     */
     public function messages(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorize('view', $conversation);
@@ -64,6 +79,10 @@ class ConversationController extends Controller
         return ApiResponse::paginated($messages, MessageResource::class);
     }
 
+    /**
+     * Send message. It uses validated input, checks permission, returns the standard API response.
+     * Receives $request, $conversation.
+     */
     public function sendMessage(SendMessageRequest $request, Conversation $conversation): JsonResponse
     {
         $this->authorize('view', $conversation);
@@ -125,6 +144,10 @@ class ConversationController extends Controller
         return ApiResponse::noContent('Message deleted.');
     }
 
+    /**
+     * Mark read. It checks permission, returns the standard API response. Receives $request,
+     * $conversation.
+     */
     public function markRead(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorize('view', $conversation);
@@ -134,6 +157,10 @@ class ConversationController extends Controller
         return ApiResponse::ok(null, 'Marked as read.');
     }
 
+    /**
+     * Handles unread count for conversation. It returns the standard API response. Receives
+     * $request.
+     */
     public function unreadCount(Request $request): JsonResponse
     {
         return ApiResponse::ok(['count' => $this->messaging->unreadCountFor($request->user())]);

@@ -26,6 +26,9 @@ class Message extends Model
         'is_automated',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -54,6 +57,10 @@ class Message extends Model
         return $this->belongsTo(Conversation::class);
     }
 
+    /**
+     * Defines the sender relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id')->withTrashed();

@@ -27,6 +27,9 @@ class ServiceCategory extends Model
         'sort_order',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -46,6 +49,9 @@ class ServiceCategory extends Model
         return $query->where('is_active', true);
     }
 
+    /**
+     * Adds the ordered condition to an existing query. The caller decides when to run it.
+     */
     public function scopeOrdered($query)
     {
         return $query->orderBy('sort_order')->orderBy('name');

@@ -1,3 +1,5 @@
+/** Provides the reusable booking export button component used by SERBISYOLINK screens. */
+
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
@@ -7,14 +9,24 @@ import { Input } from '@/components/ui/Input';
 import { bookingApi } from '@/services/api/bookingApi';
 import { createBookingRecordsPdf } from '@/utils/pdfDownloads';
 
+/**
+ * Shows the date-range confirmation used by the Admin and Provider booking pages.
+ * Reuses the page filters and booking API to collect all matching pages, then sends the returned
+ * records to the shared PDF generator. Empty results stay in the dialog as a warning.
+ */
 export function BookingExportButton({ filters, confirmLabel = 'Export PDF' }) {
   const [range, setRange] = useState(null);
   const exportMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls bookingApi.list. Receives
+     * dates.
+     */
     mutationFn: async (dates) => {
       const records = [];
       let page = 1;
       let lastPage;
 
+// Begin at page one even when the bookings table is currently showing a later page.
       do {
         const result = await bookingApi.list({ ...filters, ...dates, per_page: 100, page });
         records.push(...result.items);
@@ -22,11 +34,15 @@ export function BookingExportButton({ filters, confirmLabel = 'Export PDF' }) {
         page += 1;
       } while (page <= lastPage);
 
+// Signal an empty result to the dialog so it can show a warning without downloading a file.
       if (!records.length) return false;
 
       createBookingRecordsPdf(records, dates.start_date, dates.end_date).save('serbisyolink-booking-records.pdf');
       return true;
     },
+    /**
+     * Updates the interface after the request succeeds. Receives downloaded.
+     */
     onSuccess: (downloaded) => {
       if (downloaded) setRange(null);
     },
@@ -35,6 +51,9 @@ export function BookingExportButton({ filters, confirmLabel = 'Export PDF' }) {
   const hasDates = Boolean(range?.start_date && range?.end_date);
   const invalidOrder = hasDates && range.start_date > range.end_date;
 
+  /**
+   * Updates one date in the dialog and clears the result of a previous export attempt.
+   */
   function selectDate(key, value) {
     exportMutation.reset();
     setRange({ ...range, [key]: value });

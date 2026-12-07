@@ -1,3 +1,5 @@
+/** Integrates echo with the frontend application. */
+
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { api } from '@/services/api/client';
@@ -17,6 +19,9 @@ export const POLL_SLOW = realtimeEnabled ? 120_000 : 30_000;
 
 let echo = null;
 
+/**
+ * Returns the echo.
+ */
 export function getEcho() {
   if (!realtimeEnabled) return null;
 
@@ -31,6 +36,9 @@ export function getEcho() {
       // CSRF header) as every other API call, so it goes through the shared
       // axios instance rather than pusher-js's own XHR.
       authorizer: (channel) => ({
+        /**
+         * Handles authorize for echo. Receives socketId, callback.
+         */
         authorize: (socketId, callback) => {
           api
             .post('/broadcasting/auth', { socket_id: socketId, channel_name: channel.name })
@@ -44,6 +52,9 @@ export function getEcho() {
   return echo;
 }
 
+/**
+ * Handles disconnect echo for echo.
+ */
 export function disconnectEcho() {
   echo?.disconnect();
   echo = null;

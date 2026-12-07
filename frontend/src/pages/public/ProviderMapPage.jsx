@@ -1,3 +1,5 @@
+/** Implements the provider map screen and connects its controls to the relevant data and actions. */
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
@@ -14,6 +16,9 @@ const pinIcon = L.divIcon({
   iconAnchor: [10, 10],
 });
 
+/**
+ * Handles fit pins for provider map. Receives pins.
+ */
 function FitPins({ pins }) {
   const map = useMap();
   useEffect(() => {
@@ -28,6 +33,10 @@ function FitPins({ pins }) {
   return null;
 }
 
+/**
+ * Renders the provider map screen. It calls publicApi.listBarangays and
+ * publicApi.listCategories, reads cached query results and their loading or error state.
+ */
 export default function ProviderMapPage() {
   const { pathname } = useLocation();
   const providerPath = pathname.startsWith('/client/') ? '/client/providers' : '/providers';

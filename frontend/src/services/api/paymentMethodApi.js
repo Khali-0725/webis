@@ -1,5 +1,10 @@
+/** Connects payment method operations to Laravel through the shared API client and response helpers. */
+
 import { api, unwrap } from '@/services/api/client';
 
+/**
+ * Handles to form data for payment method. It collects form or upload fields. Receives payload.
+ */
 function toFormData(payload) {
   const formData = new FormData();
 
@@ -12,10 +17,18 @@ function toFormData(payload) {
 }
 
 export const paymentMethodApi = {
+  /**
+   * Retrieves data through GET /provider/payment-information. Returns the data inside the
+   * server response.
+   */
   async information() {
     return unwrap(await api.get('/provider/payment-information'));
   },
 
+  /**
+   * Sends data through POST /provider/payment-information. Returns the data inside the server
+   * response. Receives payload.
+   */
   async saveInformation(payload) {
     return unwrap(await api.post('/provider/payment-information', toFormData(payload)));
   },

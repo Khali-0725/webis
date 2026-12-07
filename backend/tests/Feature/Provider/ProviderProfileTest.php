@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests provider profile test behavior with the application's test configuration.
+ */
 class ProviderProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider can view and update their own profile.
+     */
     public function test_provider_can_view_and_update_their_own_profile(): void
     {
         $user = User::factory()->provider()->create();
@@ -31,6 +37,9 @@ class ProviderProfileTest extends TestCase
             ->assertJsonPath('data.bio', 'I repair residential plumbing and explain each job before work begins.');
     }
 
+    /**
+     * Checks that provider can set birthdate and opt into public age.
+     */
     public function test_provider_can_set_birthdate_and_opt_into_public_age(): void
     {
         $user = User::factory()->provider()->create();
@@ -47,6 +56,9 @@ class ProviderProfileTest extends TestCase
         $this->assertNotNull($response->json('data.birthdate'));
     }
 
+    /**
+     * Checks that provider birthdate must be at least 18 years old.
+     */
     public function test_provider_birthdate_must_be_at_least_18_years_old(): void
     {
         $user = User::factory()->provider()->create();
@@ -59,6 +71,9 @@ class ProviderProfileTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Checks that client cannot access provider profile routes.
+     */
     public function test_client_cannot_access_provider_profile_routes(): void
     {
         $client = User::factory()->client()->create();
@@ -66,6 +81,9 @@ class ProviderProfileTest extends TestCase
         $this->actingAs($client)->getJson('/api/provider/profile')->assertStatus(403);
     }
 
+    /**
+     * Checks that provider can replace their skills.
+     */
     public function test_provider_can_replace_their_skills(): void
     {
         $user = User::factory()->provider()->create();
@@ -78,6 +96,9 @@ class ProviderProfileTest extends TestCase
         $this->assertCount(2, $response->json('data.skills'));
     }
 
+    /**
+     * Checks that skills reject case insensitive duplicates.
+     */
     public function test_skills_reject_case_insensitive_duplicates(): void
     {
         $user = User::factory()->provider()->create();
@@ -88,6 +109,9 @@ class ProviderProfileTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Checks that provider can replace their service areas.
+     */
     public function test_provider_can_replace_their_service_areas(): void
     {
         $user = User::factory()->provider()->create();

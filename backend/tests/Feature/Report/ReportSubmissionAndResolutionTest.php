@@ -15,10 +15,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests report submission and resolution test behavior with the application's test configuration.
+ */
 class ReportSubmissionAndResolutionTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that super admin can resolve and closed report cannot return to reviewing.
+     */
     public function test_super_admin_can_resolve_and_closed_report_cannot_return_to_reviewing(): void
     {
         $report = Report::create([
@@ -34,6 +40,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         $this->assertSame(ReportStatus::Resolved, $report->fresh()->status);
     }
 
+    /**
+     * Checks that a user can submit a report against another user.
+     */
     public function test_a_user_can_submit_a_report_against_another_user(): void
     {
         $reporter = User::factory()->client()->create();
@@ -58,6 +67,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
             ->assertJsonPath('data.0.data.event', 'report.received');
     }
 
+    /**
+     * Checks that a user cannot report an unrelated private booking or account.
+     */
     public function test_a_user_cannot_report_an_unrelated_private_booking_or_account(): void
     {
         $reporter = User::factory()->client()->create();
@@ -74,6 +86,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('reportable_id');
     }
 
+    /**
+     * Checks that client can report a public service or provider.
+     */
     public function test_client_can_report_a_public_service_or_provider(): void
     {
         $client = User::factory()->client()->create();
@@ -94,6 +109,10 @@ class ReportSubmissionAndResolutionTest extends TestCase
         }
     }
 
+    /**
+     * Checks that client cannot report the same provider through another route or after
+     * withdrawing.
+     */
     public function test_client_cannot_report_the_same_provider_through_another_route_or_after_withdrawing(): void
     {
         $client = User::factory()->client()->create();
@@ -121,6 +140,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         $this->assertSame(1, Report::withTrashed()->where('reporter_id', $client->id)->count());
     }
 
+    /**
+     * Checks that provider cannot report same client across bookings or after withdrawing.
+     */
     public function test_provider_cannot_report_same_client_across_bookings_or_after_withdrawing(): void
     {
         $profile = ProviderProfile::factory()->verified()->create();
@@ -145,6 +167,10 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ])->assertStatus(409);
     }
 
+    /**
+     * Checks that admin sees suspension review eligibility only at ten reporters and eighty five
+     * percent.
+     */
     public function test_admin_sees_suspension_review_eligibility_only_at_ten_reporters_and_eighty_five_percent(): void
     {
         $admin = User::factory()->admin()->create();
@@ -185,6 +211,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         $this->assertSame('active', $profile->user->fresh()->status->value);
     }
 
+    /**
+     * Checks that admin threshold excludes reporters without completed bookings.
+     */
     public function test_admin_threshold_excludes_reporters_without_completed_bookings(): void
     {
         $admin = User::factory()->admin()->create();
@@ -215,6 +244,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
             ->assertJsonPath('data.suspension_review.completed_clients', 9);
     }
 
+    /**
+     * Checks that non public provider cannot be reported as a public profile.
+     */
     public function test_non_public_provider_cannot_be_reported_as_a_public_profile(): void
     {
         $client = User::factory()->client()->create();
@@ -226,6 +258,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('reportable_id');
     }
 
+    /**
+     * Checks that a report requires an explanation and non payment is provider only.
+     */
     public function test_a_report_requires_an_explanation_and_non_payment_is_provider_only(): void
     {
         $booking = Booking::factory()->create();
@@ -242,6 +277,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('reason');
     }
 
+    /**
+     * Checks that a provider can report a client for non payment on a booking.
+     */
     public function test_a_provider_can_report_a_client_for_non_payment_on_a_booking(): void
     {
         $booking = Booking::factory()->create();
@@ -265,6 +303,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that an invalid reportable type is rejected.
+     */
     public function test_an_invalid_reportable_type_is_rejected(): void
     {
         $reporter = User::factory()->client()->create();
@@ -278,6 +319,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Checks that admin can resolve a report.
+     */
     public function test_admin_can_resolve_a_report(): void
     {
         $admin = User::factory()->admin()->create();
@@ -310,6 +354,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
             ->assertDontSee('Verified and closed.');
     }
 
+    /**
+     * Checks that resolving client report issues one provider violation and deducts performance.
+     */
     public function test_resolving_client_report_issues_one_provider_violation_and_deducts_performance(): void
     {
         $admin = User::factory()->admin()->create();
@@ -342,6 +389,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that dismissed report does not issue provider violation.
+     */
     public function test_dismissed_report_does_not_issue_provider_violation(): void
     {
         $admin = User::factory()->admin()->create();
@@ -364,6 +414,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         $this->assertDatabaseHas('provider_profiles', ['id' => $profile->id, 'performance_rate' => 100, 'violation_count' => 0]);
     }
 
+    /**
+     * Checks that resolved report cannot deduct performance twice.
+     */
     public function test_resolved_report_cannot_deduct_performance_twice(): void
     {
         $admin = User::factory()->admin()->create();
@@ -386,6 +439,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         $this->assertSame(95, $profile->fresh()->performance_rate);
     }
 
+    /**
+     * Checks that admin decision requires handling notes.
+     */
     public function test_admin_decision_requires_handling_notes(): void
     {
         $admin = User::factory()->admin()->create();
@@ -404,6 +460,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         $this->assertDatabaseHas('reports', ['id' => $report->id, 'status' => ReportStatus::Open->value]);
     }
 
+    /**
+     * Checks that admin can acknowledge then close a report only once.
+     */
     public function test_admin_can_acknowledge_then_close_a_report_only_once(): void
     {
         $admin = User::factory()->admin()->create();
@@ -437,6 +496,9 @@ class ReportSubmissionAndResolutionTest extends TestCase
         ])->assertStatus(409);
     }
 
+    /**
+     * Checks that only super admin can view an archived report.
+     */
     public function test_only_super_admin_can_view_an_archived_report(): void
     {
         $target = User::factory()->provider()->create();

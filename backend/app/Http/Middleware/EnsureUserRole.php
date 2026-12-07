@@ -15,6 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureUserRole
 {
+    /**
+     * Handles the incoming request or command. It returns the standard API response, passes
+     * eligible requests to the next middleware or controller. Receives $request, $next, $roles.
+     */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();

@@ -1,3 +1,5 @@
+/** Provides the reusable provider booking alert component used by SERBISYOLINK screens. */
+
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +13,9 @@ import { ROLES } from '@/constants';
 const STORAGE_KEY = 'serbisyolink:provider-booking-alerts';
 const EMPTY_BOOKINGS = Object.freeze([]);
 
+/**
+ * Loads the seen ids. It uses browser storage.
+ */
 function loadSeenIds() {
   try {
     return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
@@ -19,6 +24,9 @@ function loadSeenIds() {
   }
 }
 
+/**
+ * Saves the seen ids. It uses browser storage. Receives ids.
+ */
 function saveSeenIds(ids) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids].slice(-100)));
@@ -27,12 +35,19 @@ function saveSeenIds(ids) {
   }
 }
 
+/**
+ * Renders the provider booking alert component. It calls bookingApi.list, reads cached query
+ * results and their loading or error state, uses a timer.
+ */
 export function ProviderBookingAlert() {
   const { role } = useAuth();
   const seenIds = useRef(loadSeenIds());
   const [booking, setBooking] = useState(null);
   const { data } = useQuery({
     queryKey: queryKeys.bookings.list({ status: 'pending', per_page: 5 }),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.list.
+     */
     queryFn: () => bookingApi.list({ status: 'pending', per_page: 5 }),
     enabled: role === ROLES.PROVIDER,
     refetchInterval: POLL_FAST,

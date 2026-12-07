@@ -10,10 +10,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests conversation test behavior with the application's test configuration.
+ */
 class ConversationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that a client can start a conversation with a provider.
+     */
     public function test_a_client_can_start_a_conversation_with_a_provider(): void
     {
         $client = User::factory()->client()->create();
@@ -31,6 +37,9 @@ class ConversationTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that starting a conversation twice reuses the same thread.
+     */
     public function test_starting_a_conversation_twice_reuses_the_same_thread(): void
     {
         $client = User::factory()->client()->create();
@@ -49,6 +58,9 @@ class ConversationTest extends TestCase
         $this->assertDatabaseCount('conversations', 1);
     }
 
+    /**
+     * Checks that a provider cannot start a conversation from a provider profile.
+     */
     public function test_a_provider_cannot_start_a_conversation_from_a_provider_profile(): void
     {
         $providerUser = User::factory()->provider()->create();
@@ -60,6 +72,9 @@ class ConversationTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that a provider can start a conversation from an owned booking.
+     */
     public function test_a_provider_can_start_a_conversation_from_an_owned_booking(): void
     {
         $providerUser = User::factory()->provider()->create();
@@ -82,6 +97,9 @@ class ConversationTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that new conversation gets one clearly marked automatic greeting.
+     */
     public function test_new_conversation_gets_one_clearly_marked_automatic_greeting(): void
     {
         $client = User::factory()->client()->create();
@@ -95,6 +113,9 @@ class ConversationTest extends TestCase
             ->assertOk()->assertJsonPath('data.0.is_automated', true);
     }
 
+    /**
+     * Checks that pending provider cannot receive new conversations.
+     */
     public function test_pending_provider_cannot_receive_new_conversations(): void
     {
         $client = User::factory()->client()->create();
@@ -103,6 +124,9 @@ class ConversationTest extends TestCase
             ->assertForbidden();
     }
 
+    /**
+     * Checks that a stranger cannot view or post into someone elses conversation.
+     */
     public function test_a_stranger_cannot_view_or_post_into_someone_elses_conversation(): void
     {
         $client = User::factory()->client()->create();
@@ -126,6 +150,9 @@ class ConversationTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that a participant can list their conversations.
+     */
     public function test_a_participant_can_list_their_conversations(): void
     {
         $client = User::factory()->client()->create();

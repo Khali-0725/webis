@@ -11,6 +11,9 @@ use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles provider API requests and returns responses to the React application.
+ */
 class ProviderController extends Controller
 {
     /**
@@ -58,6 +61,10 @@ class ProviderController extends Controller
         return ApiResponse::paginated($providers, ProviderPublicProfileResource::class);
     }
 
+    /**
+     * Handles map for provider. It uses validated input, reads matching records, returns the
+     * standard API response. Receives $request.
+     */
     public function map(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -97,6 +104,10 @@ class ProviderController extends Controller
         return ApiResponse::ok($pins);
     }
 
+    /**
+     * Returns the requested provider record. It reads matching records, returns the standard API
+     * response. Receives $providerProfile.
+     */
     public function show(ProviderProfile $providerProfile): JsonResponse
     {
         if (! $providerProfile->isVerified() || ! $providerProfile->is_accepting_bookings

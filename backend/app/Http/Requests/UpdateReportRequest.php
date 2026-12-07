@@ -14,11 +14,18 @@ use Illuminate\Validation\Validator;
  */
 class UpdateReportRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return true;
     }
 
+    /**
+     * Returns Laravel validation rules for report input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [
@@ -27,6 +34,9 @@ class UpdateReportRequest extends FormRequest
         ];
     }
 
+    /**
+     * Adds validation checks that need the request as a whole or related database records.
+     */
     public function after(): array
     {
         return [function (Validator $validator): void {

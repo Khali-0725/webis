@@ -24,6 +24,9 @@ class ProviderAvailabilityException extends Model
         'reason',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [

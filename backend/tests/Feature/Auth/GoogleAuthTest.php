@@ -8,10 +8,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
+/**
+ * Tests google auth test behavior with the application's test configuration.
+ */
 class GoogleAuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares this test’s fixtures or configuration after PHPUnit initializes the test case.
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -41,6 +47,9 @@ class GoogleAuthTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that a new client account is created and signed in.
+     */
     public function test_a_new_client_account_is_created_and_signed_in(): void
     {
         $this->fakeGoogleToken();
@@ -59,6 +68,9 @@ class GoogleAuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    /**
+     * Checks that a new provider account gets an empty provider profile.
+     */
     public function test_a_new_provider_account_gets_an_empty_provider_profile(): void
     {
         $this->fakeGoogleToken(['email' => 'plumber@example.com']);
@@ -72,6 +84,9 @@ class GoogleAuthTest extends TestCase
         $this->assertNotNull($user->providerProfile->agreement_accepted_at);
     }
 
+    /**
+     * Checks that login page flow signs in an existing account with no role sent.
+     */
     public function test_login_page_flow_signs_in_an_existing_account_with_no_role_sent(): void
     {
         $existing = User::factory()->create([
@@ -88,6 +103,9 @@ class GoogleAuthTest extends TestCase
         $this->assertAuthenticatedAs($existing);
     }
 
+    /**
+     * Checks that login page flow is refused when no account exists yet.
+     */
     public function test_login_page_flow_is_refused_when_no_account_exists_yet(): void
     {
         $this->fakeGoogleToken();
@@ -101,6 +119,9 @@ class GoogleAuthTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'juan@example.com']);
     }
 
+    /**
+     * Checks that it links google onto a pre existing password account with the same email.
+     */
     public function test_it_links_google_onto_a_pre_existing_password_account_with_the_same_email(): void
     {
         $existing = User::factory()->create(['email' => 'juan@example.com', 'google_id' => null]);
@@ -114,6 +135,9 @@ class GoogleAuthTest extends TestCase
         $this->assertSame(1, User::where('email', 'juan@example.com')->count());
     }
 
+    /**
+     * Checks that a suspended account cannot sign in via google.
+     */
     public function test_a_suspended_account_cannot_sign_in_via_google(): void
     {
         User::factory()->suspended()->create([
@@ -130,6 +154,9 @@ class GoogleAuthTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Checks that a deleted accounts email is refused cleanly instead of 500ing.
+     */
     public function test_a_deleted_accounts_email_is_refused_cleanly_instead_of_500ing(): void
     {
         // Soft-deleted rows still hold the UNIQUE email/google_id, so creating
@@ -148,6 +175,9 @@ class GoogleAuthTest extends TestCase
         $this->assertSame(1, User::withTrashed()->where('email', 'juan@example.com')->count());
     }
 
+    /**
+     * Checks that a token minted for a different google client is rejected.
+     */
     public function test_a_token_minted_for_a_different_google_client_is_rejected(): void
     {
         $this->fakeGoogleToken(['aud' => 'someone-elses-client-id.apps.googleusercontent.com']);
@@ -160,6 +190,9 @@ class GoogleAuthTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'juan@example.com']);
     }
 
+    /**
+     * Checks that an unverified google email is rejected.
+     */
     public function test_an_unverified_google_email_is_rejected(): void
     {
         $this->fakeGoogleToken(['email_verified' => 'false']);
@@ -171,6 +204,9 @@ class GoogleAuthTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Checks that a token google rejects outright is rejected.
+     */
     public function test_a_token_google_rejects_outright_is_rejected(): void
     {
         Http::fake(['oauth2.googleapis.com/*' => Http::response(['error' => 'invalid_token'], 400)]);
@@ -182,6 +218,9 @@ class GoogleAuthTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Checks that credential is required.
+     */
     public function test_credential_is_required(): void
     {
         $this->postJson('/api/auth/google', ['role' => 'client'])
@@ -189,6 +228,9 @@ class GoogleAuthTest extends TestCase
             ->assertJsonValidationErrors('credential');
     }
 
+    /**
+     * Checks that a visitor cannot self create an admin account via google.
+     */
     public function test_a_visitor_cannot_self_create_an_admin_account_via_google(): void
     {
         $this->fakeGoogleToken();
@@ -200,6 +242,9 @@ class GoogleAuthTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'juan@example.com']);
     }
 
+    /**
+     * Checks that a signed in user cannot call this endpoint.
+     */
     public function test_a_signed_in_user_cannot_call_this_endpoint(): void
     {
         $this->fakeGoogleToken();

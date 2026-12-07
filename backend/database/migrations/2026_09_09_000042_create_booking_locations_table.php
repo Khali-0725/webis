@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * eager-loaded behind a policy check, and only the client, the assigned
  * provider (after acceptance), and administrators may do that.
  */
+/** Migration to create booking locations table. Tables referenced: booking_locations. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('booking_locations', function (Blueprint $table) {
@@ -32,6 +36,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('booking_locations');

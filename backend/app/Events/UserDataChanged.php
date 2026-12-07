@@ -25,6 +25,8 @@ class UserDataChanged implements ShouldBroadcastNow
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     /**
+     * Stores the dependencies or values needed by this object. Receives $userIds, $scope, $meta.
+     *
      * @param  int[]  $userIds
      * @param  'messages'|'bookings'|'payments'  $scope
      * @param  array<string, int|string>  $meta
@@ -37,6 +39,8 @@ class UserDataChanged implements ShouldBroadcastNow
     }
 
     /**
+     * Handles broadcast on for user data changed.
+     *
      * @return PrivateChannel[]
      */
     public function broadcastOn(): array
@@ -47,12 +51,17 @@ class UserDataChanged implements ShouldBroadcastNow
         );
     }
 
+    /**
+     * Handles broadcast as for user data changed.
+     */
     public function broadcastAs(): string
     {
         return 'data.changed';
     }
 
     /**
+     * Handles broadcast with for user data changed.
+     *
      * @return array<string, mixed>
      */
     public function broadcastWith(): array

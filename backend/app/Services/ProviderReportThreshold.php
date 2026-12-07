@@ -8,6 +8,9 @@ use App\Models\ProviderProfile;
 use App\Models\Report;
 use Illuminate\Http\Request;
 
+/**
+ * Implements provider report threshold logic used by the Laravel application.
+ */
 class ProviderReportThreshold
 {
     /** @return array{eligible: bool, reporting_clients: int, completed_clients: int}|null */

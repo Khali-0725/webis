@@ -1,3 +1,5 @@
+/** Configures eslint for the frontend build or development tools. */
+
 import js from '@eslint/js';
 import globals from 'globals';
 import react from 'eslint-plugin-react';

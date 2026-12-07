@@ -5,13 +5,23 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Builds the password changed notification notification sent through Laravel's configured delivery
+ * channels.
+ */
 class PasswordChangedNotification extends Notification
 {
+    /**
+     * Handles via for password changed notification. Receives $notifiable.
+     */
     public function via($notifiable): array
     {
         return ['mail'];
     }
 
+    /**
+     * Handles to mail for password changed notification. Receives $notifiable.
+     */
     public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)

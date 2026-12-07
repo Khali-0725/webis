@@ -1,3 +1,5 @@
+/** Implements the review list screen and connects its controls to the relevant data and actions. */
+
 import { DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +12,11 @@ import { Pagination } from '@/components/ui/Pagination';
 import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { reviewApi } from '@/services/api/reviewApi';
 
+/**
+ * Renders the admin review list screen. It calls reviewApi.adminList and
+ * reviewApi.adminRestore, reads cached query results and their loading or error state, tracks
+ * requests that change data.
+ */
 export default function AdminReviewListPage() {
   const [trashed, setTrashed] = useState('');
   const [sort, setSort] = useState('newest');
@@ -29,6 +36,9 @@ export default function AdminReviewListPage() {
     if (action === 'archive') return reviewApi.adminArchive(selected.id, reasonPayload);
     return reviewApi.adminVisibility(selected.id, action === 'show', reasonPayload);
   }, onSuccess: () => { setSelected(null); setReason(''); setReasonCategory(''); queryClient.invalidateQueries({ queryKey: ['admin', 'reviews'] }); } });
+  /**
+   * Handles select for review list. Receives review, nextAction.
+   */
   const select = (review, nextAction) => { setSelected(review); setAction(nextAction); setReason(''); setReasonCategory(''); mutation.reset(); };
 
   return <Card title="Review Records">

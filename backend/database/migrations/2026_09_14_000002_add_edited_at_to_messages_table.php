@@ -8,8 +8,12 @@ use Illuminate\Support\Facades\Schema;
  * `updated_at` cannot signal an edit - marking a message read bumps it too -
  * so an explicit stamp marks messages whose body the sender changed.
  */
+/** Migration to add edited at to messages table. Tables referenced: messages. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::table('messages', function (Blueprint $table) {
@@ -17,6 +21,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::table('messages', function (Blueprint $table) {

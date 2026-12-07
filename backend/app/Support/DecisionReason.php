@@ -5,6 +5,9 @@ namespace App\Support;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/**
+ * Implements decision reason logic used by the Laravel application.
+ */
 class DecisionReason
 {
     public const ACCOUNT = [
@@ -39,6 +42,10 @@ class DecisionReason
         'other' => 'Others',
     ];
 
+    /**
+     * Handles read for decision reason. It uses validated input. Receives $request, $options,
+     * $field, $max, $min.
+     */
     public static function read(Request $request, array $options, string $field = 'reason', int $max = 1000, int $min = 5): array
     {
         // Older clients send the existing free-text field directly.

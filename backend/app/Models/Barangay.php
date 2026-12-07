@@ -26,6 +26,9 @@ class Barangay extends Model
         'is_active',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -53,16 +56,28 @@ class Barangay extends Model
         return $this->hasMany(User::class);
     }
 
+    /**
+     * Defines the provider profiles relationship to the rows that reference this record. Eloquent
+     * can load it with this record or use it in a query.
+     */
     public function providerProfiles(): HasMany
     {
         return $this->hasMany(ProviderProfile::class, 'base_barangay_id');
     }
 
+    /**
+     * Defines the service areas relationship to the rows that reference this record. Eloquent can
+     * load it with this record or use it in a query.
+     */
     public function serviceAreas(): HasMany
     {
         return $this->hasMany(ProviderServiceArea::class);
     }
 
+    /**
+     * Defines the booking locations relationship to the rows that reference this record. Eloquent
+     * can load it with this record or use it in a query.
+     */
     public function bookingLocations(): HasMany
     {
         return $this->hasMany(BookingLocation::class);

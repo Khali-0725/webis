@@ -34,6 +34,9 @@ class Booking extends Model
         'provider_notes',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -57,11 +60,17 @@ class Booking extends Model
         return $query->where('client_id', $clientId);
     }
 
+    /**
+     * Adds the for provider condition to an existing query. The caller decides when to run it.
+     */
     public function scopeForProvider($query, int $providerProfileId)
     {
         return $query->where('provider_profile_id', $providerProfileId);
     }
 
+    /**
+     * Adds the with status condition to an existing query. The caller decides when to run it.
+     */
     public function scopeWithStatus($query, BookingStatus $status)
     {
         return $query->where('status', $status);
@@ -90,41 +99,73 @@ class Booking extends Model
         return $this->belongsTo(User::class, 'client_id')->withTrashed();
     }
 
+    /**
+     * Defines the provider profile relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function providerProfile(): BelongsTo
     {
         return $this->belongsTo(ProviderProfile::class)->withTrashed();
     }
 
+    /**
+     * Defines the service relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class)->withTrashed();
     }
 
+    /**
+     * Defines the cancelled by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function cancelledByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
+    /**
+     * Defines the status histories relationship to the rows that reference this record. Eloquent
+     * can load it with this record or use it in a query.
+     */
     public function statusHistories(): HasMany
     {
         return $this->hasMany(BookingStatusHistory::class)->orderBy('created_at');
     }
 
+    /**
+     * Defines the location relationship to the single row that references this record. Eloquent
+     * can load it with this record or use it in a query.
+     */
     public function location(): HasOne
     {
         return $this->hasOne(BookingLocation::class);
     }
 
+    /**
+     * Defines the payment relationship to the single row that references this record. Eloquent can
+     * load it with this record or use it in a query.
+     */
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
     }
 
+    /**
+     * Defines the review relationship to the single row that references this record. Eloquent can
+     * load it with this record or use it in a query.
+     */
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);
     }
 
+    /**
+     * Defines the conversations relationship to the rows that reference this record. Eloquent can
+     * load it with this record or use it in a query.
+     */
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);

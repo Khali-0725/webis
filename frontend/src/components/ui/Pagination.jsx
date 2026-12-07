@@ -1,3 +1,5 @@
+/** Provides the reusable pagination component used by SERBISYOLINK screens. */
+
 import { Button } from '@/components/ui/Button';
 
 /**

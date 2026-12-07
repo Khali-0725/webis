@@ -1,3 +1,5 @@
+/** Implements the notification screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,17 +9,28 @@ import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { notificationApi } from '@/services/api/notificationApi';
 import { useAuth } from '@/hooks/useAuth';
 
+/**
+ * Renders the notification screen. It calls notificationApi.list and notificationApi.markRead,
+ * reads cached query results and their loading or error state, tracks requests that change
+ * data.
+ */
 export default function NotificationPage() {
   const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
   const { role } = useAuth();
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['notifications', page],
+    /**
+     * Loads the data associated with this query key. It calls notificationApi.list.
+     */
     queryFn: () => notificationApi.list({ page }),
     refetchInterval: 30000,
   });
   const readMutation = useMutation({
     mutationFn: notificationApi.markRead,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
       queryClient.invalidateQueries({ queryKey: ['notifications', 'header'] });

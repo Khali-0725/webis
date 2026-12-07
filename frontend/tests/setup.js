@@ -1,3 +1,5 @@
+/** Exercises the setup behavior with Vitest and local fixtures or mocked dependencies. */
+
 import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
@@ -14,10 +16,25 @@ if (!window.matchMedia) {
     matches: false,
     media: query,
     onchange: null,
+    /**
+     * Handles add event listener for setup.
+     */
     addEventListener: () => {},
+    /**
+     * Handles remove event listener for setup.
+     */
     removeEventListener: () => {},
+    /**
+     * Handles add listener for setup.
+     */
     addListener: () => {},
+    /**
+     * Handles remove listener for setup.
+     */
     removeListener: () => {},
+    /**
+     * Handles dispatch event for setup.
+     */
     dispatchEvent: () => false,
   });
 }

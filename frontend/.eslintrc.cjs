@@ -1,3 +1,5 @@
+/** Configures  for the frontend build or development tools. */
+
 module.exports = {
   root: true,
   env: { browser: true, es2022: true, node: true },

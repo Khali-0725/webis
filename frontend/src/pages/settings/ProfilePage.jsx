@@ -1,3 +1,5 @@
+/** Implements the profile screen and connects its controls to the relevant data and actions. */
+
 import { authApi } from '@/services/auth/authApi';
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useState } from 'react';
@@ -15,6 +17,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ROLES } from '@/constants';
 import { fieldError } from '@/services/api/client';
 
+/**
+ * Renders the profile screen. It calls profileApi.deleteAccount and profileApi.updateProfile,
+ * collects form or upload fields.
+ */
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
   const clearUser = useAuthStore((s) => s.clearUser);
@@ -25,6 +31,9 @@ export default function ProfilePage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
+  /**
+   * Handles the delete account. It calls profileApi.deleteAccount.
+   */
   const handleDeleteAccount = async () => {
     setDeleteError(null);
     setDeletingAccount(true);
@@ -65,6 +74,9 @@ export default function ProfilePage() {
     });
   }
 
+  /**
+   * Handles the profile submit. It calls profileApi.updateProfile. Receives e.
+   */
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setNotice(null);
@@ -85,6 +97,10 @@ export default function ProfilePage() {
     }
   };
 
+  /**
+   * Handles the avatar change. It calls profileApi.updateAvatar, collects form or upload
+   * fields. Receives e.
+   */
   const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -228,10 +244,18 @@ export default function ProfilePage() {
   );
 }
 
+/**
+ * Renders the change password component. It calls authApi.setPassword, collects form or upload
+ * fields.
+ */
 function ChangePassword() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
+  /**
+   * Handles submit for profile. It calls authApi.setPassword, collects form or upload fields.
+   * Receives event.
+   */
   async function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;

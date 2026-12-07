@@ -10,10 +10,16 @@ use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests provider directory test behavior with the application's test configuration.
+ */
 class ProviderDirectoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that only verified providers are listed.
+     */
     public function test_only_verified_providers_are_listed(): void
     {
         ProviderProfile::factory()->verified()->create(['business_name' => 'Verified Plumbing']);
@@ -27,6 +33,9 @@ class ProviderDirectoryTest extends TestCase
         $this->assertFalse($names->contains('Pending Plumbing'));
     }
 
+    /**
+     * Checks that search matches business name.
+     */
     public function test_search_matches_business_name(): void
     {
         ProviderProfile::factory()->verified()->create(['business_name' => 'Ace Electricians']);
@@ -37,6 +46,9 @@ class ProviderDirectoryTest extends TestCase
         $this->assertCount(1, $response->json('data'));
     }
 
+    /**
+     * Checks that filter by barangay.
+     */
     public function test_filter_by_barangay(): void
     {
         $barangay = Barangay::factory()->create();
@@ -48,6 +60,9 @@ class ProviderDirectoryTest extends TestCase
         $this->assertCount(1, $response->json('data'));
     }
 
+    /**
+     * Checks that public map uses only configured service area centers.
+     */
     public function test_public_map_uses_only_configured_service_area_centers(): void
     {
         $base = Barangay::factory()->create(['municipality' => 'Tanza', 'latitude' => 14.31, 'longitude' => 120.86]);
@@ -67,6 +82,9 @@ class ProviderDirectoryTest extends TestCase
             ->assertDontSee('1.2345');
     }
 
+    /**
+     * Checks that age is hidden by default and birthdate is never public.
+     */
     public function test_age_is_hidden_by_default_and_birthdate_is_never_public(): void
     {
         $provider = ProviderProfile::factory()->verified()->create([
@@ -80,6 +98,9 @@ class ProviderDirectoryTest extends TestCase
         $this->assertArrayNotHasKey('birthdate', $response->json('data'));
     }
 
+    /**
+     * Checks that age is shown when provider opts in.
+     */
     public function test_age_is_shown_when_provider_opts_in(): void
     {
         $provider = ProviderProfile::factory()->verified()->create([
@@ -93,6 +114,9 @@ class ProviderDirectoryTest extends TestCase
         $this->assertArrayNotHasKey('birthdate', $response->json('data'));
     }
 
+    /**
+     * Checks that work experience is visible on the public provider profile.
+     */
     public function test_work_experience_is_visible_on_the_public_provider_profile(): void
     {
         $provider = ProviderProfile::factory()->verified()->create();

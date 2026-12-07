@@ -5,8 +5,15 @@ namespace App\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
+/**
+ * Implements strong password logic used by the Laravel application.
+ */
 class StrongPassword implements ValidationRule
 {
+    /**
+     * Handles validate for strong password. It uses validated input. Receives $attribute, $value,
+     * $fail.
+     */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value) || ! preg_match('/\p{Lu}/u', $value)

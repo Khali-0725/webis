@@ -11,8 +11,12 @@ use Illuminate\Support\Facades\Schema;
  * normal use. It is kept because Sanctum's guard requires it and because a
  * future mobile client or an admin API key would need it.
  */
+/** Migration to create personal access tokens table. Tables referenced: personal_access_tokens. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('personal_access_tokens', function (Blueprint $table) {
@@ -27,6 +31,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('personal_access_tokens');

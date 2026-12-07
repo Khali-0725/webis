@@ -1,3 +1,5 @@
+/** Exercises the admin booking filters behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { createBookingRecordsPdf } from '@/utils/pdfDownloads';
 import { expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';

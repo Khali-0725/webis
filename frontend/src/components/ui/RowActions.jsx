@@ -1,3 +1,5 @@
+/** Provides the reusable row actions component used by SERBISYOLINK screens. */
+
 import { IconActionButton } from './IconActionButton';
 
 /**

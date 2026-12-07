@@ -1,3 +1,5 @@
+/** Implements the barangay screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +20,11 @@ import { queryKeys } from '@/services/api/queryClient';
 
 const EMPTY = { name: '', municipality: '', province: '' };
 
+/**
+ * Renders the barangay screen. It calls adminBarangayApi.list and adminBarangayApi.create,
+ * reads cached query results and their loading or error state, tracks requests that change
+ * data.
+ */
 export default function BarangayPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
@@ -31,9 +38,15 @@ export default function BarangayPage() {
 
   const { data: barangays = [], isPending, isError, error, refetch } = useQuery({
     queryKey: [...queryKeys.admin.barangays, params],
+    /**
+     * Loads the data associated with this query key. It calls adminBarangayApi.list.
+     */
     queryFn: () => adminBarangayApi.list(params),
   });
 
+  /**
+   * Handles invalidate for barangay. It marks related queries for refresh.
+   */
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.admin.barangays });
     queryClient.invalidateQueries({ queryKey: queryKeys.public.barangays });
@@ -41,31 +54,49 @@ export default function BarangayPage() {
 
   const createMutation = useMutation({
     mutationFn: adminBarangayApi.create,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setForm(EMPTY);
       setNotice({ tone: 'success', message: 'Barangay added.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to add barangay.' }),
   });
 
   const toggleMutation = useMutation({
     mutationFn: adminBarangayApi.toggle,
     onSuccess: invalidate,
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to update barangay.' }),
   });
 
   const restoreMutation = useMutation({
     mutationFn: adminBarangayApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Barangay restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore barangay.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: adminBarangayApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);
@@ -73,6 +104,9 @@ export default function BarangayPage() {
     },
   });
 
+  /**
+   * Handles the create. Receives event.
+   */
   const handleCreate = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -196,6 +230,10 @@ export default function BarangayPage() {
   );
 }
 
+/**
+ * Renders the barangay editor component. It calls adminBarangayApi.update, tracks requests that
+ * change data. Receives barangay, onClose, onSaved.
+ */
 function BarangayEditor({ barangay, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: barangay.name ?? '',
@@ -204,6 +242,10 @@ function BarangayEditor({ barangay, onClose, onSaved }) {
   });
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls adminBarangayApi.update.
+     * Receives payload.
+     */
     mutationFn: (payload) => adminBarangayApi.update(barangay.id, payload),
     onSuccess: onSaved,
   });

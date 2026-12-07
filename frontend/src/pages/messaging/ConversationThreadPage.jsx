@@ -1,3 +1,5 @@
+/** Implements the conversation thread screen and connects its controls to the relevant data and actions. */
+
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,6 +37,11 @@ const QUICK_REPLIES = {
   ],
 };
 
+/**
+ * Renders the conversation thread screen. It calls conversationApi.list and
+ * conversationApi.listMessages, reads cached query results and their loading or error state,
+ * tracks requests that change data.
+ */
 export default function ConversationThreadPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
@@ -52,6 +59,9 @@ export default function ConversationThreadPage() {
 
   const messagesQuery = useQuery({
     queryKey: queryKeys.conversations.messages(id),
+    /**
+     * Loads the data associated with this query key. It calls conversationApi.listMessages.
+     */
     queryFn: () => conversationApi.listMessages(id),
     refetchInterval: POLL_FAST,
   });
@@ -77,16 +87,26 @@ export default function ConversationThreadPage() {
   const [editing, setEditing] = useState(null);
   const [pendingUnsend, setPendingUnsend] = useState(null);
 
+  /**
+   * Handles refresh thread for conversation thread. It marks related queries for refresh.
+   */
   const refreshThread = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.conversations.messages(id) });
     queryClient.invalidateQueries({ queryKey: queryKeys.conversations.list });
   };
 
   const sendMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls conversationApi.updateMessage
+     * and conversationApi.sendMessage. Receives text, confirmOverride.
+     */
     mutationFn: ({ text, confirmOverride }) =>
       editing
         ? conversationApi.updateMessage(id, editing.id, { body: text, confirm_override: confirmOverride })
         : conversationApi.sendMessage(id, { body: text, confirm_override: confirmOverride }),
+    /**
+     * Updates the interface after the request succeeds. Receives result.
+     */
     onSuccess: (result) => {
       if (result?.requires_confirmation) {
         setConfirmPrompt(body);
@@ -98,6 +118,9 @@ export default function ConversationThreadPage() {
       setConfirmPrompt(null);
       refreshThread();
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => {
       if (error?.status === 422 && error.message?.includes('inappropriate language')) {
         setProhibitedError(error.message);
@@ -108,13 +131,23 @@ export default function ConversationThreadPage() {
   });
 
   const unsendMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls conversationApi.deleteMessage.
+     * Receives messageId.
+     */
     mutationFn: (messageId) => conversationApi.deleteMessage(id, messageId),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       setPendingUnsend(null);
       refreshThread();
     },
   });
 
+  /**
+   * Handles start editing for conversation thread. Receives message.
+   */
   const startEditing = (message) => {
     setEditing(message);
     setBody(message.body);
@@ -122,12 +155,18 @@ export default function ConversationThreadPage() {
     setFormError(null);
   };
 
+  /**
+   * Handles cancel editing for conversation thread.
+   */
   const cancelEditing = () => {
     setEditing(null);
     setBody('');
     setConfirmPrompt(null);
   };
 
+  /**
+   * Handles the submit. Receives event.
+   */
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError(null);
@@ -136,6 +175,9 @@ export default function ConversationThreadPage() {
     sendMutation.mutate({ text: body, confirmOverride: false });
   };
 
+  /**
+   * Handles the send anyway.
+   */
   const handleSendAnyway = () => {
     setFormError(null);
     sendMutation.mutate({ text: confirmPrompt, confirmOverride: true });

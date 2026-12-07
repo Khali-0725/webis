@@ -69,6 +69,9 @@ class FileController extends Controller
         return $this->stream($method->qr_image_path);
     }
 
+    /**
+     * Handles verification document for file. It checks permission. Receives $request, $document.
+     */
     public function verificationDocument(Request $request, ProviderVerificationDocument $document): Response
     {
         $this->authorize('view', $document);
@@ -76,6 +79,10 @@ class FileController extends Controller
         return $this->stream($document->file_path);
     }
 
+    /**
+     * Handles stream for file. It reads matching records, uses the configured file storage.
+     * Receives $path.
+     */
     private function stream(string $path): Response
     {
         $disk = Storage::disk(config('webis.uploads.disk'));

@@ -1,3 +1,5 @@
+/** Implements the provider list screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +26,10 @@ import { queryKeys } from '@/services/api/queryClient';
 const STATUS_OPTIONS = ['', 'pending', 'approved', 'rejected'];
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger' };
 
+/**
+ * Renders the provider list screen. It calls providerApi.list and providerApi.restore, reads
+ * cached query results and their loading or error state, tracks requests that change data.
+ */
 export default function ProviderListPage() {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({ verification_status: '', search: '', trashed: '' });
@@ -36,6 +42,9 @@ export default function ProviderListPage() {
   const params = { ...Object.fromEntries(Object.entries({ ...filters, ...recordFilters }).filter(([, v]) => v)), page };
   const inTrash = filters.trashed === 'only';
 
+  /**
+   * Updates the filter. Receives patch.
+   */
   const updateFilter = (patch) => {
     setFilters({ ...filters, ...patch });
     setPage(1);
@@ -43,23 +52,38 @@ export default function ProviderListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.providers(params),
+    /**
+     * Loads the data associated with this query key. It calls providerApi.list.
+     */
     queryFn: () => providerApi.list(params),
   });
 
   const providers = data?.items ?? [];
+  /**
+   * Handles invalidate for provider list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'providers'] });
 
   const restoreMutation = useMutation({
     mutationFn: providerApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Provider restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore provider.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: providerApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);
@@ -190,6 +214,10 @@ export default function ProviderListPage() {
   );
 }
 
+/**
+ * Renders the provider editor component. It calls providerApi.update, tracks requests that
+ * change data. Receives provider, onClose, onSaved.
+ */
 function ProviderEditor({ provider, onClose, onSaved }) {
   const [form, setForm] = useState({
     business_name: provider.business_name ?? '',
@@ -197,6 +225,10 @@ function ProviderEditor({ provider, onClose, onSaved }) {
   });
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls providerApi.update. Receives
+     * payload.
+     */
     mutationFn: (payload) => providerApi.update(provider.id, payload),
     onSuccess: onSaved,
   });

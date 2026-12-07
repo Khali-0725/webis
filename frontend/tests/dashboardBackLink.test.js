@@ -1,3 +1,5 @@
+/** Exercises the dashboard back link behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, expect, it } from 'vitest';
 import { dashboardBackLink } from '@/utils/dashboardBackLink';
 

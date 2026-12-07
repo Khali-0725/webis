@@ -1,3 +1,5 @@
+/** Implements the provider detail screen and connects its controls to the relevant data and actions. */
+
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -8,11 +10,18 @@ import { queryKeys } from '@/services/api/queryClient';
 
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger' };
 
+/**
+ * Renders the provider detail screen. It calls providerApi.show, reads cached query results and
+ * their loading or error state.
+ */
 export default function ProviderDetailPage() {
   const { id } = useParams();
 
   const { data: provider, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.provider(id),
+    /**
+     * Loads the data associated with this query key. It calls providerApi.show.
+     */
     queryFn: () => providerApi.show(id),
   });
 

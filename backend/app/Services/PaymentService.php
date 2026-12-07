@@ -24,6 +24,11 @@ use Illuminate\Support\Facades\DB;
  */
 class PaymentService
 {
+    /**
+     * Records a client’s uploaded proof against an accepted or in-progress online booking.
+     * Locks the payment, checks the declared amount against the amount due, saves the file and proof,
+     * and moves the payment into review. Returns the updated payment and notifies the parties.
+     */
     public function submitProof(Payment $payment, User $client, UploadedFile $file, string $referenceNumber, string $declaredAmount, ?string $paidAt): Payment
     {
         $updated = DB::transaction(function () use ($payment, $client, $file, $referenceNumber, $declaredAmount, $paidAt) {
@@ -94,6 +99,11 @@ class PaymentService
         return $updated;
     }
 
+    /**
+     * Confirms receipt of cash or reviews a submitted online proof on the caller’s behalf.
+     * Locks the payment before checking its state and the booking’s state, saves the verifier,
+     * records an audit entry, and returns the updated payment.
+     */
     public function verify(Payment $payment, User $actor): Payment
     {
         $updated = DB::transaction(function () use ($payment, $actor) {
@@ -139,6 +149,10 @@ class PaymentService
         return $updated;
     }
 
+    /**
+     * Rejects a submitted proof with the reviewer’s reason and optional reason category.
+     * Saves the decision and audit entry in the same transaction, then notifies the client.
+     */
     public function reject(Payment $payment, User $actor, string $reason, ?string $reasonCategory = null): Payment
     {
         $updated = DB::transaction(function () use ($payment, $actor, $reason, $reasonCategory) {
@@ -168,6 +182,10 @@ class PaymentService
         return $updated;
     }
 
+    /**
+     * Asks RealTime to tell the client and provider that their payment data changed.
+     * The browser fetches the latest authorized state from the normal API.
+     */
     private function pushChange(Payment $payment): void
     {
         Realtime::push(
@@ -177,6 +195,9 @@ class PaymentService
         );
     }
 
+    /**
+     * Converts a decimal amount string to integer cents for an exact amount comparison.
+     */
     private function cents(string $amount): int
     {
         [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');

@@ -10,12 +10,18 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds chat violation records for automated tests using Laravel factories.
+ *
  * @extends Factory<ChatViolation>
  */
 class ChatViolationFactory extends Factory
 {
     protected $model = ChatViolation::class;
 
+    /**
+     * Returns default values for a new chat violation fixture. Laravel persists the fixture only
+     * when the caller requests creation.
+     */
     public function definition(): array
     {
         return [
@@ -30,11 +36,19 @@ class ChatViolationFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the warned state. The caller can build or save the
+     * resulting fixture.
+     */
     public function warned(): static
     {
         return $this->state(fn () => ['action_taken' => ViolationAction::Warned, 'severity' => ViolationSeverity::Low]);
     }
 
+    /**
+     * Returns a factory configured for the blocked state. The caller can build or save the
+     * resulting fixture.
+     */
     public function blocked(): static
     {
         return $this->state(fn () => ['action_taken' => ViolationAction::Blocked]);

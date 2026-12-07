@@ -5,13 +5,24 @@ namespace App\Http\Requests\Provider;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
+/**
+ * Validates and authorizes incoming data for update availability rules before it reaches the API
+ * controller.
+ */
 class UpdateAvailabilityRulesRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isProvider() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for availability rules input. A failing rule prevents the
+     * controller action.
+     */
     public function rules(): array
     {
         return [
@@ -24,6 +35,9 @@ class UpdateAvailabilityRulesRequest extends FormRequest
         ];
     }
 
+    /**
+     * Adds validation checks that need the request as a whole or related database records.
+     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {

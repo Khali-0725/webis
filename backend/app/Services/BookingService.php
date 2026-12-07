@@ -28,9 +28,14 @@ use Illuminate\Support\Str;
  */
 class BookingService
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $slots.
+     */
     public function __construct(private readonly SlotGenerator $slots) {}
 
     /**
+     * Handles create for booking. It groups changes in a database transaction, locks rows while the transaction is active, reads matching records, saves changes through the database or model layer, records an audit entry. Receives $client, $data.
+     *
      * @param  array<string, mixed>  $data
      */
     public function create(User $client, array $data): Booking
@@ -216,6 +221,9 @@ class BookingService
         return $updated;
     }
 
+    /**
+     * Assert lead time. Receives $date, $startTime.
+     */
     private function assertLeadTime(string $date, Carbon $startTime): void
     {
         $minLeadHours = (int) SystemSetting::getValue('booking.min_lead_hours', 0);
@@ -232,6 +240,9 @@ class BookingService
         }
     }
 
+    /**
+     * Generate booking code. It reads matching records.
+     */
     private function generateBookingCode(): string
     {
         do {

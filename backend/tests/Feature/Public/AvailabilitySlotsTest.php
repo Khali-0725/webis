@@ -11,10 +11,16 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests availability slots test behavior with the application's test configuration.
+ */
 class AvailabilitySlotsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads future date on weekday data for this test suite. Receives $dayOfWeek.
+     */
     private function futureDateOnWeekday(int $dayOfWeek): Carbon
     {
         $date = now()->addDays(7);
@@ -26,6 +32,9 @@ class AvailabilitySlotsTest extends TestCase
         return $date;
     }
 
+    /**
+     * Checks that free slots exclude an already booked range.
+     */
     public function test_free_slots_exclude_an_already_booked_range(): void
     {
         $providerUser = User::factory()->provider()->create();
@@ -57,6 +66,9 @@ class AvailabilitySlotsTest extends TestCase
         $this->assertTrue($slots->contains('10:00'));
     }
 
+    /**
+     * Checks that a fully closed exception leaves no free slots.
+     */
     public function test_a_fully_closed_exception_leaves_no_free_slots(): void
     {
         $providerUser = User::factory()->provider()->create();

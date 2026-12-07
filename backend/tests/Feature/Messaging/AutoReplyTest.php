@@ -9,10 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests auto reply test behavior with the application's test configuration.
+ */
 class AutoReplyTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that generic greeting gets one labelled automatic reply.
+     */
     public function test_generic_greeting_gets_one_labelled_automatic_reply(): void
     {
         $client = User::factory()->client()->create();
@@ -35,6 +41,9 @@ class AutoReplyTest extends TestCase
         $this->assertSame(2, $conversation->messages()->count());
     }
 
+    /**
+     * Checks that availability answer tracks provider account status.
+     */
     public function test_availability_answer_tracks_provider_account_status(): void
     {
         $client = User::factory()->client()->create();

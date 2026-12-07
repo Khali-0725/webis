@@ -1,3 +1,5 @@
+/** Provides the reusable location view component used by SERBISYOLINK screens. */
+
 import { useEffect } from 'react';
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -25,6 +27,9 @@ function KeepMapSized() {
   return null;
 }
 
+/**
+ * Renders the location view component. Receives latitude, longitude, height.
+ */
 export function LocationView({ latitude, longitude, height = 220 }) {
   return (
     <div className="relative z-0 w-full min-w-0 overflow-hidden rounded-lg border border-line" style={{ height }}>

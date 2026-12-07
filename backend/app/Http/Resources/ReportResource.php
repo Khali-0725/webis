@@ -15,6 +15,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class ReportResource extends JsonResource
 {
+    /**
+     * Converts the report model into an API response array. Fields and loaded relationships are
+     * selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

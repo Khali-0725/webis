@@ -1,3 +1,5 @@
+/** Connects booking operations to Laravel through the shared API client and response helpers. */
+
 import { api, unwrap, unwrapMeta } from '@/services/api/client';
 
 export const bookingApi = {

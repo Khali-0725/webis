@@ -1,3 +1,5 @@
+/** Implements the user list screen and connects its controls to the relevant data and actions. */
+
 import { APPEAL_REASONS, DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
@@ -41,6 +43,9 @@ const EMPTY_FORM = {
   password: '',
 };
 
+/**
+ * Handles form from user for user list. Receives user.
+ */
 function formFromUser(user) {
   return {
     first_name: user.first_name ?? '',
@@ -53,6 +58,10 @@ function formFromUser(user) {
   };
 }
 
+/**
+ * Renders the user list screen. It calls userApi.list and publicApi.listBarangays, reads cached
+ * query results and their loading or error state, tracks requests that change data.
+ */
 export default function UserListPage() {
   const queryClient = useQueryClient();
   const { user: me } = useAuth();
@@ -78,6 +87,9 @@ export default function UserListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.users(params),
+    /**
+     * Loads the data associated with this query key. It calls userApi.list.
+     */
     queryFn: () => userApi.list(params),
   });
 
@@ -88,13 +100,22 @@ export default function UserListPage() {
 
   const users = data?.items ?? [];
 
+  /**
+   * Updates the filter. Receives patch.
+   */
   const updateFilter = (patch) => {
     setFilters({ ...filters, ...patch });
     setPage(1);
   };
 
+  /**
+   * Handles invalidate for user list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
 
+  /**
+   * Handles act for user list. Receives fn, successMessage, fallback.
+   */
   const act = async (fn, successMessage, fallback) => {
     setNotice(null);
     try {
@@ -107,6 +128,14 @@ export default function UserListPage() {
     }
   };
 
+  /**
+   * Submits the account action. It calls userApi.suspend and userApi.restoreTerminated, marks
+   * related queries for refresh.
+   */
+  /**
+   * Validates the selected suspension or restoration reason and calls the matching user API.
+   * A successful request refreshes the user list and affected audit queries before closing the dialog.
+   */
   const submitAccountAction = async () => {
     if (!pendingAccountAction) return;
     const { user, kind } = pendingAccountAction;
@@ -141,7 +170,13 @@ export default function UserListPage() {
   };
 
   const deleteMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls userApi.remove. Receives id.
+     */
     mutationFn: (id) => userApi.remove(id),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: async () => {
       await invalidate();
       setPendingDelete(null);
@@ -150,7 +185,14 @@ export default function UserListPage() {
   });
 
   const permanentDeleteMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls userApi.permanentRemove.
+     * Receives id, confirmation.
+     */
     mutationFn: ({ id, confirmation }) => userApi.permanentRemove(id, confirmation),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: async () => {
       await invalidate();
       setPendingPermanentDelete(null);
@@ -388,17 +430,34 @@ export default function UserListPage() {
   );
 }
 
+/**
+ * Renders the user editor component. It calls userApi.update and userApi.create, tracks
+ * requests that change data. Receives mode, user, barangays, isSelf, onClose, onSaved.
+ */
 function UserEditor({ mode, user, barangays, isSelf, onClose, onSaved }) {
   const isEdit = mode === 'edit';
   const [form, setForm] = useState(isEdit ? formFromUser(user) : EMPTY_FORM);
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls userApi.update and
+     * userApi.create. Receives payload.
+     */
     mutationFn: (payload) => (isEdit ? userApi.update(user.id, payload) : userApi.create(payload)),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => onSaved(isEdit ? 'User updated.' : 'User created.'),
   });
 
+  /**
+   * Handles set for user list. Receives field.
+   */
   const set = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 
+  /**
+   * Handles submit for user list. Receives event.
+   */
   const submit = (event) => {
     event.preventDefault();
     const payload = {

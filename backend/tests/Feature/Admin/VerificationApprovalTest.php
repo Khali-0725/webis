@@ -12,10 +12,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Tests verification approval test behavior with the application's test configuration.
+ */
 class VerificationApprovalTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads make document data for this test suite. Receives $providerProfileId,
+     * $type, $subtype.
+     */
     private function makeDocument(int $providerProfileId, VerificationDocumentType $type = VerificationDocumentType::GovernmentId, ?string $subtype = null): ProviderVerificationDocument
     {
         return ProviderVerificationDocument::create([
@@ -29,6 +36,9 @@ class VerificationApprovalTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that one approved document does not verify the provider.
+     */
     public function test_one_approved_document_does_not_verify_the_provider(): void
     {
         $admin = User::factory()->admin()->create();
@@ -47,6 +57,9 @@ class VerificationApprovalTest extends TestCase
             ->assertUnprocessable();
     }
 
+    /**
+     * Checks that pending provider cannot use shared business routes.
+     */
     public function test_pending_provider_cannot_use_shared_business_routes(): void
     {
         $provider = User::factory()->provider()->create();
@@ -57,6 +70,9 @@ class VerificationApprovalTest extends TestCase
         $this->actingAs($provider)->getJson('/api/payments')->assertForbidden();
     }
 
+    /**
+     * Checks that all required documents and final decision verify provider.
+     */
     public function test_all_required_documents_and_final_decision_verify_provider(): void
     {
         $admin = User::factory()->admin()->create();
@@ -77,6 +93,9 @@ class VerificationApprovalTest extends TestCase
         $this->assertEquals($admin->id, $profile->fresh()->verified_by);
     }
 
+    /**
+     * Checks that old approved document does not override new pending replacement.
+     */
     public function test_old_approved_document_does_not_override_new_pending_replacement(): void
     {
         $admin = User::factory()->admin()->create();
@@ -99,6 +118,9 @@ class VerificationApprovalTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Checks that admin verification list includes pending providers without documents.
+     */
     public function test_admin_verification_list_includes_pending_providers_without_documents(): void
     {
         $admin = User::factory()->admin()->create();
@@ -115,6 +137,9 @@ class VerificationApprovalTest extends TestCase
             ->assertJsonPath('data.0.required_documents.barangay_clearance', 'missing');
     }
 
+    /**
+     * Checks that pending document queue includes optional documents.
+     */
     public function test_pending_document_queue_includes_optional_documents(): void
     {
         $admin = User::factory()->admin()->create();
@@ -130,6 +155,9 @@ class VerificationApprovalTest extends TestCase
         $response->assertJsonFragment(['id' => $portfolio->id, 'document_type' => VerificationDocumentType::Other->value, 'document_subtype' => 'portfolio']);
     }
 
+    /**
+     * Checks that pending activation requires all latest required documents approved.
+     */
     public function test_pending_activation_requires_all_latest_required_documents_approved(): void
     {
         $admin = User::factory()->admin()->create();
@@ -157,6 +185,9 @@ class VerificationApprovalTest extends TestCase
             ->assertJsonPath('data.0.id', $ready->id);
     }
 
+    /**
+     * Checks that new pending document keeps provider out of pending activation.
+     */
     public function test_new_pending_document_keeps_provider_out_of_pending_activation(): void
     {
         $admin = User::factory()->admin()->create();
@@ -183,6 +214,9 @@ class VerificationApprovalTest extends TestCase
             ->assertJsonPath('data.0.id', $profile->id);
     }
 
+    /**
+     * Checks that rejection requires reason and non admin cannot decide.
+     */
     public function test_rejection_requires_reason_and_non_admin_cannot_decide(): void
     {
         $admin = User::factory()->admin()->create();
@@ -194,6 +228,9 @@ class VerificationApprovalTest extends TestCase
         $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$document->id}/reject")->assertUnprocessable();
     }
 
+    /**
+     * Checks that private document can only be opened by owner or admin.
+     */
     public function test_private_document_can_only_be_opened_by_owner_or_admin(): void
     {
         Storage::fake('local');
@@ -209,6 +246,9 @@ class VerificationApprovalTest extends TestCase
         $this->actingAs($admin)->get("/api/files/verification-document/{$document->id}")->assertOk();
     }
 
+    /**
+     * Checks that bulk action skips ineligible documents.
+     */
     public function test_bulk_action_skips_ineligible_documents(): void
     {
         $admin = User::factory()->admin()->create();
@@ -222,6 +262,9 @@ class VerificationApprovalTest extends TestCase
         ])->assertOk()->assertJsonPath('data.processed', 1)->assertJsonPath('data.skipped', 1);
     }
 
+    /**
+     * Checks that rejecting a document records the rejection reason on the profile.
+     */
     public function test_rejecting_a_document_records_the_rejection_reason_on_the_profile(): void
     {
         $admin = User::factory()->admin()->create();
@@ -237,6 +280,9 @@ class VerificationApprovalTest extends TestCase
         $this->assertEquals('Blurry ID photo.', $profile->rejection_reason);
     }
 
+    /**
+     * Checks that rejecting optional document does not revoke provider approval.
+     */
     public function test_rejecting_optional_document_does_not_revoke_provider_approval(): void
     {
         $admin = User::factory()->admin()->create();
@@ -251,6 +297,9 @@ class VerificationApprovalTest extends TestCase
         $this->assertEquals(VerificationStatus::Approved, $profile->fresh()->verification_status);
     }
 
+    /**
+     * Checks that rejecting older required document does not override newer approval.
+     */
     public function test_rejecting_older_required_document_does_not_override_newer_approval(): void
     {
         $admin = User::factory()->admin()->create();
@@ -266,6 +315,9 @@ class VerificationApprovalTest extends TestCase
         $this->assertEquals(VerificationStatus::Approved, $profile->fresh()->verification_status);
     }
 
+    /**
+     * Checks that bulk reject of optional document does not revoke provider approval.
+     */
     public function test_bulk_reject_of_optional_document_does_not_revoke_provider_approval(): void
     {
         $admin = User::factory()->admin()->create();

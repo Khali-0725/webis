@@ -7,10 +7,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
+/**
+ * Tests login test behavior with the application's test configuration.
+ */
 class LoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads user data for this test suite. Receives $overrides.
+     */
     private function user(array $overrides = []): User
     {
         return User::factory()->create(array_merge([
@@ -19,6 +25,9 @@ class LoginTest extends TestCase
         ], $overrides));
     }
 
+    /**
+     * Checks that a user can sign in with correct credentials.
+     */
     public function test_a_user_can_sign_in_with_correct_credentials(): void
     {
         $user = $this->user();
@@ -35,6 +44,9 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    /**
+     * Checks that sign in records the last login timestamp.
+     */
     public function test_sign_in_records_the_last_login_timestamp(): void
     {
         $user = $this->user();
@@ -49,6 +61,9 @@ class LoginTest extends TestCase
         $this->assertNotNull($user->fresh()->last_login_at);
     }
 
+    /**
+     * Checks that sign in fails with a wrong password.
+     */
     public function test_sign_in_fails_with_a_wrong_password(): void
     {
         $this->user();
@@ -63,6 +78,9 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Checks that the error message does not reveal whether the email exists.
+     */
     public function test_the_error_message_does_not_reveal_whether_the_email_exists(): void
     {
         $this->user();
@@ -80,6 +98,9 @@ class LoginTest extends TestCase
         $this->assertSame($known->json('message'), $unknown->json('message'));
     }
 
+    /**
+     * Checks that a suspended account cannot sign in.
+     */
     public function test_a_suspended_account_cannot_sign_in(): void
     {
         $this->user();
@@ -99,6 +120,9 @@ class LoginTest extends TestCase
         $this->assertNotNull($suspended->fresh());
     }
 
+    /**
+     * Checks that repeated failures are rate limited.
+     */
     public function test_repeated_failures_are_rate_limited(): void
     {
         $this->user();
@@ -116,6 +140,9 @@ class LoginTest extends TestCase
         ])->assertStatus(429);
     }
 
+    /**
+     * Checks that me returns the signed in user.
+     */
     public function test_me_returns_the_signed_in_user(): void
     {
         $user = $this->user();
@@ -126,6 +153,9 @@ class LoginTest extends TestCase
             ->assertJsonPath('data.email', 'client@webis.test');
     }
 
+    /**
+     * Checks that me is rejected for a guest.
+     */
     public function test_me_is_rejected_for_a_guest(): void
     {
         $this->getJson('/api/auth/me')
@@ -133,6 +163,9 @@ class LoginTest extends TestCase
             ->assertJsonPath('success', false);
     }
 
+    /**
+     * Checks that a user can sign out.
+     */
     public function test_a_user_can_sign_out(): void
     {
         $user = $this->user();
@@ -143,6 +176,9 @@ class LoginTest extends TestCase
             ->assertJsonPath('success', true);
     }
 
+    /**
+     * Checks that the user payload never contains the password hash.
+     */
     public function test_the_user_payload_never_contains_the_password_hash(): void
     {
         $user = $this->user();

@@ -14,8 +14,15 @@ use App\Support\TrashFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles review API requests and returns responses to the React application.
+ */
 class ReviewController extends Controller
 {
+    /**
+     * Lists review records for the caller. It uses validated input, reads matching records,
+     * returns the standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -28,6 +35,10 @@ class ReviewController extends Controller
             ->paginate(min($request->integer('per_page', 20), 50)), ReviewResource::class);
     }
 
+    /**
+     * Handles visibility for review. It uses validated input, records an audit entry, returns the
+     * standard API response. Receives $request, $review, $reviews.
+     */
     public function visibility(Request $request, Review $review, ReviewService $reviews): JsonResponse
     {
         $data = $request->validate([
@@ -38,6 +49,10 @@ class ReviewController extends Controller
         return ApiResponse::ok(new ReviewResource($review->fresh(['client', 'booking.service'])), 'Review visibility updated.');
     }
 
+    /**
+     * Handles archive for review. It changes the record’s stored or archived state, records an
+     * audit entry, returns the standard API response. Receives $request, $review, $reviews.
+     */
     public function archive(Request $request, Review $review, ReviewService $reviews): JsonResponse
     {
         $data = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::ACCOUNT, max: 500);
@@ -47,6 +62,10 @@ class ReviewController extends Controller
         return ApiResponse::noContent('Review archived.');
     }
 
+    /**
+     * Restores an archived review record. It changes the record’s stored or archived state,
+     * records an audit entry, returns the standard API response. Receives $request, $review.
+     */
     public function restore(Request $request, Review $review): JsonResponse
     {
         if (! $review->trashed()) throw DomainException::conflict('This review is not archived.');

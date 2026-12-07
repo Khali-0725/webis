@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * `chat_violations.attempted_body` so the platform never stores the
  * off-platform contact it just refused to relay.
  */
+/** Migration to create messages table. Tables referenced: messages. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('messages', function (Blueprint $table) {
@@ -39,6 +43,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('messages');

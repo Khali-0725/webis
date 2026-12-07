@@ -10,8 +10,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
+/**
+ * Handles password reset API requests and returns responses to the React application.
+ */
 class PasswordResetController extends Controller
 {
+    /**
+     * Send reset link. It uses validated input, returns the standard API response. Receives
+     * $request, $service.
+     */
     public function sendResetLink(Request $request, PasswordResetOtpService $service): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email']]);
@@ -26,6 +33,10 @@ class PasswordResetController extends Controller
         return ApiResponse::ok(null, 'If an account exists, a reset code has been sent.');
     }
 
+    /**
+     * Verify code. It uses validated input, returns the standard API response. Receives $request,
+     * $service.
+     */
     public function verifyCode(Request $request, PasswordResetOtpService $service): JsonResponse
     {
         $data = $request->validate([
@@ -36,6 +47,10 @@ class PasswordResetController extends Controller
         return ApiResponse::ok(['grant' => $service->verify($data['email'], $data['code'])]);
     }
 
+    /**
+     * Handles reset for password reset. It uses validated input, returns the standard API
+     * response. Receives $request, $service.
+     */
     public function reset(Request $request, PasswordResetOtpService $service): JsonResponse
     {
         $data = $request->validate([

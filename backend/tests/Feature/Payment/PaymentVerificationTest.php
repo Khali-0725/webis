@@ -9,11 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests payment verification test behavior with the application's test configuration.
+ */
 class PaymentVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
+     * Prepares or reads proof submitted payment data for this test suite.
+     *
      * @return array{0: User, 1: User, 2: Payment}
      */
     private function proofSubmittedPayment(): array
@@ -32,6 +37,8 @@ class PaymentVerificationTest extends TestCase
     }
 
     /**
+     * Prepares or reads pending cash payment data for this test suite.
+     *
      * @return array{0: User, 1: User, 2: Payment}
      */
     private function pendingCashPayment(): array
@@ -49,6 +56,9 @@ class PaymentVerificationTest extends TestCase
         return [$client, $providerUser, $payment];
     }
 
+    /**
+     * Checks that the provider can verify a submitted payment.
+     */
     public function test_the_provider_can_verify_a_submitted_payment(): void
     {
         [$client, $providerUser, $payment] = $this->proofSubmittedPayment();
@@ -61,6 +71,9 @@ class PaymentVerificationTest extends TestCase
             ->assertJsonPath('data.0.data.event', 'payment.verified');
     }
 
+    /**
+     * Checks that the provider can verify a pending cash payment directly.
+     */
     public function test_the_provider_can_verify_a_pending_cash_payment_directly(): void
     {
         [, $providerUser, $payment] = $this->pendingCashPayment();
@@ -72,6 +85,9 @@ class PaymentVerificationTest extends TestCase
             ->assertJsonPath('data.settlement_method', 'cash');
     }
 
+    /**
+     * Checks that a pending online payment cannot be verified without a submitted proof.
+     */
     public function test_a_pending_online_payment_cannot_be_verified_without_a_submitted_proof(): void
     {
         $client = User::factory()->client()->create();
@@ -89,6 +105,9 @@ class PaymentVerificationTest extends TestCase
             ->assertStatus(409);
     }
 
+    /**
+     * Checks that the provider can reject a submitted payment.
+     */
     public function test_the_provider_can_reject_a_submitted_payment(): void
     {
         [, $providerUser, $payment] = $this->proofSubmittedPayment();
@@ -100,6 +119,9 @@ class PaymentVerificationTest extends TestCase
             ->assertJsonPath('data.rejection_reason', 'Amount does not match.');
     }
 
+    /**
+     * Checks that admin can also verify as a logged override.
+     */
     public function test_admin_can_also_verify_as_a_logged_override(): void
     {
         [, , $payment] = $this->proofSubmittedPayment();
@@ -111,6 +133,9 @@ class PaymentVerificationTest extends TestCase
             ->assertJsonPath('data.status', 'verified');
     }
 
+    /**
+     * Checks that a stranger cannot verify someone elses payment.
+     */
     public function test_a_stranger_cannot_verify_someone_elses_payment(): void
     {
         [, , $payment] = $this->proofSubmittedPayment();
@@ -122,6 +147,9 @@ class PaymentVerificationTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that a verified payment is immutable.
+     */
     public function test_a_verified_payment_is_immutable(): void
     {
         \Illuminate\Support\Facades\Storage::fake('local');

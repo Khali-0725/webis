@@ -1,3 +1,5 @@
+/** Exercises the availability behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import AvailabilityPage from '@/pages/provider/availability/AvailabilityPage';

@@ -1,3 +1,5 @@
+/** Connects payment operations to Laravel through the shared API client and response helpers. */
+
 import { api, unwrap, unwrapMeta } from '@/services/api/client';
 
 export const paymentApi = {
@@ -21,6 +23,10 @@ export const paymentApi = {
     return unwrap(response);
   },
 
+  /**
+   * Retrieves data through GET /bookings/{bookingId}/payment/receipt. Returns the data inside
+   * the server response. Receives bookingId.
+   */
   async receipt(bookingId) {
     const response = await api.get(`/bookings/${bookingId}/payment/receipt`);
     return unwrap(response);

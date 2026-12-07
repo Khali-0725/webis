@@ -1,3 +1,5 @@
+/** Exercises the professor navigation behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

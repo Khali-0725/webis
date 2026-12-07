@@ -1,3 +1,5 @@
+/** Implements the violation list screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,6 +20,10 @@ import { queryKeys } from '@/services/api/queryClient';
 const STATUS_OPTIONS = ['open', 'reviewed', 'dismissed', 'actioned'];
 const STATUS_TONE = { open: 'warning', reviewed: 'info', dismissed: 'neutral', actioned: 'danger' };
 
+/**
+ * Renders the violation list screen. It calls violationApi.list and violationApi.restore, reads
+ * cached query results and their loading or error state, tracks requests that change data.
+ */
 export default function ViolationListPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('open');
@@ -33,23 +39,38 @@ export default function ViolationListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.violations(params),
+    /**
+     * Loads the data associated with this query key. It calls violationApi.list.
+     */
     queryFn: () => violationApi.list(params),
   });
 
   const violations = data?.items ?? [];
+  /**
+   * Handles invalidate for violation list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'violations'] });
 
   const restoreMutation = useMutation({
     mutationFn: violationApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Violation restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore violation.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: violationApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);

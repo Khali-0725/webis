@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * bank transferred money. Rejected payments keep their record; the client
  * re-submits proof, which appends to `payment_proofs`.
  */
+/** Migration to create payments table. Tables referenced: payments. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('payments', function (Blueprint $table) {
@@ -42,6 +46,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('payments');

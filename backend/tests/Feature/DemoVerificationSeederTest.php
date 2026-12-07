@@ -15,10 +15,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Tests demo verification seeder test behavior with the application's test configuration.
+ */
 class DemoVerificationSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that approved demo providers have private required document fixtures.
+     */
     public function test_approved_demo_providers_have_private_required_document_fixtures(): void
     {
         Storage::fake(config('webis.uploads.disk'));
@@ -43,6 +49,9 @@ class DemoVerificationSeederTest extends TestCase
         }
     }
 
+    /**
+     * Checks that demo provider services appear in the local public catalog.
+     */
     public function test_demo_provider_services_appear_in_the_local_public_catalog(): void
     {
         Storage::fake(config('webis.uploads.disk'));
@@ -67,6 +76,9 @@ class DemoVerificationSeederTest extends TestCase
         $this->getJson('/api/services')->assertOk()->assertJsonCount(3, 'data');
     }
 
+    /**
+     * Checks that reseeding demo account does not duplicate its services.
+     */
     public function test_reseeding_demo_account_does_not_duplicate_its_services(): void
     {
         Storage::fake(config('webis.uploads.disk'));

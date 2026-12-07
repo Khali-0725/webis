@@ -4,8 +4,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/** Migration to add payment proof declaration. Tables referenced: payment_proofs. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::table('payment_proofs', function (Blueprint $table) {
@@ -16,6 +20,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::table('payment_proofs', fn (Blueprint $table) => $table->dropColumn(['declared_amount', 'paid_at']));

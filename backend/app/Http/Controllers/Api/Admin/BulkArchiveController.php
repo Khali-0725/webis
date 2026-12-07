@@ -27,6 +27,12 @@ class BulkArchiveController extends Controller
         'reviews' => [Review::class, 'review.archived'],
     ];
 
+    /**
+     * Runs the bulk archive action when Laravel invokes the controller. It uses validated input,
+     * groups changes in a database transaction, locks rows while the transaction is active, reads
+     * matching records, changes the record’s stored or archived state. Receives $request,
+     * $resource, $reviews.
+     */
     public function __invoke(Request $request, string $resource, ReviewService $reviews): JsonResponse
     {
         if ($resource === 'reviews' && $request->user()->isSuperAdmin()) {

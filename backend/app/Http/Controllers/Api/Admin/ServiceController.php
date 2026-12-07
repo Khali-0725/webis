@@ -15,8 +15,15 @@ use App\Support\TrashFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles service API requests and returns responses to the React application.
+ */
 class ServiceController extends Controller
 {
+    /**
+     * Lists service records for the caller. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $query = TrashFilter::apply(Service::query(), $request)->with(['category', 'providerProfile.user']);
@@ -42,6 +49,10 @@ class ServiceController extends Controller
         return ApiResponse::paginated(AdminRecordFilters::apply($query, $request)->paginate($perPage), ServiceResource::class);
     }
 
+    /**
+     * Returns the requested service record. It returns the standard API response. Receives
+     * $service.
+     */
     public function show(Service $service): JsonResponse
     {
         ArchiveAccess::record($service);
@@ -89,6 +100,10 @@ class ServiceController extends Controller
         return ApiResponse::noContent('Service moved to trash.');
     }
 
+    /**
+     * Restores an archived service record. It changes the record’s stored or archived state,
+     * records an audit entry, returns the standard API response. Receives $request, $service.
+     */
     public function restore(Request $request, Service $service): JsonResponse
     {
         ArchiveAccess::restore($request);

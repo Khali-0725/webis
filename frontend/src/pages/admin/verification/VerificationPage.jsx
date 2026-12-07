@@ -1,3 +1,5 @@
+/** Implements the verification screen and connects its controls to the relevant data and actions. */
+
 import { DecisionReasonFields, VERIFICATION_REASONS } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,6 +23,11 @@ const TABS = [
   { key: 'rejected', label: 'Rejected', params: { status: 'rejected' } },
 ];
 
+/**
+ * Renders the admin verification screen. It calls verificationApi.listProviders and
+ * verificationApi.listDocuments, reads cached query results and their loading or error state,
+ * marks related queries for refresh.
+ */
 export default function AdminVerificationPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('unverified');
@@ -37,24 +44,40 @@ export default function AdminVerificationPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'verification', tab, params],
+    /**
+     * Loads the data associated with this query key. It calls verificationApi.listProviders.
+     */
     queryFn: () => verificationApi.listProviders(params),
   });
   const { data: pendingDocumentsData } = useQuery({
     queryKey: ['admin', 'verification', 'pending-documents'],
+    /**
+     * Loads the data associated with this query key. It calls verificationApi.listDocuments.
+     */
     queryFn: () => verificationApi.listDocuments({ status: 'pending', per_page: 100 }),
   });
   const { data: countData } = useQuery({
     queryKey: ['admin', 'verification', 'counts'],
+    /**
+     * Loads the data associated with this query key. It calls verificationApi.listDocuments.
+     */
     queryFn: () => verificationApi.listDocuments({ status: 'pending', per_page: 1 }),
   });
   const profiles = data?.items ?? [];
   const pendingOptionalDocuments = (pendingDocumentsData?.items ?? []).filter((document) => ['skill_certificate', 'other'].includes(document.document_type));
 
+  /**
+   * Handles change tab for verification. Receives next.
+   */
   const changeTab = (next) => {
     setTab(next);
     setPage(1);
   };
 
+  /**
+   * Handles run action for verification. It calls verificationApi.bulk and
+   * verificationApi.approveProvider, marks related queries for refresh.
+   */
   const runAction = async () => {
     if (!action) return;
     setBusy(true);

@@ -8,6 +8,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+/**
+ * Handles health API requests and returns responses to the React application.
+ */
 class HealthController extends Controller
 {
     /**

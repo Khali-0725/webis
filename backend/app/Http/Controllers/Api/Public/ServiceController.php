@@ -10,6 +10,9 @@ use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles service API requests and returns responses to the React application.
+ */
 class ServiceController extends Controller
 {
     /**
@@ -81,6 +84,10 @@ class ServiceController extends Controller
         return ApiResponse::ok($page['data'], meta: $page['meta']);
     }
 
+    /**
+     * Returns the requested service record. It returns the standard API response. Receives
+     * $service.
+     */
     public function show(Service $service): JsonResponse
     {
         if (! $service->isPublished() || ! $service->is_active || ! $service->providerProfile->isVerified()

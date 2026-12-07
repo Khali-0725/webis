@@ -1,3 +1,5 @@
+/** Exercises the auth bootstrap behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { StrictMode } from 'react';
 import { screen, waitFor } from '@testing-library/react';

@@ -9,8 +9,15 @@ use App\Http\Resources\UserResource;
 use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * Handles profile API requests and returns responses to the React application.
+ */
 class ProfileController extends Controller
 {
+    /**
+     * Set password. It uses validated input, saves changes through the database or model layer,
+     * records an audit entry, returns the standard API response. Receives $request.
+     */
     public function setPassword(SetPasswordRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -23,6 +30,11 @@ class ProfileController extends Controller
         return ApiResponse::ok(new UserResource($user->fresh()), 'Password saved successfully.');
     }
 
+    /**
+     * Applies the requested profile changes. It uses validated input, saves changes through the
+     * database or model layer, records an audit entry, returns the standard API response. Receives
+     * $request.
+     */
     public function update(UpdateProfileRequest $request): JsonResponse
     {
         $user = $request->user();

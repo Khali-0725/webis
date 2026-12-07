@@ -1,3 +1,5 @@
+/** Implements the login screen and connects its controls to the relevant data and actions. */
+
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -20,6 +22,9 @@ const schema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
+/**
+ * Renders the login screen. It uses React Router to change screens, uses browser storage.
+ */
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,6 +45,10 @@ export default function LoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
+  /**
+   * Responds to the submit. It uses React Router to change screens, uses browser storage.
+   * Receives values.
+   */
   const onSubmit = async (values) => {
     setFormError(null);
     setAppealEligible(false);

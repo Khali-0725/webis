@@ -10,10 +10,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests chat violation action test behavior with the application's test configuration.
+ */
 class ChatViolationActionTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that regular admin cannot moderate an administrator account.
+     */
     public function test_regular_admin_cannot_moderate_an_administrator_account(): void
     {
         $admin = User::factory()->admin()->create();
@@ -26,6 +32,9 @@ class ChatViolationActionTest extends TestCase
         }
     }
 
+    /**
+     * Checks that warning notifies the account and clients cannot issue it.
+     */
     public function test_warning_notifies_the_account_and_clients_cannot_issue_it(): void
     {
         $violation = ChatViolation::factory()->create();
@@ -35,6 +44,9 @@ class ChatViolationActionTest extends TestCase
         $this->assertSame('chat.warning', $violation->user->notifications()->first()->data['event']);
     }
 
+    /**
+     * Checks that admin can dismiss a violation.
+     */
     public function test_admin_can_dismiss_a_violation(): void
     {
         $admin = User::factory()->admin()->create();
@@ -46,6 +58,9 @@ class ChatViolationActionTest extends TestCase
             ->assertJsonPath('data.admin_status', ViolationAdminStatus::Dismissed->value);
     }
 
+    /**
+     * Checks that admin suspend action sets actioned and suspends the user.
+     */
     public function test_admin_suspend_action_sets_actioned_and_suspends_the_user(): void
     {
         $admin = User::factory()->admin()->create();
@@ -72,6 +87,9 @@ class ChatViolationActionTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'user.suspended')->where('auditable_id', $offender->id)->count());
     }
 
+    /**
+     * Checks that chat case cannot bypass suspension policy.
+     */
     public function test_chat_case_cannot_bypass_suspension_policy(): void
     {
         $admin = User::factory()->admin()->create();
@@ -90,6 +108,9 @@ class ChatViolationActionTest extends TestCase
         $this->assertEquals(ViolationAdminStatus::Open, $violation->fresh()->admin_status);
     }
 
+    /**
+     * Checks that non admin is forbidden.
+     */
     public function test_non_admin_is_forbidden(): void
     {
         $client = User::factory()->client()->create();
@@ -100,6 +121,9 @@ class ChatViolationActionTest extends TestCase
             ->assertForbidden();
     }
 
+    /**
+     * Checks that viewing a violation writes an audit log.
+     */
     public function test_viewing_a_violation_writes_an_audit_log(): void
     {
         $admin = User::factory()->admin()->create();

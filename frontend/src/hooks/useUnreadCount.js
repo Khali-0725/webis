@@ -1,3 +1,5 @@
+/** Shares unread count behavior across React renders and components. */
+
 import { useQuery } from '@tanstack/react-query';
 import { conversationApi } from '@/services/api/conversationApi';
 import { queryKeys } from '@/services/api/queryClient';

@@ -1,3 +1,5 @@
+/** Provides the reusable star rating component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 
 /**

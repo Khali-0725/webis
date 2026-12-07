@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 /** Shared ordering and date filters for administrator record lists. */
 final class AdminRecordFilters
 {
+    /**
+     * Handles apply for admin record filters. It uses validated input. Receives $query, $request.
+     */
     public static function apply(Builder $query, Request $request): Builder
     {
         $filters = $request->validate([

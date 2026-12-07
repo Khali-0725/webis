@@ -1,3 +1,5 @@
+/** Provides the shared dashboard layout around the active React Router page. */
+
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -30,6 +32,9 @@ export function DashboardLayout({ title }) {
   const canMessage = role === ROLES.CLIENT || role === ROLES.PROVIDER;
   const { data: notifications } = useQuery({
     queryKey: ['notifications', 'header'],
+    /**
+     * Loads the data associated with this query key. It calls notificationApi.list.
+     */
     queryFn: () => notificationApi.list({ per_page: 1 }),
     refetchInterval: 30000,
   });
@@ -62,6 +67,9 @@ export function DashboardLayout({ title }) {
     setDrawerOpen(false);
   }
 
+  /**
+   * Saves the password. It calls authApi.setPassword. Receives event.
+   */
   const savePassword = async (event) => {
     event.preventDefault();
     setPasswordError(null);
@@ -90,6 +98,9 @@ export function DashboardLayout({ title }) {
   useEffect(() => {
     if (!drawerOpen) return undefined;
 
+    /**
+     * Responds to the key. Receives event.
+     */
     const onKey = (event) => event.key === 'Escape' && setDrawerOpen(false);
     window.addEventListener('keydown', onKey);
 

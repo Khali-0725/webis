@@ -22,6 +22,12 @@ use Illuminate\Support\Facades\DB;
  */
 class BookingStateMachine
 {
+    /**
+     * Handles transition for booking state machine. It groups changes in a database transaction,
+     * locks rows while the transaction is active, reads matching records, saves changes through
+     * the database or model layer, records an audit entry. Receives $booking, $to, $actor,
+     * $reason.
+     */
     public function transition(Booking $booking, BookingStatus $to, User $actor, ?string $reason = null): Booking
     {
         $updated = DB::transaction(function () use ($booking, $to, $actor, $reason) {
@@ -95,6 +101,10 @@ class BookingStateMachine
         return $updated;
     }
 
+    /**
+     * Checks whether the supplied client, assigned provider, or administrator can make this move.
+     * The check uses both the current status and requested status and can require a reason.
+     */
     private function authorizeTransition(Booking $booking, BookingStatus $to, User $actor, ?string $reason): void
     {
         $isClient = $actor->id === $booking->client_id;

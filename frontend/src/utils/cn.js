@@ -1,3 +1,5 @@
+/** Collects cn helpers so screens can reuse the same behavior. */
+
 import clsx from 'clsx';
 import { twMerge } from 'tailwind-merge';
 

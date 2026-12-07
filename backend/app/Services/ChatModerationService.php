@@ -16,6 +16,9 @@ use Normalizer;
  */
 class ChatModerationService
 {
+    /**
+     * Returns the result of the contains profanity check. It returns a boolean. Receives $text.
+     */
     public function containsProfanity(string $text): bool
     {
         $result = $this->evaluate($text);
@@ -23,6 +26,8 @@ class ChatModerationService
         return $result['matched_rule'] === 'profanity';
     }
     /**
+     * Handles evaluate for chat moderation. Receives $body.
+     *
      * @return array{tier: 'blocked'|'warned'|'allowed', category: ?ViolationCategory, matched_rule: ?string, severity: ?ViolationSeverity}
      */
     public function evaluate(string $body): array
@@ -83,6 +88,8 @@ class ChatModerationService
     }
 
     /**
+     * Handles matches for chat moderation. It returns a boolean. Receives $rule, $variants.
+     *
      * @param  array<string, mixed>  $rule
      * @param  array{digits: string, digitsDespaced: string, text: string, textDespaced: string}  $variants
      */
@@ -122,6 +129,8 @@ class ChatModerationService
     }
 
     /**
+     * Returns whether the current value satisfies the allowlisted check. Receives $rule, $haystack.
+     *
      * @param  array<string, mixed>  $rule
      */
     private function isAllowlisted(array $rule, string $haystack): bool

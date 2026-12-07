@@ -5,8 +5,15 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Defines the service category fields included in JSON responses from the API.
+ */
 class ServiceCategoryResource extends JsonResource
 {
+    /**
+     * Converts the service category model into an API response array. Fields and loaded
+     * relationships are selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

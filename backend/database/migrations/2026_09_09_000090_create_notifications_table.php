@@ -9,8 +9,12 @@ use Illuminate\Support\Facades\Schema;
  * In-app notifications (Phase 6/7 events) are database notifications, so
  * they render identically in all three portals and need no mail infra.
  */
+/** Migration to create notifications table. Tables referenced: notifications. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('notifications', function (Blueprint $table) {
@@ -25,6 +29,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('notifications');

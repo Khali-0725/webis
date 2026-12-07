@@ -1,6 +1,7 @@
 # Single-stage image for Render's free tier - a demo/testing deployment, not
 # a high-traffic production setup, so `php artisan serve` behind Render's
 # assigned $PORT is enough; no nginx/php-fpm split needed for this scale.
+# Builds the Laravel backend container. The React frontend has a separate build and deployment.
 FROM php:8.3-cli
 
 RUN apt-get update && apt-get install -y \

@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * policy-checked file controller, so `file_path` is never a public URL and
  * never leaves the API as a filesystem path.
  */
+/** Migration to create provider verification documents table. Tables referenced: provider_verification_documents. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_verification_documents', function (Blueprint $table) {
@@ -39,6 +43,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_verification_documents');

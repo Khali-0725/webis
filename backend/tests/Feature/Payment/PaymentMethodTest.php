@@ -9,10 +9,16 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Tests payment method test behavior with the application's test configuration.
+ */
 class PaymentMethodTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads provider with profile data for this test suite.
+     */
     private function providerWithProfile(): array
     {
         $user = User::factory()->provider()->create();
@@ -21,6 +27,9 @@ class PaymentMethodTest extends TestCase
         return [$user, $profile];
     }
 
+    /**
+     * Checks that provider can add a payment method with a qr image.
+     */
     public function test_provider_can_add_a_payment_method_with_a_qr_image(): void
     {
         Storage::fake('local');
@@ -42,6 +51,9 @@ class PaymentMethodTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that bank transfer cannot be added.
+     */
     public function test_bank_transfer_cannot_be_added(): void
     {
         [$user] = $this->providerWithProfile();
@@ -53,6 +65,9 @@ class PaymentMethodTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('type');
     }
 
+    /**
+     * Checks that qr based method requires a qr image.
+     */
     public function test_qr_based_method_requires_a_qr_image(): void
     {
         [$user] = $this->providerWithProfile();
@@ -63,6 +78,9 @@ class PaymentMethodTest extends TestCase
         ])->assertStatus(422);
     }
 
+    /**
+     * Checks that setting a new default unsets the previous one.
+     */
     public function test_setting_a_new_default_unsets_the_previous_one(): void
     {
         Storage::fake('local');
@@ -85,6 +103,9 @@ class PaymentMethodTest extends TestCase
         $this->assertFalse($first->fresh()->is_default);
     }
 
+    /**
+     * Checks that a provider cannot update another providers payment method.
+     */
     public function test_a_provider_cannot_update_another_providers_payment_method(): void
     {
         [, $ownerProfile] = $this->providerWithProfile();

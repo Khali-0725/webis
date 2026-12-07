@@ -10,8 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * (Phase 5) subtracts existing bookings from these windows and from any
  * exception for the specific date.
  */
+/** Migration to create provider availability rules table. Tables referenced: provider_availability_rules. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_availability_rules', function (Blueprint $table) {
@@ -34,6 +38,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_availability_rules');

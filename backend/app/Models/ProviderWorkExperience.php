@@ -23,6 +23,9 @@ class ProviderWorkExperience extends Model
         'ended_on',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -31,6 +34,9 @@ class ProviderWorkExperience extends Model
         ];
     }
 
+    /**
+     * Returns whether the current value satisfies the current check.
+     */
     public function isCurrent(): bool
     {
         return $this->ended_on === null;

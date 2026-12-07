@@ -25,6 +25,10 @@ use Illuminate\Validation\Rule;
  */
 class ProviderController extends Controller
 {
+    /**
+     * Lists provider records for the caller. It uses validated input, reads matching records,
+     * returns the standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -48,6 +52,10 @@ class ProviderController extends Controller
         return ApiResponse::paginated(AdminRecordFilters::apply($query, $request)->paginate($perPage), ProviderProfileResource::class);
     }
 
+    /**
+     * Returns the requested provider record. It reads matching records, returns the standard API
+     * response. Receives $providerProfile.
+     */
     public function show(ProviderProfile $providerProfile): JsonResponse
     {
         ArchiveAccess::record($providerProfile);
@@ -69,6 +77,11 @@ class ProviderController extends Controller
         return ApiResponse::ok($data);
     }
 
+    /**
+     * Applies the requested provider changes. It uses validated input, saves changes through the
+     * database or model layer, records an audit entry, returns the standard API response. Receives
+     * $request, $providerProfile.
+     */
     public function update(UpdateProviderProfileRequest $request, ProviderProfile $providerProfile): JsonResponse
     {
         $providerProfile->update($request->validated());
@@ -93,6 +106,11 @@ class ProviderController extends Controller
         return ApiResponse::noContent('Provider profile moved to trash.');
     }
 
+    /**
+     * Restores an archived provider record. It changes the record’s stored or archived state,
+     * records an audit entry, returns the standard API response. Receives $request,
+     * $providerProfile.
+     */
     public function restore(Request $request, ProviderProfile $providerProfile): JsonResponse
     {
         ArchiveAccess::restore($request);

@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\Schema;
  * UNIQUE(booking_id) is the database-level guarantee that a completed
  * booking can be reviewed exactly once, by exactly the client who booked.
  */
+/** Migration to create reviews table. Tables referenced: reviews. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('reviews', function (Blueprint $table) {
@@ -42,6 +46,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('reviews');

@@ -13,11 +13,16 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests booking creation test behavior with the application's test configuration.
+ */
 class BookingCreationTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
+     * Prepares or reads verified provider with service data for this test suite. Receives $durationMinutes.
+     *
      * @return array{0: User, 1: ProviderProfile, 2: Service}
      */
     private function verifiedProviderWithService(int $durationMinutes = 60): array
@@ -32,6 +37,9 @@ class BookingCreationTest extends TestCase
         return [$providerUser, $profile, $service];
     }
 
+    /**
+     * Prepares or reads future date on weekday data for this test suite. Receives $dayOfWeek.
+     */
     private function futureDateOnWeekday(int $dayOfWeek): Carbon
     {
         $date = now()->addDays(7);
@@ -43,6 +51,10 @@ class BookingCreationTest extends TestCase
         return $date;
     }
 
+    /**
+     * Prepares or reads booking payload data for this test suite. Receives $service, $date,
+     * $start.
+     */
     private function bookingPayload(Service $service, Carbon $date, string $start = '10:00'): array
     {
         $barangay = Barangay::factory()->create(['latitude' => 14.3, 'longitude' => 120.85]);
@@ -59,6 +71,9 @@ class BookingCreationTest extends TestCase
         ];
     }
 
+    /**
+     * Checks that client can book an available slot.
+     */
     public function test_client_can_book_an_available_slot(): void
     {
         [, $profile, $service] = $this->verifiedProviderWithService();
@@ -86,6 +101,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('booking_status_histories', 1);
     }
 
+    /**
+     * Checks that client cannot book with a pin in china.
+     */
     public function test_client_cannot_book_with_a_pin_in_china(): void
     {
         [, , $service] = $this->verifiedProviderWithService();
@@ -101,6 +119,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('payments', 0);
     }
 
+    /**
+     * Checks that client cannot pin halayhay while mulawin is selected.
+     */
     public function test_client_cannot_pin_halayhay_while_mulawin_is_selected(): void
     {
         [, , $service] = $this->verifiedProviderWithService();
@@ -116,6 +137,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
+    /**
+     * Checks that client cannot book when selected barangay has no map center.
+     */
     public function test_client_cannot_book_when_selected_barangay_has_no_map_center(): void
     {
         [, , $service] = $this->verifiedProviderWithService();
@@ -129,6 +153,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
+    /**
+     * Checks that client cannot book in an inactive barangay.
+     */
     public function test_client_cannot_book_in_an_inactive_barangay(): void
     {
         [, , $service] = $this->verifiedProviderWithService();
@@ -142,6 +169,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
+    /**
+     * Checks that client can book with cash settlement without a provider payment method.
+     */
     public function test_client_can_book_with_cash_settlement_without_a_provider_payment_method(): void
     {
         [, $profile, $service] = $this->verifiedProviderWithService();
@@ -165,6 +195,9 @@ class BookingCreationTest extends TestCase
         $this->assertNull($payment->provider_payment_method_id);
     }
 
+    /**
+     * Checks that client can book with online settlement when provider has a payment method.
+     */
     public function test_client_can_book_with_online_settlement_when_provider_has_a_payment_method(): void
     {
         [, $profile, $service] = $this->verifiedProviderWithService();
@@ -189,6 +222,9 @@ class BookingCreationTest extends TestCase
         $this->assertSame($method->id, $payment->provider_payment_method_id);
     }
 
+    /**
+     * Checks that booking online without a configured provider payment method is rejected.
+     */
     public function test_booking_online_without_a_configured_provider_payment_method_is_rejected(): void
     {
         [, $profile, $service] = $this->verifiedProviderWithService();
@@ -211,6 +247,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
+    /**
+     * Checks that double booking the same slot is rejected.
+     */
     public function test_double_booking_the_same_slot_is_rejected(): void
     {
         [, $profile, $service] = $this->verifiedProviderWithService();
@@ -236,6 +275,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 1);
     }
 
+    /**
+     * Checks that booking outside availability rules is rejected.
+     */
     public function test_booking_outside_availability_rules_is_rejected(): void
     {
         [, , $service] = $this->verifiedProviderWithService();
@@ -251,6 +293,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
+    /**
+     * Checks that booking an unverified providers service is refused.
+     */
     public function test_booking_an_unverified_providers_service_is_refused(): void
     {
         $providerUser = User::factory()->provider()->create();
@@ -267,6 +312,9 @@ class BookingCreationTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
+    /**
+     * Checks that a provider cannot book a service.
+     */
     public function test_a_provider_cannot_book_a_service(): void
     {
         [, , $service] = $this->verifiedProviderWithService();

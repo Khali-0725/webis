@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * with verification_status = approved may set published_at. The schema
  * stays permissive; authorization never lives in the database.
  */
+/** Migration to create services table. Tables referenced: services. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('services', function (Blueprint $table) {
@@ -56,6 +60,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('services');

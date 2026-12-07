@@ -21,10 +21,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Tests user permanent delete test behavior with the application's test configuration.
+ */
 class UserPermanentDeleteTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that super admin can purge a trashed account and reuse its email.
+     */
     public function test_super_admin_can_purge_a_trashed_account_and_reuse_its_email(): void
     {
         Storage::fake('local');
@@ -49,6 +55,9 @@ class UserPermanentDeleteTest extends TestCase
         User::factory()->client()->create(['email' => 'reusable@example.com']);
     }
 
+    /**
+     * Checks that purge removes unused provider setup and private files.
+     */
     public function test_purge_removes_unused_provider_setup_and_private_files(): void
     {
         Storage::fake('local');
@@ -75,6 +84,9 @@ class UserPermanentDeleteTest extends TestCase
         Storage::disk('local')->assertMissing('verification/old.png');
     }
 
+    /**
+     * Checks that purge requires exact delete confirmation.
+     */
     public function test_purge_requires_exact_delete_confirmation(): void
     {
         $admin = User::factory()->superAdmin()->create();
@@ -94,6 +106,9 @@ class UserPermanentDeleteTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $user->id]);
     }
 
+    /**
+     * Checks that file cleanup failure is reported and paths remain recoverable.
+     */
     public function test_file_cleanup_failure_is_reported_and_paths_remain_recoverable(): void
     {
         $admin = User::factory()->superAdmin()->create();
@@ -112,6 +127,9 @@ class UserPermanentDeleteTest extends TestCase
         $this->assertSame(['avatars/failed.png'], json_decode($audit->metadata, true)['file_cleanup_paths']);
     }
 
+    /**
+     * Checks that purge removes shared client history but preserves unrelated history.
+     */
     public function test_purge_removes_shared_client_history_but_preserves_unrelated_history(): void
     {
         Storage::fake('local');
@@ -161,6 +179,9 @@ class UserPermanentDeleteTest extends TestCase
         Storage::disk('local')->assertMissing('payment-proofs/old.jpg');
     }
 
+    /**
+     * Checks that purge removes provider history without deleting the client.
+     */
     public function test_purge_removes_provider_history_without_deleting_the_client(): void
     {
         Storage::fake('local');
@@ -200,6 +221,9 @@ class UserPermanentDeleteTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $client->id]);
     }
 
+    /**
+     * Checks that purge refuses active accounts and non super admins.
+     */
     public function test_purge_refuses_active_accounts_and_non_super_admins(): void
     {
         $admin = User::factory()->superAdmin()->create();

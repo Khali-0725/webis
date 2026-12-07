@@ -6,10 +6,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests faq management test behavior with the application's test configuration.
+ */
 class FaqManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that super admin can publish and edit a faq for public view.
+     */
     public function test_super_admin_can_publish_and_edit_a_faq_for_public_view(): void
     {
         $actor = User::factory()->superAdmin()->create();
@@ -30,6 +36,9 @@ class FaqManagementTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'faq.updated', 'auditable_id' => $id]);
     }
 
+    /**
+     * Checks that unpublished faq is hidden from public and admin is forbidden.
+     */
     public function test_unpublished_faq_is_hidden_from_public_and_admin_is_forbidden(): void
     {
         $super = User::factory()->superAdmin()->create();
@@ -48,6 +57,9 @@ class FaqManagementTest extends TestCase
         $this->actingAs($admin)->deleteJson("/api/admin/faqs/{$id}")->assertForbidden();
     }
 
+    /**
+     * Checks that super admin can remove a faq with audit history.
+     */
     public function test_super_admin_can_remove_a_faq_with_audit_history(): void
     {
         $super = User::factory()->superAdmin()->create();

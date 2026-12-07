@@ -31,6 +31,9 @@ enum BookingStatus: string
         return [self::Pending, self::Accepted, self::InProgress];
     }
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -60,11 +63,17 @@ enum BookingStatus: string
         };
     }
 
+    /**
+     * Evaluates can transition to using the allowed enum values. Receives $target.
+     */
     public function canTransitionTo(self $target): bool
     {
         return in_array($target, $this->transitions(), true);
     }
 
+    /**
+     * Evaluates is terminal using the allowed enum values.
+     */
     public function isTerminal(): bool
     {
         return $this->transitions() === [];
@@ -79,6 +88,8 @@ enum BookingStatus: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

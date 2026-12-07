@@ -10,10 +10,16 @@ use App\Models\ServiceCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests service search test behavior with the application's test configuration.
+ */
 class ServiceSearchTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that barangays and categories are publicly listable.
+     */
     public function test_barangays_and_categories_are_publicly_listable(): void
     {
         Barangay::factory()->create(['name' => 'Amaya 1']);
@@ -25,6 +31,9 @@ class ServiceSearchTest extends TestCase
         $this->getJson('/api/service-categories')->assertOk()->assertJsonCount(1, 'data');
     }
 
+    /**
+     * Checks that search only returns published services from verified providers.
+     */
     public function test_search_only_returns_published_services_from_verified_providers(): void
     {
         $verified = ProviderProfile::factory()->verified()->create();
@@ -44,6 +53,9 @@ class ServiceSearchTest extends TestCase
         $this->assertFalse($titles->contains('Pipe Repair Draft'));
     }
 
+    /**
+     * Checks that search filters by keyword category and barangay.
+     */
     public function test_search_filters_by_keyword_category_and_barangay(): void
     {
         $barangay = Barangay::factory()->create();
@@ -64,6 +76,9 @@ class ServiceSearchTest extends TestCase
         $this->getJson("/api/services?barangay_id={$barangay->id}")->assertOk()->assertJsonCount(1, 'data');
     }
 
+    /**
+     * Checks that service detail hides unpublished or unverified services.
+     */
     public function test_service_detail_hides_unpublished_or_unverified_services(): void
     {
         $unverified = ProviderProfile::factory()->create();
@@ -72,6 +87,9 @@ class ServiceSearchTest extends TestCase
         $this->getJson("/api/services/{$service->id}")->assertNotFound();
     }
 
+    /**
+     * Checks that suspended or unavailable provider services are not public.
+     */
     public function test_suspended_or_unavailable_provider_services_are_not_public(): void
     {
         $provider = ProviderProfile::factory()->verified()->create();
@@ -89,6 +107,9 @@ class ServiceSearchTest extends TestCase
         $this->getJson("/api/services/{$service->id}")->assertNotFound();
     }
 
+    /**
+     * Checks that provider profile is hidden when not verified.
+     */
     public function test_provider_profile_is_hidden_when_not_verified(): void
     {
         $provider = ProviderProfile::factory()->create();

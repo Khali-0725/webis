@@ -1,3 +1,5 @@
+/** Implements the service form screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -22,6 +24,11 @@ const EMPTY_FORM = {
   duration_minutes: '',
 };
 
+/**
+ * Renders the service form screen. It calls publicApi.listCategories and
+ * providerApi.getMyProfile, reads cached query results and their loading or error state, tracks
+ * requests that change data.
+ */
 export default function ServiceFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -42,6 +49,9 @@ export default function ServiceFormPage() {
 
   const serviceQuery = useQuery({
     queryKey: ['provider', 'service', id],
+    /**
+     * Loads the data associated with this query key. It calls providerApi.getService.
+     */
     queryFn: () => providerApi.getService(id),
     enabled: isEditing,
   });
@@ -63,9 +73,19 @@ export default function ServiceFormPage() {
   }
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls providerApi.updateService and
+     * providerApi.createService. Receives payload.
+     */
     mutationFn: (payload) =>
       isEditing ? providerApi.updateService(id, payload) : providerApi.createService(payload),
+    /**
+     * Updates the interface after the request succeeds. It uses React Router to change screens.
+     */
     onSuccess: () => navigate('/provider/services'),
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setFormError(error?.message ?? 'Failed to save the service.'),
   });
 
@@ -101,6 +121,9 @@ export default function ServiceFormPage() {
     );
   }
 
+  /**
+   * Handles the submit. Receives event.
+   */
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError(null);

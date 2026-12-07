@@ -11,10 +11,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests booking location privacy test behavior with the application's test configuration.
+ */
 class BookingLocationPrivacyTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads booking with location data for this test suite. Receives $status.
+     */
     private function bookingWithLocation(BookingStatus $status): array
     {
         $providerUser = User::factory()->provider()->create();
@@ -36,6 +42,9 @@ class BookingLocationPrivacyTest extends TestCase
         return [$client, $providerUser, $booking];
     }
 
+    /**
+     * Checks that client always sees the exact location.
+     */
     public function test_client_always_sees_the_exact_location(): void
     {
         [$client, , $booking] = $this->bookingWithLocation(BookingStatus::Pending);
@@ -46,6 +55,9 @@ class BookingLocationPrivacyTest extends TestCase
             ->assertJsonPath('data.location.address_line', fn ($value) => $value !== null);
     }
 
+    /**
+     * Checks that provider cannot see the location while pending.
+     */
     public function test_provider_cannot_see_the_location_while_pending(): void
     {
         [, $providerUser, $booking] = $this->bookingWithLocation(BookingStatus::Pending);
@@ -60,6 +72,9 @@ class BookingLocationPrivacyTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that provider can see the location once accepted.
+     */
     public function test_provider_can_see_the_location_once_accepted(): void
     {
         [, $providerUser, $booking] = $this->bookingWithLocation(BookingStatus::Accepted);
@@ -74,6 +89,9 @@ class BookingLocationPrivacyTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Checks that admin viewing the location writes an audit log.
+     */
     public function test_admin_viewing_the_location_writes_an_audit_log(): void
     {
         [, , $booking] = $this->bookingWithLocation(BookingStatus::Pending);
@@ -91,6 +109,9 @@ class BookingLocationPrivacyTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that a different provider cannot view the booking at all.
+     */
     public function test_a_different_provider_cannot_view_the_booking_at_all(): void
     {
         [, , $booking] = $this->bookingWithLocation(BookingStatus::Accepted);

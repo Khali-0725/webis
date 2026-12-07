@@ -7,10 +7,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * Defines the review fields included in JSON responses from the API.
+ *
  * @mixin Review
  */
 class ReviewResource extends JsonResource
 {
+    /**
+     * Converts the review model into an API response array. Fields and loaded relationships are
+     * selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

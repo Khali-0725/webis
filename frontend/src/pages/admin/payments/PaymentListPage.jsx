@@ -1,3 +1,5 @@
+/** Implements the payment list screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,6 +23,10 @@ const STATUS_TONE = {
   refunded: 'info',
 };
 
+/**
+ * Renders the admin payment list screen. It calls paymentApi.list and paymentApi.restore, reads
+ * cached query results and their loading or error state, tracks requests that change data.
+ */
 export default function AdminPaymentListPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -32,23 +38,38 @@ export default function AdminPaymentListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'payments', params],
+    /**
+     * Loads the data associated with this query key. It calls paymentApi.list.
+     */
     queryFn: () => paymentApi.list(params),
   });
 
   const payments = data?.items ?? [];
+  /**
+   * Handles invalidate for payment list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] });
 
   const restoreMutation = useMutation({
     mutationFn: paymentApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Payment restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore payment.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: paymentApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);

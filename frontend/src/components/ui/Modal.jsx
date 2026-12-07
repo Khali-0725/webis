@@ -1,3 +1,5 @@
+/** Provides the reusable modal component used by SERBISYOLINK screens. */
+
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/utils/cn';
@@ -34,6 +36,9 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     );
     (focusable ?? panelRef.current)?.focus();
 
+    /**
+     * Responds to the key down. Receives event.
+     */
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.stopPropagation();

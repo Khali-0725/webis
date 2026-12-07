@@ -1,3 +1,5 @@
+/** Collects barangay coordinates helpers so screens can reuse the same behavior. */
+
 const TANZA_COORDINATES = {
   'Amaya I': [14.3886141, 120.8403530], 'Bagtas': [14.3349294, 120.8533218],
   'Biga': [14.3619185, 120.8558721], 'Biwas': [14.3990841, 120.8554803],
@@ -29,6 +31,9 @@ const BARANGAY_COORDINATES = {
   'Naic|Sabang': [14.3146, 120.7930],
 };
 
+/**
+ * Handles with corrected barangay coordinates for barangay coordinates. Receives barangay.
+ */
 export function withCorrectedBarangayCoordinates(barangay) {
   if (!barangay) return barangay;
   const coordinates = barangay.municipality === 'Tanza'

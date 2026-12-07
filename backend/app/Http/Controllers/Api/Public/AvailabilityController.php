@@ -9,12 +9,22 @@ use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles availability API requests and returns responses to the React application.
+ */
 class AvailabilityController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $slots.
+     */
     public function __construct(private readonly SlotGenerator $slots)
     {
     }
 
+    /**
+     * Returns the requested availability record. It uses validated input, returns the standard API
+     * response. Receives $request, $providerProfile.
+     */
     public function show(Request $request, ProviderProfile $providerProfile): JsonResponse
     {
         $request->validate([

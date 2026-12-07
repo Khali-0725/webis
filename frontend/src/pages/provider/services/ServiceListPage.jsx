@@ -1,3 +1,5 @@
+/** Implements the service list screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,6 +18,11 @@ import { providerApi } from '@/services/api/providerApi';
 import { queryKeys } from '@/services/api/queryClient';
 import { PRICING_TYPE_META } from '@/constants';
 
+/**
+ * Renders the service list screen. It calls providerApi.listMyServices and
+ * providerApi.getMyProfile, reads cached query results and their loading or error state, tracks
+ * requests that change data.
+ */
 export default function ServiceListPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -27,6 +34,9 @@ export default function ServiceListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...queryKeys.provider.services, params],
+    /**
+     * Loads the data associated with this query key. It calls providerApi.listMyServices.
+     */
     queryFn: () => providerApi.listMyServices(params),
   });
 
@@ -37,13 +47,22 @@ export default function ServiceListPage() {
 
   const isVerified = profileQuery.data?.verification_status === 'approved';
 
+  /**
+   * Handles invalidate for service list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.provider.services });
+  /**
+   * Handles a request failure so the caller or screen can report it. Receives fallback.
+   */
   const onError = (fallback) => (err) => setNotice({ tone: 'error', message: err?.message ?? fallback });
 
   const publishMutation = useMutation({ mutationFn: providerApi.publishService, onSuccess: invalidate, onError: onError('Failed to publish service.') });
   const deactivateMutation = useMutation({ mutationFn: providerApi.deactivateService, onSuccess: invalidate, onError: onError('Failed to deactivate service.') });
   const restoreMutation = useMutation({
     mutationFn: providerApi.restoreService,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Service restored with its previous publication and activation status.' });
@@ -52,6 +71,9 @@ export default function ServiceListPage() {
   });
   const deleteMutation = useMutation({
     mutationFn: providerApi.deleteService,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);

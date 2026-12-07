@@ -12,6 +12,10 @@ use Illuminate\Support\Str;
  */
 class ServiceCategorySeeder extends Seeder
 {
+    /**
+     * Populates the database when Laravel runs this seeder. The calls below define the records or
+     * child seeders that are used.
+     */
     public function run(): void
     {
         $categories = [

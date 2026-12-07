@@ -23,6 +23,9 @@ use Throwable;
  */
 final class ExceptionRenderer
 {
+    /**
+     * Registers the supplied data or application services. Receives $exceptions.
+     */
     public static function register(Exceptions $exceptions): void
     {
         $exceptions->shouldRenderJsonWhen(function (Request $request) {
@@ -50,6 +53,9 @@ final class ExceptionRenderer
         });
     }
 
+    /**
+     * Handles to response for exception renderer. Receives $e.
+     */
     private static function toResponse(Throwable $e)
     {
         [$status, $message, $errors] = self::classify($e);
@@ -72,6 +78,8 @@ final class ExceptionRenderer
     }
 
     /**
+     * Handles classify for exception renderer. Receives $e.
+     *
      * @return array{0:int,1:string,2:array<string,mixed>}
      */
     private static function classify(Throwable $e): array
@@ -115,6 +123,9 @@ final class ExceptionRenderer
         return [500, 'Something went wrong on our end. Please try again.', []];
     }
 
+    /**
+     * Finds the default message used by exception renderer. Receives $status.
+     */
     private static function defaultMessageFor(int $status): string
     {
         return match ($status) {

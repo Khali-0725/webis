@@ -9,12 +9,18 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds review records for automated tests using Laravel factories.
+ *
  * @extends Factory<Review>
  */
 class ReviewFactory extends Factory
 {
     protected $model = Review::class;
 
+    /**
+     * Returns default values for a new review fixture. Laravel persists the fixture only when the
+     * caller requests creation.
+     */
     public function definition(): array
     {
         return [
@@ -27,6 +33,10 @@ class ReviewFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the with reply state. The caller can build or save the
+     * resulting fixture.
+     */
     public function withReply(): static
     {
         return $this->state(fn () => [
@@ -35,6 +45,10 @@ class ReviewFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the hidden state. The caller can build or save the
+     * resulting fixture.
+     */
     public function hidden(): static
     {
         return $this->state(fn () => ['is_visible' => false]);

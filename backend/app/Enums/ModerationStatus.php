@@ -16,6 +16,9 @@ enum ModerationStatus: string
     case Warned = 'warned';
     case Flagged = 'flagged';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -26,6 +29,8 @@ enum ModerationStatus: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

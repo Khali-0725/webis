@@ -9,12 +9,19 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Defines the Artisan command for bootstrap super admin.
+ */
 class BootstrapSuperAdmin extends Command
 {
     protected $signature = 'user:bootstrap-super-admin';
 
     protected $description = 'Create the first Super Admin using temporary deployment secrets';
 
+    /**
+     * Handles the incoming request or command. It groups changes in a database transaction, reads
+     * matching records, saves changes through the database or model layer.
+     */
     public function handle(): int
     {
         $email = mb_strtolower(trim((string) env('WEBIS_BOOTSTRAP_SUPER_ADMIN_EMAIL')));

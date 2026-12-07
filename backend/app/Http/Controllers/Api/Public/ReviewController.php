@@ -10,6 +10,9 @@ use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles review API requests and returns responses to the React application.
+ */
 class ReviewController extends Controller
 {
     /**

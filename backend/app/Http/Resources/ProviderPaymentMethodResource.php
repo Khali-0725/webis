@@ -6,10 +6,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * Defines the provider payment method fields included in JSON responses from the API.
+ *
  * @mixin \App\Models\ProviderPaymentMethod
  */
 class ProviderPaymentMethodResource extends JsonResource
 {
+    /**
+     * Converts the provider payment method model into an API response array. Fields and loaded
+     * relationships are selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

@@ -9,11 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests booking state machine test behavior with the application's test configuration.
+ */
 class BookingStateMachineTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
+     * Prepares or reads pending booking data for this test suite.
+     *
      * @return array{0: User, 1: User, 2: Booking}
      */
     private function pendingBooking(): array
@@ -29,6 +34,9 @@ class BookingStateMachineTest extends TestCase
         return [$client, $providerUser, $booking];
     }
 
+    /**
+     * Checks that provider can accept a pending booking.
+     */
     public function test_provider_can_accept_a_pending_booking(): void
     {
         [, $providerUser, $booking] = $this->pendingBooking();
@@ -45,6 +53,9 @@ class BookingStateMachineTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that client cannot accept their own booking.
+     */
     public function test_client_cannot_accept_their_own_booking(): void
     {
         [$client, , $booking] = $this->pendingBooking();
@@ -54,6 +65,9 @@ class BookingStateMachineTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that client can cancel a pending booking.
+     */
     public function test_client_can_cancel_a_pending_booking(): void
     {
         [$client, , $booking] = $this->pendingBooking();
@@ -64,6 +78,9 @@ class BookingStateMachineTest extends TestCase
             ->assertJsonPath('data.status', 'cancelled');
     }
 
+    /**
+     * Checks that provider cannot cancel a still pending booking.
+     */
     public function test_provider_cannot_cancel_a_still_pending_booking(): void
     {
         [, $providerUser, $booking] = $this->pendingBooking();
@@ -73,6 +90,9 @@ class BookingStateMachineTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that cancelling an accepted booking requires a reason.
+     */
     public function test_cancelling_an_accepted_booking_requires_a_reason(): void
     {
         [$client, , $booking] = $this->pendingBooking();
@@ -88,6 +108,9 @@ class BookingStateMachineTest extends TestCase
             ->assertJsonPath('data.status', 'cancelled');
     }
 
+    /**
+     * Checks that provider can progress an accepted booking to completed.
+     */
     public function test_provider_can_progress_an_accepted_booking_to_completed(): void
     {
         [$client, $providerUser, $booking] = $this->pendingBooking();
@@ -112,6 +135,9 @@ class BookingStateMachineTest extends TestCase
         $this->assertDatabaseCount('booking_status_histories', 2);
     }
 
+    /**
+     * Checks that a booking cannot be completed before payment is verified.
+     */
     public function test_a_booking_cannot_be_completed_before_payment_is_verified(): void
     {
         [$client, $providerUser, $booking] = $this->pendingBooking();
@@ -129,6 +155,9 @@ class BookingStateMachineTest extends TestCase
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'in_progress']);
     }
 
+    /**
+     * Checks that completing a booking increments the providers completed count.
+     */
     public function test_completing_a_booking_increments_the_providers_completed_count(): void
     {
         [$client, $providerUser, $booking] = $this->pendingBooking();
@@ -147,6 +176,9 @@ class BookingStateMachineTest extends TestCase
         $this->assertSame(3, $profile->fresh()->completed_bookings_count);
     }
 
+    /**
+     * Checks that an already rejected booking cannot be accepted.
+     */
     public function test_an_already_rejected_booking_cannot_be_accepted(): void
     {
         [, $providerUser, $booking] = $this->pendingBooking();
@@ -157,6 +189,9 @@ class BookingStateMachineTest extends TestCase
             ->assertStatus(409);
     }
 
+    /**
+     * Checks that a stranger cannot view or act on someone elses booking.
+     */
     public function test_a_stranger_cannot_view_or_act_on_someone_elses_booking(): void
     {
         [, , $booking] = $this->pendingBooking();

@@ -1,3 +1,5 @@
+/** Implements the cms screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -17,6 +19,10 @@ import { queryKeys } from '@/services/api/queryClient';
 
 const emptyFaq = { question: '', answer: '', sort_order: 0, is_published: true };
 
+/**
+ * Renders the cms screen. It calls settingsApi.list and faqApi.list, reads cached query results
+ * and their loading or error state, tracks requests that change data.
+ */
 export default function CmsPage() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState(null);
@@ -31,6 +37,9 @@ export default function CmsPage() {
   const categoryQuery = useQuery({ queryKey: queryKeys.admin.categories, queryFn: () => categoryApi.list({ per_page: 1000 }) });
   const barangayQuery = useQuery({ queryKey: queryKeys.admin.barangays, queryFn: () => adminBarangayApi.list({ per_page: 1000 }) });
 
+  /**
+   * Handles download backup for cms. It creates a temporary browser URL for a file.
+   */
   const downloadBackup = () => {
     const backup = {
       exported_at: new Date().toISOString(),
@@ -54,7 +63,13 @@ export default function CmsPage() {
   }
 
   const announcementMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls settingsApi.update.
+     */
     mutationFn: () => settingsApi.update([{ key: 'platform.announcement', value: announcement }]),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.settings });
       setNotice({ tone: 'success', message: 'Announcement saved.' });
@@ -62,10 +77,17 @@ export default function CmsPage() {
   });
 
   const faqMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls faqApi.update and
+     * faqApi.create.
+     */
     mutationFn: () => {
       const payload = { ...faqForm, sort_order: Number(faqForm.sort_order) };
       return editing ? faqApi.update(editing.id, payload) : faqApi.create(payload);
     },
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'faqs'] });
       setEditing(null);
@@ -76,18 +98,34 @@ export default function CmsPage() {
   });
 
   const publishMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls faqApi.update. Receives faq.
+     */
     mutationFn: (faq) => faqApi.update(faq.id, { is_published: !faq.is_published }),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     * Receives _, faq.
+     */
     onSuccess: (_, faq) => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'faqs'] });
       queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] });
       if (editing?.id === faq.id) setFaqForm((form) => ({ ...form, is_published: !faq.is_published }));
       setNotice({ tone: 'success', message: faq.is_published ? 'FAQ unpublished.' : 'FAQ published.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error.message }),
   });
 
   const deleteMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls faqApi.remove.
+     */
     mutationFn: () => faqApi.remove(pendingDelete.id),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'faqs'] });
       setPendingDelete(null);
@@ -96,6 +134,9 @@ export default function CmsPage() {
     },
   });
 
+  /**
+   * Handles begin edit for cms. Receives faq.
+   */
   const beginEdit = (faq) => {
     setEditing(faq);
     setFaqForm({ question: faq.question, answer: faq.answer, sort_order: faq.sort_order, is_published: faq.is_published });

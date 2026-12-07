@@ -8,8 +8,12 @@ use Illuminate\Support\Facades\Schema;
  * Normalised skill tags per provider ("aircon cleaning", "welding", ...).
  * One row per skill; the UNIQUE pair makes re-submission idempotent.
  */
+/** Migration to create provider skills table. Tables referenced: provider_skills. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_skills', function (Blueprint $table) {
@@ -25,6 +29,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_skills');

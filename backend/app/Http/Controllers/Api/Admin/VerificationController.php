@@ -19,8 +19,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/**
+ * Handles verification API requests and returns responses to the React application.
+ */
 class VerificationController extends Controller
 {
+    /**
+     * Lists verification records for the caller. It uses validated input, reads matching records,
+     * returns the standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -93,6 +100,11 @@ class VerificationController extends Controller
         return ApiResponse::ok(null, 'Document approved. Final provider approval is still required.');
     }
 
+    /**
+     * Handles reject for verification. It groups changes in a database transaction, locks rows
+     * while the transaction is active, reads matching records, saves changes through the database
+     * or model layer, records an audit entry. Receives $request, $document.
+     */
     public function reject(Request $request, ProviderVerificationDocument $document): JsonResponse
     {
         $validated = \App\Support\DecisionReason::read($request, \App\Support\DecisionReason::VERIFICATION, max: 500);
@@ -124,6 +136,10 @@ class VerificationController extends Controller
         return ApiResponse::ok(null, 'Document rejected.');
     }
 
+    /**
+     * Request replacement. It saves changes through the database or model layer, records an audit
+     * entry, returns the standard API response. Receives $request, $document.
+     */
     public function requestReplacement(Request $request, ProviderVerificationDocument $document): JsonResponse
     {
         if ($document->status !== DocumentStatus::Approved) {
@@ -136,6 +152,11 @@ class VerificationController extends Controller
         return ApiResponse::ok(new VerificationDocumentResource($document->fresh()->load('providerProfile.user')), 'Replacement requested from provider.');
     }
 
+    /**
+     * Approve provider. It groups changes in a database transaction, locks rows while the
+     * transaction is active, reads matching records, saves changes through the database or model
+     * layer, records an audit entry. Receives $request, $providerProfile.
+     */
     public function approveProvider(Request $request, ProviderProfile $providerProfile): JsonResponse
     {
         DB::transaction(function () use ($request, $providerProfile) {
@@ -163,6 +184,11 @@ class VerificationController extends Controller
         return ApiResponse::ok(null, 'Provider verified.');
     }
 
+    /**
+     * Handles bulk for verification. It uses validated input, groups changes in a database
+     * transaction, locks rows while the transaction is active, reads matching records, saves
+     * changes through the database or model layer. Receives $request.
+     */
     public function bulk(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -205,6 +231,10 @@ class VerificationController extends Controller
         return ApiResponse::ok(['processed' => $processed, 'skipped' => count($data['document_ids']) - $processed]);
     }
 
+    /**
+     * Returns whether the current value satisfies the current required document check. Receives
+     * $document.
+     */
     private function isCurrentRequiredDocument(ProviderVerificationDocument $document): bool
     {
         if (! in_array($document->document_type, [
@@ -222,6 +252,9 @@ class VerificationController extends Controller
             ->value('id') === $document->id;
     }
 
+    /**
+     * Handles pending activation query for verification. Receives $query.
+     */
     private function pendingActivationQuery(?Builder $query = null): Builder
     {
         $query ??= ProviderProfile::query();
@@ -234,6 +267,9 @@ class VerificationController extends Controller
         return $query;
     }
 
+    /**
+     * Handles unverified query for verification. Receives $query.
+     */
     private function unverifiedQuery(?Builder $query = null): Builder
     {
         $query ??= ProviderProfile::query();
@@ -254,6 +290,10 @@ class VerificationController extends Controller
         return $query;
     }
 
+    /**
+     * Handles where current required document for verification. Receives $query, $type, $status,
+     * $subtype.
+     */
     private function whereCurrentRequiredDocument(Builder $query, VerificationDocumentType $type, DocumentStatus $status, ?string $subtype = null): void
     {
         $query->whereHas('verificationDocuments', function (Builder $documents) use ($type, $status, $subtype) {
@@ -261,6 +301,10 @@ class VerificationController extends Controller
         });
     }
 
+    /**
+     * Handles constrain current required document for verification. Receives $query, $type,
+     * $status, $subtype.
+     */
     private function constrainCurrentRequiredDocument(Builder $query, VerificationDocumentType $type, DocumentStatus $status, ?string $subtype = null): void
     {
         $query->where('document_type', $type->value)

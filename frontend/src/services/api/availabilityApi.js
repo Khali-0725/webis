@@ -1,10 +1,20 @@
+/** Connects availability operations to Laravel through the shared API client and response helpers. */
+
 import { api, unwrap } from '@/services/api/client';
 
 export const availabilityApi = {
+  /**
+   * Retrieves data through GET /provider/holidays. Returns the data inside the server response.
+   * Receives year.
+   */
   async holidays(year) {
     const response = await api.get('/provider/holidays', { params: { year } });
     return unwrap(response);
   },
+  /**
+   * Updates data through PATCH /provider/holidays. Returns the data inside the server response.
+   * Receives excludeAllHolidays, confirmExistingBookings.
+   */
   async updateHolidays(excludeAllHolidays, confirmExistingBookings = false) {
     const response = await api.patch('/provider/holidays', {
       exclude_all_holidays: excludeAllHolidays,

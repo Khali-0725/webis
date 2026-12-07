@@ -12,6 +12,10 @@ use Illuminate\Database\Seeder;
  */
 class CaviteBarangaySeeder extends Seeder
 {
+    /**
+     * Populates the database when Laravel runs this seeder. The calls below define the records or
+     * child seeders that are used.
+     */
     public function run(): void
     {
         $centers = [

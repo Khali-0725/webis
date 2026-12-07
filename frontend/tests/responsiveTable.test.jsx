@@ -1,3 +1,5 @@
+/** Exercises the responsive table behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';

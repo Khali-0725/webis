@@ -12,12 +12,18 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds payment records for automated tests using Laravel factories.
+ *
  * @extends Factory<Payment>
  */
 class PaymentFactory extends Factory
 {
     protected $model = Payment::class;
 
+    /**
+     * Returns default values for a new payment fixture. Laravel persists the fixture only when the
+     * caller requests creation.
+     */
     public function definition(): array
     {
         return [
@@ -33,6 +39,10 @@ class PaymentFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the cash state. The caller can build or save the resulting
+     * fixture.
+     */
     public function cash(): static
     {
         return $this->state(fn () => [
@@ -41,6 +51,10 @@ class PaymentFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the proof submitted state. The caller can build or save the
+     * resulting fixture.
+     */
     public function proofSubmitted(): static
     {
         return $this->state(fn () => [
@@ -49,6 +63,10 @@ class PaymentFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the verified state. The caller can build or save the
+     * resulting fixture.
+     */
     public function verified(): static
     {
         return $this->state(fn () => [
@@ -58,6 +76,10 @@ class PaymentFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the rejected state. The caller can build or save the
+     * resulting fixture.
+     */
     public function rejected(): static
     {
         return $this->state(fn () => [

@@ -19,6 +19,8 @@ class RoleAuthorizationTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * Prepares or reads access matrix data for this test suite.
+     *
      * @return array<string, array{0:string, 1:string, 2:int}>
      */
     public static function accessMatrix(): array
@@ -39,6 +41,9 @@ class RoleAuthorizationTest extends TestCase
         ];
     }
 
+    /**
+     * Checks that role groups are enforced.
+     */
     #[\PHPUnit\Framework\Attributes\DataProvider('accessMatrix')]
     public function test_role_groups_are_enforced(string $role, string $endpoint, int $expected): void
     {
@@ -49,6 +54,9 @@ class RoleAuthorizationTest extends TestCase
             ->assertStatus($expected);
     }
 
+    /**
+     * Checks that guests are refused on every protected group.
+     */
     public function test_guests_are_refused_on_every_protected_group(): void
     {
         foreach (['/api/client/ping', '/api/provider/ping', '/api/admin/ping'] as $endpoint) {
@@ -58,6 +66,9 @@ class RoleAuthorizationTest extends TestCase
         }
     }
 
+    /**
+     * Checks that a suspended user is refused even with the right role.
+     */
     public function test_a_suspended_user_is_refused_even_with_the_right_role(): void
     {
         $user = User::factory()->admin()->suspended()->create();
@@ -68,6 +79,9 @@ class RoleAuthorizationTest extends TestCase
             ->assertJsonPath('message', 'This account has been suspended.');
     }
 
+    /**
+     * Checks that a user cannot change their own role through mass assignment.
+     */
     public function test_a_user_cannot_change_their_own_role_through_mass_assignment(): void
     {
         $user = User::factory()->client()->create();

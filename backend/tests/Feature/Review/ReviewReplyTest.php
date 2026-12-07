@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests review reply test behavior with the application's test configuration.
+ */
 class ReviewReplyTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider cannot post or remove a reply but historical reply remains visible.
+     */
     public function test_provider_cannot_post_or_remove_a_reply_but_historical_reply_remains_visible(): void
     {
         $providerUser = User::factory()->provider()->create();
@@ -30,6 +36,9 @@ class ReviewReplyTest extends TestCase
         $this->assertSame($originalReply, $review->fresh()->provider_reply);
     }
 
+    /**
+     * Checks that a different provider has no reply endpoint either.
+     */
     public function test_a_different_provider_has_no_reply_endpoint_either(): void
     {
         $ownerProfile = ProviderProfile::factory()->create();

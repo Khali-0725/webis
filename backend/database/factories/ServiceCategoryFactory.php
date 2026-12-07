@@ -7,12 +7,18 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
+ * Builds service category records for automated tests using Laravel factories.
+ *
  * @extends Factory<ServiceCategory>
  */
 class ServiceCategoryFactory extends Factory
 {
     protected $model = ServiceCategory::class;
 
+    /**
+     * Returns default values for a new service category fixture. Laravel persists the fixture only
+     * when the caller requests creation.
+     */
     public function definition(): array
     {
         $name = fake()->unique()->words(2, true);
@@ -29,11 +35,19 @@ class ServiceCategoryFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the inactive state. The caller can build or save the
+     * resulting fixture.
+     */
     public function inactive(): static
     {
         return $this->state(fn () => ['is_active' => false]);
     }
 
+    /**
+     * Returns a factory configured for the with price range state. The caller can build or save
+     * the resulting fixture.
+     */
     public function withPriceRange(float $min, float $max): static
     {
         return $this->state(fn () => [

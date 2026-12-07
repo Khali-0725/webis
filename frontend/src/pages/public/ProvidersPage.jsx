@@ -1,3 +1,5 @@
+/** Implements the providers screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -8,6 +10,11 @@ import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { publicApi } from '@/services/api/publicApi';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Renders the providers screen. It calls publicApi.listBarangays and publicApi.listCategories,
+ * reads cached query results and their loading or error state, keeps the items matching its
+ * conditions.
+ */
 export default function ProvidersPage() {
   const { pathname } = useLocation();
   const providerPath = pathname.startsWith('/client/') ? '/client/providers' : '/providers';
@@ -34,11 +41,17 @@ export default function ProvidersPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.public.providers(params),
+    /**
+     * Loads the data associated with this query key. It calls publicApi.listProviders.
+     */
     queryFn: () => publicApi.listProviders(params),
   });
 
   const providers = data?.items ?? [];
 
+  /**
+   * Updates the filter. Receives patch.
+   */
   const updateFilter = (patch) => {
     if ('search' in patch) setSearch(patch.search);
     if ('barangay_id' in patch) setBarangayId(patch.barangay_id);

@@ -1,6 +1,10 @@
 // Single booking radius. Map circle and client-side guard both use this value.
 export const BOOKING_PIN_RADIUS_KM = 3;
 
+/**
+ * Handles is within booking pin range for booking pin range. Receives latitude, longitude,
+ * center.
+ */
 export function isWithinBookingPinRange(latitude, longitude, center) {
   if (center?.latitude == null || center?.longitude == null) return false;
   const values = [latitude, longitude, center.latitude, center.longitude].map(Number);

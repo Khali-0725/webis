@@ -6,16 +6,25 @@ use App\Services\ChatModerationService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+/**
+ * Tests chat moderation service test behavior with the application's test configuration.
+ */
 class ChatModerationServiceTest extends TestCase
 {
     private ChatModerationService $moderation;
 
+    /**
+     * Prepares this test’s fixtures or configuration after PHPUnit initializes the test case.
+     */
     protected function setUp(): void
     {
         parent::setUp();
         $this->moderation = new ChatModerationService();
     }
 
+    /**
+     * Checks that it blocks confirmed contact details and bypass phrases.
+     */
     #[DataProvider('blockedCorpus')]
     public function test_it_blocks_confirmed_contact_details_and_bypass_phrases(string $body): void
     {
@@ -24,6 +33,9 @@ class ChatModerationServiceTest extends TestCase
         $this->assertSame('blocked', $result['tier'], "Expected \"$body\" to be blocked.");
     }
 
+    /**
+     * Prepares or reads blocked corpus data for this test suite.
+     */
     public static function blockedCorpus(): array
     {
         return [
@@ -40,6 +52,9 @@ class ChatModerationServiceTest extends TestCase
         ];
     }
 
+    /**
+     * Checks that it blocks tagalog and english profanity.
+     */
     #[DataProvider('profanityCorpus')]
     public function test_it_blocks_tagalog_and_english_profanity(string $body): void
     {
@@ -49,6 +64,9 @@ class ChatModerationServiceTest extends TestCase
         $this->assertSame('profanity', $result['matched_rule']);
     }
 
+    /**
+     * Prepares or reads profanity corpus data for this test suite.
+     */
     public static function profanityCorpus(): array
     {
         return [
@@ -63,6 +81,9 @@ class ChatModerationServiceTest extends TestCase
         ];
     }
 
+    /**
+     * Checks that it warns on weak signals.
+     */
     #[DataProvider('warnedCorpus')]
     public function test_it_warns_on_weak_signals(string $body): void
     {
@@ -71,6 +92,9 @@ class ChatModerationServiceTest extends TestCase
         $this->assertSame('warned', $result['tier'], "Expected \"$body\" to be warned.");
     }
 
+    /**
+     * Prepares or reads warned corpus data for this test suite.
+     */
     public static function warnedCorpus(): array
     {
         return [
@@ -79,6 +103,9 @@ class ChatModerationServiceTest extends TestCase
         ];
     }
 
+    /**
+     * Checks that it allows clean messages and false positive guards.
+     */
     #[DataProvider('allowedCorpus')]
     public function test_it_allows_clean_messages_and_false_positive_guards(string $body): void
     {
@@ -87,6 +114,9 @@ class ChatModerationServiceTest extends TestCase
         $this->assertSame('allowed', $result['tier'], "Expected \"$body\" to be allowed.");
     }
 
+    /**
+     * Prepares or reads allowed corpus data for this test suite.
+     */
     public static function allowedCorpus(): array
     {
         return [

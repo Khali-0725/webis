@@ -24,6 +24,10 @@ use Illuminate\Support\Facades\Hash;
  */
 class DemoAccountSeeder extends Seeder
 {
+    /**
+     * Populates the database when Laravel runs this seeder. The calls below define the records or
+     * child seeders that are used.
+     */
     public function run(): void
     {
         $admin = $this->account('admin@webis.test', 'System', 'Administrator', UserRole::Admin);
@@ -37,6 +41,10 @@ class DemoAccountSeeder extends Seeder
         $this->command?->info('Demo accounts seeded. Password for all: password123');
     }
 
+    /**
+     * Handles account for demo account. It saves changes through the database or model layer.
+     * Receives $email, $firstName, $lastName, $role, $status.
+     */
     private function account(
         string $email,
         string $firstName,
@@ -106,6 +114,10 @@ class DemoAccountSeeder extends Seeder
         }
     }
 
+    /**
+     * Handles provider services for demo account. It reads matching records, saves changes through
+     * the database or model layer. Receives $profile.
+     */
     private function providerServices(ProviderProfile $profile): void
     {
         foreach ([

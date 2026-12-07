@@ -15,8 +15,14 @@ use App\Support\Realtime;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Implements messaging service logic used by the Laravel application.
+ */
 class MessagingService
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $moderation.
+     */
     public function __construct(private readonly ChatModerationService $moderation) {}
 
     /**
@@ -75,6 +81,8 @@ class MessagingService
     }
 
     /**
+     * Handles send for messaging. It groups changes in a database transaction, saves changes through the database or model layer. Receives $conversation, $sender, $body, $confirmOverride, $automated.
+     *
      * @return array{status: 'sent'|'blocked'|'requires_confirmation', message?: Message}
      */
     public function send(Conversation $conversation, User $sender, string $body, bool $confirmOverride = false, bool $automated = false): array
@@ -156,6 +164,9 @@ class MessagingService
         return $outcome;
     }
 
+    /**
+     * Handles automatic reply for messaging. Receives $conversation, $body.
+     */
     private function automaticReply(Conversation $conversation, string $body): ?string
     {
         $question = trim($body);
@@ -265,6 +276,10 @@ class MessagingService
         );
     }
 
+    /**
+     * Mark read. It groups changes in a database transaction, saves changes through the database
+     * or model layer. Receives $conversation, $reader.
+     */
     public function markRead(Conversation $conversation, User $reader): void
     {
         DB::transaction(function () use ($conversation, $reader) {
@@ -289,6 +304,9 @@ class MessagingService
         );
     }
 
+    /**
+     * Handles other participant id for messaging. Receives $conversation, $user.
+     */
     private function otherParticipantId(Conversation $conversation, User $user): int
     {
         return $conversation->client_id === $user->id
@@ -296,6 +314,9 @@ class MessagingService
             : $conversation->client_id;
     }
 
+    /**
+     * Finds the unread count used by messaging. Receives $user.
+     */
     public function unreadCountFor(User $user): int
     {
         return (int) $user->clientConversations()->sum('client_unread_count')
@@ -326,6 +347,8 @@ class MessagingService
     }
 
     /**
+     * Log violation. It saves changes through the database or model layer. Receives $conversation, $sender, $body, $result, $action, $message.
+     *
      * @param  array{tier: string, category: ?ViolationCategory, matched_rule: ?string, severity: mixed}  $result
      */
     private function logViolation(
@@ -348,6 +371,10 @@ class MessagingService
         ]);
     }
 
+    /**
+     * Handles bump unread for recipient for messaging. It saves changes through the database or
+     * model layer. Receives $conversation, $sender.
+     */
     private function bumpUnreadForRecipient(Conversation $conversation, User $sender): void
     {
         if ($conversation->client_id === $sender->id) {

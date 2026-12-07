@@ -6,8 +6,15 @@ use App\Enums\VerificationDocumentType;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Defines the verification provider fields included in JSON responses from the API.
+ */
 class VerificationProviderResource extends JsonResource
 {
+    /**
+     * Converts the verification provider model into an API response array. Fields and loaded
+     * relationships are selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         $documents = $this->verificationDocuments->sortByDesc('id')->values();

@@ -10,8 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * A plain pivot: no timestamps, no extra columns. The UNIQUE pair makes
  * re-saving the area set idempotent (Phase 4 uses a sync-style PUT).
  */
+/** Migration to create provider service areas table. Tables referenced: provider_service_areas. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_service_areas', function (Blueprint $table) {
@@ -26,6 +30,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_service_areas');

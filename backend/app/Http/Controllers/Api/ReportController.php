@@ -24,6 +24,10 @@ use Illuminate\Support\Facades\DB;
  */
 class ReportController extends Controller
 {
+    /**
+     * Lists report records for the caller. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $reports = Report::query()
@@ -34,6 +38,10 @@ class ReportController extends Controller
         return ApiResponse::paginated($reports, ReportResource::class);
     }
 
+    /**
+     * Returns the requested report record. It checks permission, returns the standard API
+     * response. Receives $request, $report.
+     */
     public function show(Request $request, Report $report): JsonResponse
     {
         $this->authorize('view', $report);
@@ -41,6 +49,11 @@ class ReportController extends Controller
         return ApiResponse::ok(new ReportResource($report));
     }
 
+    /**
+     * Creates a report record from the submitted input. It uses validated input, groups changes in
+     * a database transaction, locks rows while the transaction is active, reads matching records,
+     * saves changes through the database or model layer. Receives $request.
+     */
     public function store(StoreReportRequest $request): JsonResponse
     {
         try {
@@ -85,6 +98,11 @@ class ReportController extends Controller
         return ApiResponse::created(new ReportResource($report->fresh()), 'Report submitted.');
     }
 
+    /**
+     * Applies the requested report changes. It uses validated input, checks permission, saves
+     * changes through the database or model layer, returns the standard API response. Receives
+     * $request, $report.
+     */
     public function update(UpdateReportRequest $request, Report $report): JsonResponse
     {
         $this->authorize('update', $report);
@@ -94,6 +112,11 @@ class ReportController extends Controller
         return ApiResponse::ok(new ReportResource($report->fresh()), 'Report updated.');
     }
 
+    /**
+     * Removes the selected report record according to the model’s deletion rules. It checks
+     * permission, changes the record’s stored or archived state, returns the standard API
+     * response. Receives $request, $report.
+     */
     public function destroy(Request $request, Report $report): JsonResponse
     {
         $this->authorize('delete', $report);

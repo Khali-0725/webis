@@ -1,3 +1,5 @@
+/** Exercises the provider audit payment revision behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -12,6 +14,9 @@ vi.mock('@/services/api/paymentMethodApi', () => ({
   paymentMethodApi: { information: vi.fn(), saveInformation: vi.fn() },
 }));
 
+/**
+ * Renders the reason harness component.
+ */
 function ReasonHarness() {
   const [category, setCategory] = useState('');
   const [reason, setReason] = useState('');

@@ -14,9 +14,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles payment method API requests and returns responses to the React application.
+ */
 class PaymentMethodController extends Controller
 {
 
+    /**
+     * Returns the current payment information for the provider who owns the session.
+     * This response includes the decrypted account number and uses a private, no-store cache policy.
+     */
     public function information(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -24,6 +31,11 @@ class PaymentMethodController extends Controller
         return ApiResponse::ok($this->informationPayload($this->currentInformation($profile)))->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Validates the account holder, account number, and optional QR upload before saving.
+     * Locks the provider profile and updates or creates the current method. A booking that already
+     * references a prior method keeps that reference.
+     */
     public function saveInformation(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -79,11 +91,18 @@ class PaymentMethodController extends Controller
         return ApiResponse::ok($this->informationPayload($method), 'Payment information saved.')->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Finds the provider’s current supported payment method using default, active, and record order.
+     */
     private function currentInformation(\App\Models\ProviderProfile $profile): ?ProviderPaymentMethod
     {
         return $profile->paymentMethods()->supported()->orderByDesc('is_default')->orderByDesc('is_active')->latest('id')->first();
     }
 
+    /**
+     * Builds the owner-only response for the Payment Information form. Other booking and payment
+     * resources expose the masked reference instead of the full account number.
+     */
     private function informationPayload(?ProviderPaymentMethod $method): ?array
     {
         if (! $method) {
@@ -100,6 +119,10 @@ class PaymentMethodController extends Controller
         ];
     }
 
+    /**
+     * Lists payment method records for the caller. It reads matching records, returns the standard
+     * API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -108,6 +131,11 @@ class PaymentMethodController extends Controller
         return ApiResponse::ok(ProviderPaymentMethodResource::collection($methods));
     }
 
+    /**
+     * Creates a payment method record from the submitted input. It groups changes in a database
+     * transaction, reads matching records, saves changes through the database or model layer, uses
+     * the configured file storage, returns the standard API response. Receives $request.
+     */
     public function store(StorePaymentMethodRequest $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -131,6 +159,11 @@ class PaymentMethodController extends Controller
         return ApiResponse::created(new ProviderPaymentMethodResource($method->fresh()), 'Payment method added.');
     }
 
+    /**
+     * Applies the requested payment method changes. It checks permission, groups changes in a
+     * database transaction, saves changes through the database or model layer, uses the configured
+     * file storage, returns the standard API response. Receives $request, $method.
+     */
     public function update(UpdatePaymentMethodRequest $request, ProviderPaymentMethod $method): JsonResponse
     {
         $this->authorize('update', $method);
@@ -155,6 +188,10 @@ class PaymentMethodController extends Controller
         return ApiResponse::ok(new ProviderPaymentMethodResource($method->fresh()), 'Payment method updated.');
     }
 
+    /**
+     * Handles toggle for payment method. It checks permission, saves changes through the database
+     * or model layer, returns the standard API response. Receives $request, $method.
+     */
     public function toggle(Request $request, ProviderPaymentMethod $method): JsonResponse
     {
         $this->authorize('update', $method);
@@ -167,6 +204,10 @@ class PaymentMethodController extends Controller
         return ApiResponse::ok(new ProviderPaymentMethodResource($method->fresh()), 'Payment method updated.');
     }
 
+    /**
+     * Returns the requested payment method record. It checks permission, returns the standard API
+     * response. Receives $request, $method.
+     */
     public function show(Request $request, ProviderPaymentMethod $method): JsonResponse
     {
         $this->authorize('update', $method);

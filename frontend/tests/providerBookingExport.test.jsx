@@ -1,3 +1,5 @@
+/** Exercises the provider booking export behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,11 +19,17 @@ beforeEach(() => {
   bookingApi.list.mockResolvedValue({ items: [], meta: { last_page: 1 } });
 });
 
+/**
+ * Opens the export.
+ */
 async function openExport() {
   await userEvent.setup().click(screen.getByRole('button', { name: 'Export PDF' }));
   return within(await screen.findByRole('dialog', { name: 'Export booking records' }));
 }
 
+/**
+ * Selects the dates. Receives dialog, from, to.
+ */
 function selectDates(dialog, from, to) {
   fireEvent.change(dialog.getByLabelText(/Start Date/), { target: { value: from } });
   fireEvent.change(dialog.getByLabelText(/End Date/), { target: { value: to } });

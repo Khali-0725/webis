@@ -17,8 +17,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles availability API requests and returns responses to the React application.
+ */
 class AvailabilityController extends Controller
 {
+    /**
+     * Handles holidays for availability. It uses validated input, reads matching records, returns
+     * the standard API response. Receives $request.
+     */
     public function holidays(Request $request): JsonResponse
     {
         $year = (int) ($request->validate(['year' => ['nullable', 'integer', 'between:2026,2100']])['year'] ?? now('Asia/Manila')->year);
@@ -32,6 +39,11 @@ class AvailabilityController extends Controller
         ]);
     }
 
+    /**
+     * Update holidays. It uses validated input, reads matching records, saves changes through the
+     * database or model layer, records an audit entry, returns the standard API response. Receives
+     * $request.
+     */
     public function updateHolidays(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -53,6 +65,10 @@ class AvailabilityController extends Controller
         return ApiResponse::ok(['exclude_all_holidays' => $profile->exclude_all_holidays], 'Holiday preference updated. Existing bookings remain unchanged.');
     }
 
+    /**
+     * Handles rules for availability. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function rules(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -61,6 +77,11 @@ class AvailabilityController extends Controller
         return ApiResponse::ok(AvailabilityRuleResource::collection($rules));
     }
 
+    /**
+     * Update rules. It uses validated input, groups changes in a database transaction, locks rows
+     * while the transaction is active, reads matching records, saves changes through the database
+     * or model layer. Receives $request.
+     */
     public function updateRules(UpdateAvailabilityRulesRequest $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -95,6 +116,10 @@ class AvailabilityController extends Controller
         return ApiResponse::ok(AvailabilityRuleResource::collection($rules), 'Availability updated successfully.');
     }
 
+    /**
+     * Handles exceptions for availability. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function exceptions(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -103,6 +128,11 @@ class AvailabilityController extends Controller
         return ApiResponse::ok(AvailabilityExceptionResource::collection($exceptions));
     }
 
+    /**
+     * Handles store exception for availability. It uses validated input, reads matching records,
+     * saves changes through the database or model layer, changes the record’s stored or archived
+     * state, records an audit entry. Receives $request.
+     */
     public function storeException(StoreAvailabilityExceptionRequest $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -129,6 +159,11 @@ class AvailabilityController extends Controller
         return ApiResponse::created(new AvailabilityExceptionResource($exception), 'Exception saved.');
     }
 
+    /**
+     * Update exception. It uses validated input, checks permission, saves changes through the
+     * database or model layer, records an audit entry, returns the standard API response. Receives
+     * $request, $exception.
+     */
     public function updateException(UpdateAvailabilityExceptionRequest $request, ProviderAvailabilityException $exception): JsonResponse
     {
         $this->authorize('update', $exception);

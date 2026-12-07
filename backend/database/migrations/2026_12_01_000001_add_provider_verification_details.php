@@ -5,8 +5,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 
+/** Migration to add provider verification details. Tables referenced: provider_profiles, provider_verification_documents. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         if (! Schema::hasColumn('provider_profiles', 'service_category_id')) {
@@ -36,6 +40,9 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::table('provider_verification_documents', function (Blueprint $table) {

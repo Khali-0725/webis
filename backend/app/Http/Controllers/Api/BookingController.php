@@ -28,11 +28,19 @@ use Illuminate\Validation\Rule;
  */
 class BookingController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $bookingService,
+     * $stateMachine.
+     */
     public function __construct(
         private readonly BookingService $bookingService,
         private readonly BookingStateMachine $stateMachine,
     ) {}
 
+    /**
+     * Creates a booking record from the submitted input. It uses validated input, saves changes
+     * through the database or model layer, returns the standard API response. Receives $request.
+     */
     public function store(StoreBookingRequest $request): JsonResponse
     {
         $booking = $this->bookingService->create($request->user(), $request->validated());
@@ -40,6 +48,11 @@ class BookingController extends Controller
         return ApiResponse::created(new BookingResource($booking), 'Booking request sent.');
     }
 
+    /**
+     * Returns a page of bookings for the signed-in caller after applying search and filters.
+     * Derives client/provider scope from the account. Date bounds apply inclusively to scheduled dates.
+     * Admin and provider booking reports reuse this endpoint and its payment-status field.
+     */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -115,6 +128,11 @@ class BookingController extends Controller
         );
     }
 
+    /**
+     * Loads one booking after BookingPolicy grants access to the caller.
+     * Uses BookingResource for the main response and adds the exact location only when the location
+     * policy allows it.
+     */
     public function show(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('view', $booking);
@@ -130,6 +148,10 @@ class BookingController extends Controller
         return ApiResponse::ok($data);
     }
 
+    /**
+     * Returns the exact booking address and pin after policy authorization.
+     * The dedicated endpoint creates an audit entry for an administrator’s location access.
+     */
     public function location(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('viewLocation', $booking);
@@ -150,6 +172,9 @@ class BookingController extends Controller
         return ApiResponse::ok(new BookingLocationResource($location));
     }
 
+    /**
+     * Handles accept for booking. It checks permission. Receives $request, $booking.
+     */
     public function accept(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('accept', $booking);
@@ -159,6 +184,10 @@ class BookingController extends Controller
         return $this->respond($updated, 'Booking accepted.');
     }
 
+    /**
+     * Handles reject for booking. It uses validated input, checks permission. Receives $request,
+     * $booking.
+     */
     public function reject(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('reject', $booking);
@@ -170,6 +199,10 @@ class BookingController extends Controller
         return $this->respond($updated, 'Booking rejected.');
     }
 
+    /**
+     * Handles cancel for booking. It uses validated input, checks permission. Receives $request,
+     * $booking.
+     */
     public function cancel(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('cancel', $booking);
@@ -181,6 +214,9 @@ class BookingController extends Controller
         return $this->respond($updated, 'Booking cancelled.');
     }
 
+    /**
+     * Update status. It uses validated input, checks permission. Receives $request, $booking.
+     */
     public function updateStatus(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('updateStatus', $booking);
@@ -194,6 +230,10 @@ class BookingController extends Controller
         return $this->respond($updated, 'Booking status updated.');
     }
 
+    /**
+     * Applies the requested booking changes. It uses validated input, checks permission, saves
+     * changes through the database or model layer. Receives $request, $booking.
+     */
     public function update(UpdateBookingRequest $request, Booking $booking): JsonResponse
     {
         $this->authorize('update', $booking);
@@ -220,6 +260,10 @@ class BookingController extends Controller
         return ApiResponse::noContent('Booking moved to trash.');
     }
 
+    /**
+     * Restores an archived booking record. It checks permission, changes the record’s stored or
+     * archived state, records an audit entry. Receives $request, $booking.
+     */
     public function restore(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('restore', $booking);
@@ -235,6 +279,10 @@ class BookingController extends Controller
         return $this->respond($booking, 'Booking restored.');
     }
 
+    /**
+     * Handles respond for booking. It returns the standard API response. Receives $booking,
+     * $message.
+     */
     private function respond(Booking $booking, string $message): JsonResponse
     {
         return ApiResponse::ok(

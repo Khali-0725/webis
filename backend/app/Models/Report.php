@@ -28,6 +28,9 @@ class Report extends Model
         'details',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -55,16 +58,28 @@ class Report extends Model
         return $this->belongsTo(User::class, 'reporter_id')->withTrashed();
     }
 
+    /**
+     * Defines the reportable relationship to the related record selected by its stored type and
+     * ID. Eloquent can load it with this record or use it in a query.
+     */
     public function reportable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /**
+     * Defines the handled by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function handledByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
     }
 
+    /**
+     * Defines the provider violation relationship to the single row that references this record.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function providerViolation(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(ProviderViolation::class);

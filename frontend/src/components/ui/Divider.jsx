@@ -1,3 +1,8 @@
+/** Provides the reusable divider component used by SERBISYOLINK screens. */
+
+/**
+ * Renders the divider component. Receives children.
+ */
 export function Divider({ children }) {
   return (
     <div className="flex items-center gap-3" role="separator">

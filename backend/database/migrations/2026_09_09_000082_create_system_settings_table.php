@@ -9,8 +9,12 @@ use Illuminate\Support\Facades\Schema;
  * moderation thresholds, booking lead times). Values are JSON so scalars
  * and structures share one shape; `group` powers the settings UI.
  */
+/** Migration to create system settings table. Tables referenced: system_settings. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('system_settings', function (Blueprint $table) {
@@ -27,6 +31,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('system_settings');

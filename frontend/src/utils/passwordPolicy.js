@@ -1,3 +1,5 @@
+/** Collects password policy helpers so screens can reuse the same behavior. */
+
 import { z } from 'zod';
 
 export const passwordHint = 'Use at least 8 characters, including an uppercase letter, a number, and a special character.';

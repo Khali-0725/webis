@@ -8,8 +8,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use App\Rules\NoProfanity;
 
+/**
+ * Validates and authorizes incoming data for update user before it reaches the API controller.
+ */
 class UpdateUserRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         $actor = $this->user();
@@ -29,6 +35,10 @@ class UpdateUserRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Returns Laravel validation rules for user input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         $userId = $this->route('user')?->id;
@@ -44,6 +54,9 @@ class UpdateUserRequest extends FormRequest
         ];
     }
 
+    /**
+     * Returns replacement messages for selected validation errors shown to the caller.
+     */
     public function messages(): array
     {
         return [
@@ -51,6 +64,9 @@ class UpdateUserRequest extends FormRequest
         ];
     }
 
+    /**
+     * Normalizes selected request fields before Laravel applies the rules.
+     */
     protected function prepareForValidation(): void
     {
         $merge = [];

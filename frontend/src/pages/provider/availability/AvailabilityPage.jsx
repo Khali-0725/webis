@@ -1,3 +1,5 @@
+/** Implements the availability screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -25,6 +27,9 @@ const DAYS = [
 
 const DEFAULT_ROW = { enabled: false, start_time: '08:00', end_time: '17:00', slot_minutes: 60 };
 
+/**
+ * Builds the rows from rules. Receives rules.
+ */
 function buildRowsFromRules(rules) {
   const rows = DAYS.map(() => ({ ...DEFAULT_ROW }));
 
@@ -40,6 +45,11 @@ function buildRowsFromRules(rules) {
   return rows;
 }
 
+/**
+ * Renders the availability screen. It calls availabilityApi.holidays and
+ * availabilityApi.updateHolidays, reads cached query results and their loading or error state,
+ * tracks requests that change data.
+ */
 export default function AvailabilityPage() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState(null);
@@ -57,12 +67,22 @@ export default function AvailabilityPage() {
 
   const holidaysQuery = useQuery({ queryKey: ['provider', 'holidays', holidayYear], queryFn: () => availabilityApi.holidays(holidayYear) });
   const holidayMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls availabilityApi.updateHolidays.
+     * Receives enabled, confirmed.
+     */
     mutationFn: ({ enabled, confirmed }) => availabilityApi.updateHolidays(enabled, confirmed),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       setConfirmHolidays(false);
       queryClient.invalidateQueries({ queryKey: ['provider', 'holidays'] });
       setNotice({ tone: 'success', message: 'Holiday preference updated. Existing bookings remain in place.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => {
       if (error?.status === 409) setConfirmHolidays(true);
       else setNotice({ tone: 'error', message: error?.message ?? 'Could not update holiday preference.' });
@@ -87,26 +107,41 @@ export default function AvailabilityPage() {
 
   const rulesMutation = useMutation({
     mutationFn: availabilityApi.updateRules,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.provider.availabilityRules });
       setNotice({ tone: 'success', message: 'Weekly availability updated.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to update availability.' }),
   });
 
   const createExceptionMutation = useMutation({
     mutationFn: availabilityApi.createException,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.provider.availabilityExceptions });
       setExceptionDate('');
       setExceptionReason('');
       setNotice({ tone: 'success', message: 'Exception saved.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to save the exception.' }),
   });
 
   const deleteExceptionMutation = useMutation({
     mutationFn: availabilityApi.deleteException,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.provider.availabilityExceptions }),
   });
 
@@ -114,10 +149,16 @@ export default function AvailabilityPage() {
     return <LoadingState label="Loading availability…" className="mt-10" />;
   }
 
+  /**
+   * Updates the row. Receives index, patch.
+   */
   const updateRow = (index, patch) => {
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
 
+  /**
+   * Handles the rules submit. Receives event.
+   */
   const handleRulesSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -135,6 +176,9 @@ export default function AvailabilityPage() {
     rulesMutation.mutate(rules);
   };
 
+  /**
+   * Handles the exception submit. Receives event.
+   */
   const handleExceptionSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -327,6 +371,10 @@ export default function AvailabilityPage() {
   );
 }
 
+/**
+ * Renders the exception editor component. It calls availabilityApi.updateException, tracks
+ * requests that change data. Receives exception, onClose, onSaved.
+ */
 function ExceptionEditor({ exception, onClose, onSaved }) {
   const [closed, setClosed] = useState(Boolean(exception.is_closed));
   const [start, setStart] = useState(exception.start_time?.slice(0, 5) ?? '08:00');
@@ -334,6 +382,10 @@ function ExceptionEditor({ exception, onClose, onSaved }) {
   const [reason, setReason] = useState(exception.reason ?? '');
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls
+     * availabilityApi.updateException. Receives payload.
+     */
     mutationFn: (payload) => availabilityApi.updateException(exception.id, payload),
     onSuccess: onSaved,
   });

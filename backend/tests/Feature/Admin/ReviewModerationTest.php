@@ -7,10 +7,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests review moderation test behavior with the application's test configuration.
+ */
 class ReviewModerationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can hide archive and restore a review with history.
+     */
     public function test_admin_can_hide_archive_and_restore_a_review_with_history(): void
     {
         $admin = User::factory()->admin()->create();

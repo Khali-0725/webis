@@ -1,10 +1,18 @@
+/** Connects public operations to Laravel through the shared API client and response helpers. */
+
 import { api, unwrap, unwrapMeta } from '@/services/api/client';
 
 export const publicApi = {
+  /**
+   * Retrieves data through GET /announcement. Returns the data inside the server response.
+   */
   async announcement() {
     const response = await api.get('/announcement');
     return unwrap(response);
   },
+  /**
+   * Retrieves data through GET /faqs. Returns the data inside the server response.
+   */
   async faqs() {
     const response = await api.get('/faqs');
     return unwrap(response) ?? [];
@@ -44,6 +52,10 @@ export const publicApi = {
     const response = await api.get('/providers', { params });
     return { items: unwrap(response), meta: unwrapMeta(response) };
   },
+  /**
+   * Retrieves data through GET /providers-map. Returns the data inside the server response.
+   * Receives params.
+   */
   async providerMap(params = {}) {
     const response = await api.get('/providers-map', { params });
     return unwrap(response) ?? [];

@@ -30,6 +30,9 @@ class ProviderPaymentMethod extends Model
 
     protected $hidden = ['account_number'];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -49,6 +52,9 @@ class ProviderPaymentMethod extends Model
         return $query->whereIn('type', PaymentMethodType::supportedValues());
     }
 
+    /**
+     * Adds the active condition to an existing query. The caller decides when to run it.
+     */
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
@@ -63,6 +69,10 @@ class ProviderPaymentMethod extends Model
         return $this->belongsTo(ProviderProfile::class);
     }
 
+    /**
+     * Defines the payments relationship to the rows that reference this record. Eloquent can load
+     * it with this record or use it in a query.
+     */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);

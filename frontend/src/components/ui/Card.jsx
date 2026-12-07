@@ -1,5 +1,10 @@
+/** Provides the reusable card component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 
+/**
+ * Renders the card component. Receives title, action, className, bodyClassName, children.
+ */
 export function Card({ title, action, className, bodyClassName, children, ...props }) {
   return (
     <section className={cn('webis-card', className)} {...props}>
@@ -9,6 +14,9 @@ export function Card({ title, action, className, bodyClassName, children, ...pro
   );
 }
 
+/**
+ * Renders the card header component. Receives title, action, className.
+ */
 export function CardHeader({ title, action, className }) {
   return (
     <header className={cn('flex min-w-0 flex-wrap items-center justify-between gap-2 px-5 py-4', className)}>
@@ -18,6 +26,9 @@ export function CardHeader({ title, action, className }) {
   );
 }
 
+/**
+ * Renders the card body component. Receives className, children.
+ */
 export function CardBody({ className, children }) {
   return <div className={cn('min-w-0 px-5 pb-5', className)}>{children}</div>;
 }

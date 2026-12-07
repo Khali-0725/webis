@@ -1,3 +1,5 @@
+/** Provides the reusable location picker component used by SERBISYOLINK screens. */
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -20,8 +22,14 @@ const PIN_ICON = L.divIcon({
 
 const TANZA_CENTER = [14.3292, 120.8553];
 
+/**
+ * Handles click to place for location picker. Receives onPick.
+ */
 function ClickToPlace({ onPick }) {
   useMapEvents({
+    /**
+     * Handles click for location picker. Receives event.
+     */
     click(event) {
       onPick(event.latlng.lat, event.latlng.lng);
     },
@@ -30,6 +38,9 @@ function ClickToPlace({ onPick }) {
   return null;
 }
 
+/**
+ * Handles keep map sized for location picker. Receives latitude, longitude, suggestedCenter.
+ */
 function KeepMapSized({ latitude, longitude, suggestedCenter }) {
   const map = useMap();
   const suggestedLatitude = suggestedCenter?.latitude;
@@ -74,6 +85,9 @@ export function LocationPicker({
     [],
   );
 
+  /**
+   * Shares my location behavior with the calling component.
+   */
   const useMyLocation = () => {
     if (!navigator.geolocation) {
       onLocationError?.('Location access is not supported by this browser.');

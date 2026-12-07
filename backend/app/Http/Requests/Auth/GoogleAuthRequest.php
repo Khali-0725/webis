@@ -7,8 +7,14 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * Validates and authorizes incoming data for google auth before it reaches the API controller.
+ */
 class GoogleAuthRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         // Only guests may sign in - same rule as RegisterRequest/LoginRequest.
@@ -16,6 +22,8 @@ class GoogleAuthRequest extends FormRequest
     }
 
     /**
+     * Returns Laravel validation rules for google auth input. A failing rule prevents the controller action.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -33,6 +41,8 @@ class GoogleAuthRequest extends FormRequest
     }
 
     /**
+     * Returns replacement messages for selected validation errors shown to the caller.
+     *
      * @return array<string, string>
      */
     public function messages(): array

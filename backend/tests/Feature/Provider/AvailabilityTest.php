@@ -11,10 +11,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests availability test behavior with the application's test configuration.
+ */
 class AvailabilityTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads provider with profile data for this test suite.
+     */
     private function providerWithProfile(): array
     {
         $user = User::factory()->provider()->create();
@@ -23,6 +29,9 @@ class AvailabilityTest extends TestCase
         return [$user, $profile];
     }
 
+    /**
+     * Checks that provider can replace their weekly rules.
+     */
     public function test_provider_can_replace_their_weekly_rules(): void
     {
         [$user] = $this->providerWithProfile();
@@ -40,6 +49,9 @@ class AvailabilityTest extends TestCase
         $this->assertDatabaseCount('provider_availability_rules', 2);
     }
 
+    /**
+     * Checks that rule end time must be after start time.
+     */
     public function test_rule_end_time_must_be_after_start_time(): void
     {
         [$user] = $this->providerWithProfile();
@@ -53,6 +65,9 @@ class AvailabilityTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Checks that provider can create and delete an exception.
+     */
     public function test_provider_can_create_and_delete_an_exception(): void
     {
         [$user] = $this->providerWithProfile();
@@ -75,6 +90,9 @@ class AvailabilityTest extends TestCase
         $this->assertSoftDeleted('provider_availability_exceptions', ['id' => $exceptionId]);
     }
 
+    /**
+     * Checks that provider cannot delete another providers exception.
+     */
     public function test_provider_cannot_delete_another_providers_exception(): void
     {
         [, $ownerProfile] = $this->providerWithProfile();
@@ -91,6 +109,10 @@ class AvailabilityTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that holiday exclusion blocks new slots and requires confirmation for existing
+     * bookings.
+     */
     public function test_holiday_exclusion_blocks_new_slots_and_requires_confirmation_for_existing_bookings(): void
     {
         [$provider, $profile] = $this->providerWithProfile();

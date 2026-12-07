@@ -18,6 +18,8 @@ use Throwable;
 final class Realtime
 {
     /**
+     * Handles push for realtime. Receives $userIds, $scope, $meta.
+     *
      * @param  iterable<int|null>  $userIds  null entries are skipped
      * @param  'messages'|'bookings'|'payments'  $scope
      * @param  array<string, int|string>  $meta

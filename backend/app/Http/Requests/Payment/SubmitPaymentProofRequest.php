@@ -5,13 +5,24 @@ namespace App\Http\Requests\Payment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\File;
 
+/**
+ * Validates and authorizes incoming data for submit payment proof before it reaches the API
+ * controller.
+ */
 class SubmitPaymentProofRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return true;
     }
 
+    /**
+     * Returns Laravel validation rules for submit payment proof input. A failing rule prevents the
+     * controller action.
+     */
     public function rules(): array
     {
         return [

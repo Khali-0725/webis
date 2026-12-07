@@ -7,8 +7,15 @@ use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles notification API requests and returns responses to the React application.
+ */
 class NotificationController extends Controller
 {
+    /**
+     * Lists notification records for the caller. It reads matching records, returns the standard
+     * API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $notifications = $request->user()->notifications()->latest()
@@ -19,6 +26,10 @@ class NotificationController extends Controller
         ]);
     }
 
+    /**
+     * Mark read. It reads matching records, returns the standard API response. Receives $request,
+     * $notification.
+     */
     public function markRead(Request $request, string $notification): JsonResponse
     {
         $record = $request->user()->notifications()->findOrFail($notification);

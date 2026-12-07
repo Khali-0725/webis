@@ -5,8 +5,15 @@ namespace App\Policies;
 use App\Models\Payment;
 use App\Models\User;
 
+/**
+ * Checks whether the signed-in user may work with a payment record.
+ */
 class PaymentPolicy
 {
+    /**
+     * Returns whether the supplied user may view the payment record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function view(User $user, Payment $payment): bool
     {
         return $user->id === $payment->client_id
@@ -14,6 +21,10 @@ class PaymentPolicy
             || $user->isAdmin();
     }
 
+    /**
+     * Returns whether the supplied user may view receipt the payment record. Laravel uses the
+     * boolean to allow or reject the action.
+     */
     public function viewReceipt(User $user, Payment $payment): bool
     {
         return $user->id === $payment->client_id || $user->isAdmin();
@@ -28,6 +39,10 @@ class PaymentPolicy
         return $user->providerProfile?->id === $payment->provider_profile_id || $user->isAdmin();
     }
 
+    /**
+     * Returns whether the supplied user may reject the payment record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function reject(User $user, Payment $payment): bool
     {
         return $this->verify($user, $payment);
@@ -42,6 +57,10 @@ class PaymentPolicy
         return $user->isAdmin();
     }
 
+    /**
+     * Returns whether the supplied user may restore the payment record. Laravel uses the boolean
+     * to allow or reject the action.
+     */
     public function restore(User $user, Payment $payment): bool
     {
         return $user->isAdmin();

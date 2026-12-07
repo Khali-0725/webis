@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests suspension appeal test behavior with the application's test configuration.
+ */
 class SuspensionAppealTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that suspended user can submit one appeal and check status without full access.
+     */
     public function test_suspended_user_can_submit_one_appeal_and_check_status_without_full_access(): void
     {
         $admin = User::factory()->admin()->create();
@@ -28,6 +34,9 @@ class SuspensionAppealTest extends TestCase
         $this->actingAs($client)->getJson('/api/bookings')->assertUnauthorized();
     }
 
+    /**
+     * Checks that provider appeal notifies active admin and super admin.
+     */
     public function test_provider_appeal_notifies_active_admin_and_super_admin(): void
     {
         $admin = User::factory()->admin()->create();
@@ -50,6 +59,9 @@ class SuspensionAppealTest extends TestCase
         $this->assertSame('suspension.appeal_submitted', $superAdmin->notifications()->first()->data['event']);
     }
 
+    /**
+     * Checks that admin decision is audited and only current suspension is restored.
+     */
     public function test_admin_decision_is_audited_and_only_current_suspension_is_restored(): void
     {
         $admin = User::factory()->admin()->create();

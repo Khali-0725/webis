@@ -49,6 +49,9 @@ const PATHS = {
   eyeOff: 'M3 3l18 18M10.6 6.1c.5-.1.9-.1 1.4-.1 6.4 0 10 6 10 6a14 14 0 01-3.2 3.7M6.2 6.5A14 14 0 002 12s3.6 6 10 6c1.5 0 2.9-.3 4.1-.9M10 10a3 3 0 004 4',
 };
 
+/**
+ * Renders the icon component. Receives name, className, strokeWidth.
+ */
 export function Icon({ name, className = 'h-5 w-5', strokeWidth = 1.8 }) {
   const d = PATHS[name];
 

@@ -9,10 +9,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * Defines the report fields included in JSON responses from the API.
+ *
  * @mixin Report
  */
 class ReportResource extends JsonResource
 {
+    /**
+     * Converts the report model into an API response array. Fields and loaded relationships are
+     * selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

@@ -1,3 +1,5 @@
+/** Implements the review list screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -9,11 +11,18 @@ import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { reviewApi } from '@/services/api/reviewApi';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Renders the review list screen. It calls reviewApi.providerReviews, reads cached query
+ * results and their loading or error state.
+ */
 export default function ReviewListPage() {
   const [page, setPage] = useState(1);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.provider.reviews({ page }),
+    /**
+     * Loads the data associated with this query key. It calls reviewApi.providerReviews.
+     */
     queryFn: () => reviewApi.providerReviews({ page }),
   });
 

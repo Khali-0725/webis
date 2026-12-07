@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests analytics summary test behavior with the application's test configuration.
+ */
 class AnalyticsSummaryTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that summary counts match seeded data.
+     */
     public function test_summary_counts_match_seeded_data(): void
     {
         $admin = User::factory()->admin()->create();
@@ -26,6 +32,9 @@ class AnalyticsSummaryTest extends TestCase
         $this->assertEquals(2, $response->json('data.bookings.completed'));
     }
 
+    /**
+     * Checks that summary reports total earnings from verified payments only.
+     */
     public function test_summary_reports_total_earnings_from_verified_payments_only(): void
     {
         $admin = User::factory()->admin()->create();
@@ -40,6 +49,9 @@ class AnalyticsSummaryTest extends TestCase
         $this->assertEquals(1500, $response->json('data.payments.total_earnings'));
     }
 
+    /**
+     * Checks that earnings over time groups verified payments by day.
+     */
     public function test_earnings_over_time_groups_verified_payments_by_day(): void
     {
         $admin = User::factory()->admin()->create();
@@ -56,6 +68,9 @@ class AnalyticsSummaryTest extends TestCase
         $this->assertEquals(500, $rows[0]['total']);
     }
 
+    /**
+     * Checks that non admin is forbidden.
+     */
     public function test_non_admin_is_forbidden(): void
     {
         $client = User::factory()->client()->create();

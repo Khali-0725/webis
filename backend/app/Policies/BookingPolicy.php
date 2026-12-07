@@ -6,8 +6,15 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
 
+/**
+ * Checks whether the signed-in user may work with a booking record.
+ */
 class BookingPolicy
 {
+    /**
+     * Returns whether the supplied user may view the booking record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function view(User $user, Booking $booking): bool
     {
         return $user->id === $booking->client_id
@@ -33,11 +40,19 @@ class BookingPolicy
         return false;
     }
 
+    /**
+     * Returns whether the supplied user may accept the booking record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function accept(User $user, Booking $booking): bool
     {
         return $user->providerProfile?->id === $booking->provider_profile_id;
     }
 
+    /**
+     * Returns whether the supplied user may reject the booking record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function reject(User $user, Booking $booking): bool
     {
         return $this->accept($user, $booking);
@@ -56,6 +71,10 @@ class BookingPolicy
             || $user->isAdmin();
     }
 
+    /**
+     * Returns whether the supplied user may cancel the booking record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function cancel(User $user, Booking $booking): bool
     {
         return $user->id === $booking->client_id || $user->providerProfile?->id === $booking->provider_profile_id;
@@ -104,6 +123,10 @@ class BookingPolicy
             && ! in_array($booking->status, BookingStatus::slotBlocking(), true);
     }
 
+    /**
+     * Returns whether the supplied user may restore the booking record. Laravel uses the boolean
+     * to allow or reject the action.
+     */
     public function restore(User $user, Booking $booking): bool
     {
         return $user->isAdmin();

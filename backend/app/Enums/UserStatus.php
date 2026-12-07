@@ -13,6 +13,9 @@ enum UserStatus: string
     case Active = 'active';
     case Suspended = 'suspended';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -21,12 +24,17 @@ enum UserStatus: string
         };
     }
 
+    /**
+     * Evaluates can sign in using the allowed enum values.
+     */
     public function canSignIn(): bool
     {
         return $this === self::Active;
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

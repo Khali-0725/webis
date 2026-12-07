@@ -1,6 +1,11 @@
+/** Provides the reusable select component used by SERBISYOLINK screens. */
+
 import { forwardRef, useId } from 'react';
 import { cn } from '@/utils/cn';
 
+/**
+ * Handles field classes for select. Receives error.
+ */
 const fieldClasses = (error) =>
   cn(
     'w-full rounded-lg border bg-white px-3 text-sm text-ink placeholder:text-ink-soft',
@@ -8,6 +13,10 @@ const fieldClasses = (error) =>
     error ? 'border-red-400' : 'border-line',
   );
 
+/**
+ * Renders the field shell component. Receives label, required, error, hint, id, className,
+ * children.
+ */
 function FieldShell({ label, required, error, hint, id, className, children }) {
   return (
     <div className={cn('w-full', className)}>
@@ -33,6 +42,10 @@ function FieldShell({ label, required, error, hint, id, className, children }) {
 }
 
 /** A labelled `<select>` styled like `Input`. Pass `options` as [{value,label}]. */
+/**
+ * Renders the select component. Receives label, error, hint, options, className, id, required,
+ * children, ref.
+ */
 export const Select = forwardRef(function Select(
   { label, error, hint, options = [], className, id, required = false, children, ...props },
   ref,
@@ -62,6 +75,10 @@ export const Select = forwardRef(function Select(
 });
 
 /** A labelled `<textarea>` styled like `Input`. */
+/**
+ * Renders the textarea component. Receives label, error, hint, className, id, required, rows,
+ * ref.
+ */
 export const Textarea = forwardRef(function Textarea(
   { label, error, hint, className, id, required = false, rows = 3, ...props },
   ref,

@@ -19,6 +19,9 @@ use Illuminate\Http\Request;
  */
 class ReviewController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $reviews.
+     */
     public function __construct(private readonly ReviewService $reviews) {}
 
     /**
@@ -34,6 +37,11 @@ class ReviewController extends Controller
         return ApiResponse::ok($review ? new ReviewResource($review) : null);
     }
 
+    /**
+     * Creates a review record from the submitted input. It uses validated input, checks
+     * permission, saves changes through the database or model layer, returns the standard API
+     * response. Receives $request, $booking.
+     */
     public function store(StoreReviewRequest $request, Booking $booking): JsonResponse
     {
         $this->authorize('submitReview', $booking);

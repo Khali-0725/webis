@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * sees (e.g. "**** 4567") - full credentials stay with the provider.
  * `qr_image_path` points at the private disk.
  */
+/** Migration to create provider payment methods table. Tables referenced: provider_payment_methods. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_payment_methods', function (Blueprint $table) {
@@ -37,6 +41,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_payment_methods');

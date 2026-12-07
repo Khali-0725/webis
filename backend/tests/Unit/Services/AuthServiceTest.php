@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
+/**
+ * Tests auth service test behavior with the application's test configuration.
+ */
 class AuthServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -19,6 +22,9 @@ class AuthServiceTest extends TestCase
     private AuthService $auth;
     private Request $request;
 
+    /**
+     * Prepares this test’s fixtures or configuration after PHPUnit initializes the test case.
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,6 +34,9 @@ class AuthServiceTest extends TestCase
         $this->request->setLaravelSession(app("session.store"));
     }
 
+    /**
+     * Checks that register creates user.
+     */
     public function test_register_creates_user(): void
     {
         $data = [
@@ -47,6 +56,9 @@ class AuthServiceTest extends TestCase
         Event::assertDispatched(Registered::class); // Verify the event was triggered
     }
 
+    /**
+     * Checks that login success.
+     */
     public function test_login_success(): void
     {
         $password = "password123";
@@ -62,6 +74,9 @@ class AuthServiceTest extends TestCase
         $this->assertEquals($user->id, Auth::id());
     }
 
+    /**
+     * Checks that login fails with invalid credentials.
+     */
     public function test_login_fails_with_invalid_credentials(): void
     {
         $user = User::factory()->create([
@@ -72,6 +87,9 @@ class AuthServiceTest extends TestCase
         $this->auth->login($this->request, $user->email, "wrong-password");
     }
 
+    /**
+     * Checks that login fails for suspended account.
+     */
     public function test_login_fails_for_suspended_account(): void
     {
         $password = "password123";
@@ -87,6 +105,9 @@ class AuthServiceTest extends TestCase
         $this->assertFalse(Auth::check());
     }
 
+    /**
+     * Checks that logout clears session.
+     */
     public function test_logout_clears_session(): void
     {
         $user = User::factory()->create();

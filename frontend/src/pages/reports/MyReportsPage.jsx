@@ -1,3 +1,5 @@
+/** Implements the my reports screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -29,13 +31,22 @@ export default function MyReportsPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['reports', 'mine', { page }],
+    /**
+     * Loads the data associated with this query key. It calls reportApi.list.
+     */
     queryFn: () => reportApi.list({ page }),
   });
 
+  /**
+   * Handles invalidate for my reports. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['reports', 'mine'] });
 
   const withdrawMutation = useMutation({
     mutationFn: reportApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingWithdraw(null);
@@ -133,11 +144,18 @@ export default function MyReportsPage() {
   );
 }
 
+/**
+ * Renders the report editor component. It calls reportApi.update, tracks requests that change
+ * data. Receives report, onClose, onSaved.
+ */
 function ReportEditor({ report, onClose, onSaved }) {
   const [reason, setReason] = useState(report.reason);
   const [details, setDetails] = useState(report.details ?? '');
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls reportApi.update.
+     */
     mutationFn: () => reportApi.update(report.id, { reason, details: details || null }),
     onSuccess: onSaved,
   });

@@ -1,3 +1,5 @@
+/** Collects pdf downloads helpers so screens can reuse the same behavior. */
+
 import { jsPDF } from 'jspdf';
 
 const LEFT = 16;
@@ -5,15 +7,24 @@ const RIGHT = 194;
 const BOTTOM = 279;
 const LINE = 5;
 
+/**
+ * Handles pdf value for pdf downloads. Receives value.
+ */
 const pdfValue = (value) => String(value ?? '—')
   .replaceAll('₱', 'PHP ')
   .replace(/[—–·]/g, '-');
 
+/**
+ * Handles amount for pdf downloads. Receives value.
+ */
 const amount = (value) => `PHP ${Number(value || 0).toLocaleString('en-PH', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })}`;
 
+/**
+ * Draws a report title and subtitle and returns the position where the table can begin.
+ */
 function heading(doc, title, subtitle, right = RIGHT) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
@@ -26,6 +37,10 @@ function heading(doc, title, subtitle, right = RIGHT) {
   return 43;
 }
 
+/**
+ * Wraps each cell to its column width and draws the row at the supplied vertical position.
+ * Starts a new page if the row will not fit. Returns the position below the drawn row.
+ */
 function row(doc, cells, widths, y, header = false, { right = RIGHT, bottom = BOTTOM } = {}) {
   doc.setFont('helvetica', header ? 'bold' : 'normal');
   doc.setFontSize(9);
@@ -49,6 +64,10 @@ function row(doc, cells, widths, y, header = false, { right = RIGHT, bottom = BO
   return y + height;
 }
 
+/**
+ * Creates the receipt pdf. It builds a PDF document with jsPDF. Receives receipt, fields,
+ * designation.
+ */
 export function createReceiptPdf(receipt, fields, designation) {
   const doc = new jsPDF();
   let y = heading(doc, 'SERBISYOLINK Payment Receipt', receipt.receipt_id || 'Payment record');
@@ -70,6 +89,10 @@ export function createReceiptPdf(receipt, fields, designation) {
   return doc;
 }
 
+/**
+ * Creates the earnings pdf. It builds a PDF document with jsPDF. Receives summary,
+ * transactions, from, to.
+ */
 export function createEarningsPdf(summary, transactions, from, to) {
   const doc = new jsPDF();
   let y = heading(doc, 'SERBISYOLINK Earnings Report', `${summary.provider_name} | ${from || 'All dates'} to ${to || 'Present'}`);
@@ -106,6 +129,11 @@ export function createEarningsPdf(summary, transactions, from, to) {
   return doc;
 }
 
+/**
+ * Builds a landscape Booking Records PDF from the rows already returned by the booking API.
+ * Includes the approved date range and the Philippine report date. Long values wrap inside their
+ * columns, and each page has column headings and a page number. Returns the jsPDF document.
+ */
 export function createBookingRecordsPdf(bookings, from, to) {
   const doc = new jsPDF({ orientation: 'landscape' });
   const layout = { right: doc.internal.pageSize.getWidth() - LEFT, bottom: doc.internal.pageSize.getHeight() - 18 };

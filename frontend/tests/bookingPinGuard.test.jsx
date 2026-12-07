@@ -1,3 +1,5 @@
+/** Exercises the booking pin guard behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route, Routes } from 'react-router-dom';
 import { screen } from '@testing-library/react';
@@ -7,6 +9,9 @@ import { publicApi } from '@/services/api/publicApi';
 import { makeUser, renderWithProviders, resetSession, setSession } from './utils';
 
 vi.mock('@/components/map/LocationPicker', () => ({
+  /**
+   * Renders the location picker component. Receives onChange, latitude, suggestedCenter.
+   */
   LocationPicker: ({ onChange, latitude, suggestedCenter }) => (
     <div>
       <button type="button" onClick={() => onChange(39.9, 116.4)}>Pin China</button>

@@ -11,6 +11,11 @@ use Symfony\Component\HttpFoundation\Response;
 /** Checks account state and browser inactivity independently of API polling. */
 class EnforceAccountSession
 {
+    /**
+     * Handles the incoming request or command. It reads matching records, records an audit entry,
+     * returns the standard API response, passes eligible requests to the next middleware or
+     * controller. Receives $request, $next.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->is('api/auth/login', 'api/auth/google', 'api/auth/register', 'api/auth/logout', 'api/appeals', 'api/appeals/status')) {

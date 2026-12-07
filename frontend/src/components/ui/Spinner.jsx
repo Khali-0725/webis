@@ -1,5 +1,10 @@
+/** Provides the reusable spinner component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 
+/**
+ * Renders the spinner component. Receives className, label.
+ */
 export function Spinner({ className, label = 'Loading' }) {
   return (
     <svg

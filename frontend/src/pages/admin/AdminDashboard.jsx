@@ -1,3 +1,5 @@
+/** Implements the admin dashboard screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ApiStatusCard } from '@/components/layout/ApiStatusCard';
@@ -16,6 +18,10 @@ const QUICK_LINKS = [
   { to: '/admin/reports', label: 'User reports', icon: 'clipboard' },
 ];
 
+/**
+ * Renders the admin dashboard component. It calls analyticsApi.summary, reads cached query
+ * results and their loading or error state.
+ */
 export default function AdminDashboard() {
   const { user } = useAuth();
 

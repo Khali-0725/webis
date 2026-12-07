@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * pure history (audit_logs, booking_status_histories) are deliberately not
  * included - they must never be hideable.
  */
+/** Migration to add soft deletes across system. */
 return new class extends Migration
 {
     private const TABLES = [
@@ -23,6 +24,9 @@ return new class extends Migration
         'provider_availability_exceptions',
     ];
 
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         foreach (self::TABLES as $table) {
@@ -32,6 +36,9 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         foreach (self::TABLES as $table) {

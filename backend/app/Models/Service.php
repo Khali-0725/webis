@@ -31,6 +31,9 @@ class Service extends Model
         'is_active',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -53,6 +56,9 @@ class Service extends Model
         return $query->where('is_active', true);
     }
 
+    /**
+     * Adds the published condition to an existing query. The caller decides when to run it.
+     */
     public function scopePublished($query)
     {
         return $query->whereNotNull('published_at');
@@ -76,11 +82,19 @@ class Service extends Model
         return $this->belongsTo(ProviderProfile::class);
     }
 
+    /**
+     * Defines the category relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(ServiceCategory::class, 'service_category_id')->withTrashed();
     }
 
+    /**
+     * Defines the bookings relationship to the rows that reference this record. Eloquent can load
+     * it with this record or use it in a query.
+     */
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);

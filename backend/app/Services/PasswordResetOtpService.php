@@ -13,8 +13,15 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
+/**
+ * Implements password reset otp service logic used by the Laravel application.
+ */
 class PasswordResetOtpService
 {
+    /**
+     * Creates or refreshes the reset challenge for an eligible account found by email.
+     * Stores a hash of the short code with an expiry and sends the code by notification.
+     */
     public function request(string $email): void
     {
         $email = strtolower(trim($email));
@@ -40,6 +47,10 @@ class PasswordResetOtpService
         });
     }
 
+    /**
+     * Checks the submitted code against the current challenge and records incorrect attempts.
+     * On success, stores a hash of a temporary grant and returns the original grant to the caller.
+     */
     public function verify(string $email, string $code): string
     {
         $email = strtolower(trim($email));
@@ -69,6 +80,11 @@ class PasswordResetOtpService
         }) ?: throw DomainException::unprocessable('Invalid or expired code. Request a new one.');
     }
 
+    /**
+     * Uses the email and temporary grant to authorize a password reset.
+     * Saves the new password hash, deletes reset challenges and database sessions, and records the
+     * provider activity where applicable. Sends confirmation after the transaction commits.
+     */
     public function reset(string $email, string $grant, string $password): void
     {
         $email = strtolower(trim($email));

@@ -9,8 +9,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/** Migration to add target user to reports table. Tables referenced: reports, users, provider_profiles, services, bookings. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::table('reports', function (Blueprint $table) {
@@ -52,6 +56,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Supports this migration by processing target user id.
+     */
     private function targetUserId(object $report): ?int
     {
         if ($report->reportable_type === User::class) {
@@ -83,6 +90,9 @@ return new class extends Migration
         return null;
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::table('reports', function (Blueprint $table) {

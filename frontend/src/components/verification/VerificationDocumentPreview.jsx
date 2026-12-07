@@ -1,9 +1,16 @@
+/** Provides the reusable verification document preview component used by SERBISYOLINK screens. */
+
 import { useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Modal } from '@/components/ui/Modal';
 import { LoadingState } from '@/components/ui/States';
 import { verificationApi } from '@/services/api/verificationApi';
 
+/**
+ * Renders the verification document preview component. It calls
+ * verificationApi.previewDocument, creates a temporary browser URL for a file. Receives
+ * document, onClose.
+ */
 export function VerificationDocumentPreview({ document, onClose }) {
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);

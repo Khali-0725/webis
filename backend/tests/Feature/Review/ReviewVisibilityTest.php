@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests review visibility test behavior with the application's test configuration.
+ */
 class ReviewVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider cannot hide or unhide a client review.
+     */
     public function test_provider_cannot_hide_or_unhide_a_client_review(): void
     {
         $providerUser = User::factory()->provider()->create();

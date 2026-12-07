@@ -11,11 +11,16 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
+/**
+ * Tests registration test behavior with the application's test configuration.
+ */
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
+     * Prepares or reads payload data for this test suite. Receives $overrides.
+     *
      * @return array<string, mixed>
      */
     private function payload(array $overrides = []): array
@@ -32,6 +37,9 @@ class RegistrationTest extends TestCase
         ], $overrides);
     }
 
+    /**
+     * Checks that registration succeeds even if the verification email fails to send.
+     */
     public function test_registration_succeeds_even_if_the_verification_email_fails_to_send(): void
     {
         // Simulates a mail-provider failure (e.g. a rejected send) - the
@@ -47,6 +55,9 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'juan@example.com']);
     }
 
+    /**
+     * Checks that a visitor can register as a client.
+     */
     public function test_a_visitor_can_register_as_a_client(): void
     {
         $this->postJson('/api/auth/register', $this->payload())
@@ -61,6 +72,9 @@ class RegistrationTest extends TestCase
         $this->assertSame(UserStatus::Active, $user->status);
     }
 
+    /**
+     * Checks that a visitor can register as a provider.
+     */
     public function test_a_visitor_can_register_as_a_provider(): void
     {
         $this->postJson('/api/auth/register', $this->payload([
@@ -75,12 +89,18 @@ class RegistrationTest extends TestCase
         $this->assertSame('1', $profile->agreement_version);
     }
 
+    /**
+     * Checks that provider registration requires agreement.
+     */
     public function test_provider_registration_requires_agreement(): void
     {
         $this->postJson('/api/auth/register', $this->payload(['role' => 'provider']))
             ->assertUnprocessable()->assertJsonValidationErrors('accepted_provider_agreement');
     }
 
+    /**
+     * Checks that password missing a required character is rejected.
+     */
     public function test_password_missing_a_required_character_is_rejected(): void
     {
         foreach (['password123!', 'PasswordAbc!', 'Password123'] as $password) {
@@ -90,6 +110,9 @@ class RegistrationTest extends TestCase
         }
     }
 
+    /**
+     * Checks that passwords are hashed and never returned.
+     */
     public function test_passwords_are_hashed_and_never_returned(): void
     {
         $response = $this->postJson('/api/auth/register', $this->payload());
@@ -101,6 +124,9 @@ class RegistrationTest extends TestCase
         $this->assertArrayNotHasKey('password', $response->json('data'));
     }
 
+    /**
+     * Checks that a visitor cannot register as an admin.
+     */
     public function test_a_visitor_cannot_register_as_an_admin(): void
     {
         $this->postJson('/api/auth/register', $this->payload([
@@ -114,6 +140,9 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'attacker@example.com']);
     }
 
+    /**
+     * Checks that registration rejects a duplicate email.
+     */
     public function test_registration_rejects_a_duplicate_email(): void
     {
         User::factory()->create(['email' => 'taken@example.com']);
@@ -123,6 +152,9 @@ class RegistrationTest extends TestCase
             ->assertJsonValidationErrors('email');
     }
 
+    /**
+     * Checks that registration rejects a weak password.
+     */
     public function test_registration_rejects_a_weak_password(): void
     {
         $this->postJson('/api/auth/register', $this->payload([
@@ -131,6 +163,9 @@ class RegistrationTest extends TestCase
         ]))->assertStatus(422)->assertJsonValidationErrors('password');
     }
 
+    /**
+     * Checks that registration rejects profanity in display name.
+     */
     public function test_registration_rejects_profanity_in_display_name(): void
     {
         $this->postJson('/api/auth/register', $this->payload([
@@ -143,6 +178,9 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'bad-name@example.com']);
     }
 
+    /**
+     * Checks that registration rejects a mismatched confirmation.
+     */
     public function test_registration_rejects_a_mismatched_confirmation(): void
     {
         $this->postJson('/api/auth/register', $this->payload([
@@ -150,6 +188,9 @@ class RegistrationTest extends TestCase
         ]))->assertStatus(422)->assertJsonValidationErrors('password');
     }
 
+    /**
+     * Checks that registration rejects an invalid philippine mobile number.
+     */
     public function test_registration_rejects_an_invalid_philippine_mobile_number(): void
     {
         $this->postJson('/api/auth/register', $this->payload(['phone' => '12345']))
@@ -157,6 +198,9 @@ class RegistrationTest extends TestCase
             ->assertJsonValidationErrors('phone');
     }
 
+    /**
+     * Checks that registration rejects country code and formatted mobile numbers.
+     */
     public function test_registration_rejects_country_code_and_formatted_mobile_numbers(): void
     {
         foreach (['+639171234567', '0917 123 4567', '0917-123-4567'] as $phone) {
@@ -167,6 +211,9 @@ class RegistrationTest extends TestCase
         }
     }
 
+    /**
+     * Checks that registration requires accepting the terms.
+     */
     public function test_registration_requires_accepting_the_terms(): void
     {
         $this->postJson('/api/auth/register', $this->payload(['accepted_terms' => false]))
@@ -174,6 +221,9 @@ class RegistrationTest extends TestCase
             ->assertJsonValidationErrors('accepted_terms');
     }
 
+    /**
+     * Checks that a signed in user cannot register another account.
+     */
     public function test_a_signed_in_user_cannot_register_another_account(): void
     {
         $this->actingAs(User::factory()->create())

@@ -21,6 +21,9 @@ class BookingLocation extends Model
         'landmark_notes',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -38,6 +41,10 @@ class BookingLocation extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    /**
+     * Defines the barangay relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);

@@ -13,10 +13,16 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Tests verification document test behavior with the application's test configuration.
+ */
 class VerificationDocumentTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider can upload verification document.
+     */
     public function test_provider_can_upload_verification_document(): void
     {
         Storage::fake('local');
@@ -36,6 +42,9 @@ class VerificationDocumentTest extends TestCase
         $response->assertJsonPath('message', 'Document uploaded successfully.');
     }
 
+    /**
+     * Checks that replacing required document reopens review and restricts business access.
+     */
     public function test_replacing_required_document_reopens_review_and_restricts_business_access(): void
     {
         Storage::fake('local');
@@ -69,6 +78,9 @@ class VerificationDocumentTest extends TestCase
         $this->actingAs($provider)->getJson('/api/bookings')->assertForbidden();
     }
 
+    /**
+     * Checks that legacy optional document does not revoke approved status.
+     */
     public function test_legacy_optional_document_does_not_revoke_approved_status(): void
     {
         Storage::fake('local');
@@ -83,6 +95,9 @@ class VerificationDocumentTest extends TestCase
         $this->assertEquals(VerificationStatus::Approved, $profile->fresh()->verification_status);
     }
 
+    /**
+     * Checks that provider can submit certificate and portfolio documents.
+     */
     public function test_provider_can_submit_certificate_and_portfolio_documents(): void
     {
         Storage::fake('local');

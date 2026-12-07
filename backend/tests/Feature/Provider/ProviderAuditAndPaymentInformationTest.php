@@ -9,10 +9,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
+/**
+ * Tests provider audit and payment information test behavior with the application's test
+ * configuration.
+ */
 class ProviderAuditAndPaymentInformationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider audit includes own decisions and never another providers records.
+     */
     public function test_provider_audit_includes_own_decisions_and_never_another_providers_records(): void
     {
         $provider = User::factory()->provider()->create();
@@ -40,6 +47,9 @@ class ProviderAuditAndPaymentInformationTest extends TestCase
         $response->assertDontSee($admin->full_name);
     }
 
+    /**
+     * Checks that payment information is owner only encrypted and editable.
+     */
     public function test_payment_information_is_owner_only_encrypted_and_editable(): void
     {
         $owner = User::factory()->provider()->create();

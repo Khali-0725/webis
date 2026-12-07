@@ -6,10 +6,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * Defines the provider work experience fields included in JSON responses from the API.
+ *
  * @mixin \App\Models\ProviderWorkExperience
  */
 class ProviderWorkExperienceResource extends JsonResource
 {
+    /**
+     * Converts the provider work experience model into an API response array. Fields and loaded
+     * relationships are selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

@@ -17,8 +17,17 @@ use Illuminate\Support\Facades\Gate;
  */
 class ChatViolationService
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $suspensions.
+     */
     public function __construct(private readonly AccountSuspensionService $suspensions) {}
 
+    /**
+     * Handles action for chat violation. It checks permission, groups changes in a database
+     * transaction, locks rows while the transaction is active, reads matching records, saves
+     * changes through the database or model layer. Receives $violation, $admin, $action,
+     * $suspension, $request.
+     */
     public function action(ChatViolation $violation, User $admin, string $action, array $suspension = [], ?Request $request = null): ChatViolation
     {
         return DB::transaction(function () use ($violation, $admin, $action, $suspension, $request) {

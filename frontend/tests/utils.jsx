@@ -1,8 +1,13 @@
+/** Exercises the utils behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
 
+/**
+ * Builds the user. Receives overrides.
+ */
 export function makeUser(overrides = {}) {
   return {
     id: 1,
@@ -32,10 +37,16 @@ export function setSession(user) {
   }
 }
 
+/**
+ * Resets the session.
+ */
 export function resetSession() {
   useAuthStore.setState({ user: null, status: 'idle' });
 }
 
+/**
+ * Renders the with providers. Receives ui.
+ */
 export function renderWithProviders(ui, { route = '/', client } = {}) {
   const queryClient =
     client ??

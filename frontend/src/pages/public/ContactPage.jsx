@@ -1,3 +1,5 @@
+/** Implements the contact screen and connects its controls to the relevant data and actions. */
+
 import { Icon } from '@/components/ui/Icon';
 
 const CHANNELS = [
@@ -21,6 +23,9 @@ const CHANNELS = [
   },
 ];
 
+/**
+ * Renders the contact screen.
+ */
 export default function ContactPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">

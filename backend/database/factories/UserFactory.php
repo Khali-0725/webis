@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
+ * Builds user records for automated tests using Laravel factories.
+ *
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
  */
 class UserFactory extends Factory
@@ -30,6 +32,8 @@ class UserFactory extends Factory
     }
 
     /**
+     * Returns default values for a new user fixture. Laravel persists the fixture only when the caller requests creation.
+     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -48,31 +52,55 @@ class UserFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the client state. The caller can build or save the
+     * resulting fixture.
+     */
     public function client(): static
     {
         return $this->state(fn () => ['role' => UserRole::Client]);
     }
 
+    /**
+     * Returns a factory configured for the provider state. The caller can build or save the
+     * resulting fixture.
+     */
     public function provider(): static
     {
         return $this->state(fn () => ['role' => UserRole::Provider]);
     }
 
+    /**
+     * Returns a factory configured for the admin state. The caller can build or save the resulting
+     * fixture.
+     */
     public function admin(): static
     {
         return $this->state(fn () => ['role' => UserRole::Admin]);
     }
 
+    /**
+     * Returns a factory configured for the super admin state. The caller can build or save the
+     * resulting fixture.
+     */
     public function superAdmin(): static
     {
         return $this->state(fn () => ['role' => UserRole::SuperAdmin]);
     }
 
+    /**
+     * Returns a factory configured for the suspended state. The caller can build or save the
+     * resulting fixture.
+     */
     public function suspended(): static
     {
         return $this->state(fn () => ['status' => UserStatus::Suspended]);
     }
 
+    /**
+     * Returns a factory configured for the unverified state. The caller can build or save the
+     * resulting fixture.
+     */
     public function unverified(): static
     {
         return $this->state(fn () => ['email_verified_at' => null]);

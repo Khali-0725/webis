@@ -1,3 +1,5 @@
+/** Provides the reusable decision reason fields component used by SERBISYOLINK screens. */
+
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 
@@ -21,6 +23,10 @@ export const APPEAL_REASONS = [
   ['insufficient_evidence', 'Insufficient evidence to overturn the decision'], ['decision_upheld', 'Original decision upheld'],
 ];
 
+/**
+ * Renders the decision reason fields component. Receives category, onCategory, reason,
+ * onReason, options, maxLength.
+ */
 export function DecisionReasonFields({ category, onCategory, reason, onReason, options = ACCOUNT_REASONS, maxLength = 1000 }) {
   return (
     <>

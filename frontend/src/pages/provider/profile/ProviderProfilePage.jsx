@@ -1,3 +1,5 @@
+/** Implements the provider profile screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -27,11 +29,19 @@ const EMPTY_WORK_EXPERIENCE_FORM = {
   is_current: false,
 };
 
+/**
+ * Formats the month year. Receives dateString.
+ */
 function formatMonthYear(dateString) {
   if (!dateString) return '';
   return new Date(`${dateString}T00:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+/**
+ * Renders the provider profile screen. It calls providerApi.getMyProfile and
+ * publicApi.listBarangays, reads cached query results and their loading or error state, tracks
+ * requests that change data.
+ */
 export default function ProviderProfilePage() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState(null);
@@ -75,28 +85,46 @@ export default function ProviderProfilePage() {
 
   const profileMutation = useMutation({
     mutationFn: providerApi.updateMyProfile,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.provider.profile });
       setNotice({ tone: 'success', message: 'Profile updated successfully.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to update profile.' }),
   });
 
   const skillsMutation = useMutation({
     mutationFn: providerApi.updateMySkills,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.provider.profile });
       setNotice({ tone: 'success', message: 'Skills updated successfully.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to update skills.' }),
   });
 
   const serviceAreasMutation = useMutation({
     mutationFn: providerApi.updateMyServiceAreas,
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.provider.profile });
       setNotice({ tone: 'success', message: 'Service areas updated successfully.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to update service areas.' }),
   });
 
@@ -105,21 +133,34 @@ export default function ProviderProfilePage() {
     queryFn: providerApi.listMyWorkExperiences,
   });
 
+  /**
+   * Handles invalidate work experiences for provider profile. It marks related queries for
+   * refresh.
+   */
   const invalidateWorkExperiences = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.provider.workExperiences });
 
   const createWorkExperienceMutation = useMutation({
     mutationFn: providerApi.createWorkExperience,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidateWorkExperiences();
       setWeForm(EMPTY_WORK_EXPERIENCE_FORM);
       setNotice({ tone: 'success', message: 'Work experience added.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setNotice({ tone: 'error', message: error?.message ?? 'Failed to add work experience.' }),
   });
 
   const deleteWorkExperienceMutation = useMutation({
     mutationFn: providerApi.deleteWorkExperience,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidateWorkExperiences();
       setPendingDeleteExperience(null);
@@ -135,6 +176,9 @@ export default function ProviderProfilePage() {
     return <ErrorState description={profileQuery.error?.message} onRetry={() => profileQuery.refetch()} className="mt-10" />;
   }
 
+  /**
+   * Handles the profile submit. Receives event.
+   */
   const handleProfileSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -146,6 +190,9 @@ export default function ProviderProfilePage() {
     });
   };
 
+  /**
+   * Handles the skills submit. Receives event.
+   */
   const handleSkillsSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -156,18 +203,28 @@ export default function ProviderProfilePage() {
     skillsMutation.mutate(skills);
   };
 
+  /**
+   * Handles toggle service area for provider profile. It keeps the items matching its
+   * conditions. Receives id.
+   */
   const toggleServiceArea = (id) => {
     setServiceAreaIds((current) =>
       current.includes(id) ? current.filter((existing) => existing !== id) : [...current, id],
     );
   };
 
+  /**
+   * Handles the service areas submit. Receives event.
+   */
   const handleServiceAreasSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
     serviceAreasMutation.mutate(serviceAreaIds.map(Number));
   };
 
+  /**
+   * Handles the work experience submit. Receives event.
+   */
   const handleWorkExperienceSubmit = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -456,6 +513,10 @@ export default function ProviderProfilePage() {
   );
 }
 
+/**
+ * Renders the work experience editor component. It calls providerApi.updateWorkExperience,
+ * tracks requests that change data. Receives experience, onClose, onSaved.
+ */
 function WorkExperienceEditor({ experience, onClose, onSaved }) {
   const [form, setForm] = useState({
     role_title: experience.role_title ?? '',
@@ -467,11 +528,18 @@ function WorkExperienceEditor({ experience, onClose, onSaved }) {
   });
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls
+     * providerApi.updateWorkExperience. Receives payload.
+     */
     mutationFn: (payload) => providerApi.updateWorkExperience(experience.id, payload),
     onSuccess: onSaved,
   });
 
   const err = mutation.error;
+  /**
+   * Handles set for provider profile. Receives field.
+   */
   const set = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 
   return (

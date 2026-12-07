@@ -12,10 +12,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Tests payment privacy test behavior with the application's test configuration.
+ */
 class PaymentPrivacyTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that a stranger cannot fetch someone elses payment proof file.
+     */
     public function test_a_stranger_cannot_fetch_someone_elses_payment_proof_file(): void
     {
         Storage::fake('local');
@@ -47,6 +53,9 @@ class PaymentPrivacyTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Checks that a random client cannot fetch a providers qr image without a qualifying booking.
+     */
     public function test_a_random_client_cannot_fetch_a_providers_qr_image_without_a_qualifying_booking(): void
     {
         Storage::fake('local');
@@ -72,6 +81,9 @@ class PaymentPrivacyTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Checks that payment method is hidden from the payment resource while booking is pending.
+     */
     public function test_payment_method_is_hidden_from_the_payment_resource_while_booking_is_pending(): void
     {
         $client = User::factory()->client()->create();

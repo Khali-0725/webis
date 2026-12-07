@@ -1,3 +1,5 @@
+/** Implements the service list screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +22,11 @@ import { publicApi } from '@/services/api/publicApi';
 import { fieldError } from '@/services/api/client';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Renders the service list screen. It calls adminServiceApi.list and publicApi.listCategories,
+ * reads cached query results and their loading or error state, tracks requests that change
+ * data.
+ */
 export default function ServiceListPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -34,6 +41,9 @@ export default function ServiceListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.services(params),
+    /**
+     * Loads the data associated with this query key. It calls adminServiceApi.list.
+     */
     queryFn: () => adminServiceApi.list(params),
   });
 
@@ -43,25 +53,40 @@ export default function ServiceListPage() {
   });
 
   const services = data?.items ?? [];
+  /**
+   * Handles invalidate for service list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'services'] });
 
   const toggleMutation = useMutation({
     mutationFn: adminServiceApi.toggle,
     onSuccess: invalidate,
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to update service.' }),
   });
 
   const restoreMutation = useMutation({
     mutationFn: adminServiceApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Service restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore service.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: adminServiceApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);
@@ -186,6 +211,10 @@ export default function ServiceListPage() {
   );
 }
 
+/**
+ * Renders the service editor component. It calls adminServiceApi.update, tracks requests that
+ * change data. Receives service, categories, onClose, onSaved.
+ */
 function ServiceEditor({ service, categories, onClose, onSaved }) {
   const [form, setForm] = useState({
     title: service.title ?? '',
@@ -195,11 +224,18 @@ function ServiceEditor({ service, categories, onClose, onSaved }) {
   });
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls adminServiceApi.update.
+     * Receives payload.
+     */
     mutationFn: (payload) => adminServiceApi.update(service.id, payload),
     onSuccess: onSaved,
   });
 
   const err = mutation.error;
+  /**
+   * Handles set for service list. Receives field.
+   */
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   return (

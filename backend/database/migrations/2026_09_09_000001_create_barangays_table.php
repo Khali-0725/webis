@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\Schema;
  * Barangays are deactivated, never deleted: users, provider profiles,
  * service areas and booking locations all reference them.
  */
+/** Migration to create barangays table. Tables referenced: barangays. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('barangays', function (Blueprint $table) {
@@ -38,6 +42,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('barangays');

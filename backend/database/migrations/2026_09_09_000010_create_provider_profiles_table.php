@@ -14,8 +14,12 @@ use Illuminate\Support\Facades\Schema;
  * transaction that closes a booking or stores a review - search sorting
  * cannot afford a live AVG() over reviews.
  */
+/** Migration to create provider profiles table. Tables referenced: provider_profiles. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_profiles', function (Blueprint $table) {
@@ -56,6 +60,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_profiles');

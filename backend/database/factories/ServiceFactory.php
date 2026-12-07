@@ -9,12 +9,18 @@ use App\Models\ServiceCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds service records for automated tests using Laravel factories.
+ *
  * @extends Factory<Service>
  */
 class ServiceFactory extends Factory
 {
     protected $model = Service::class;
 
+    /**
+     * Returns default values for a new service fixture. Laravel persists the fixture only when the
+     * caller requests creation.
+     */
     public function definition(): array
     {
         return [
@@ -32,6 +38,10 @@ class ServiceFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the published state. The caller can build or save the
+     * resulting fixture.
+     */
     public function published(): static
     {
         return $this->state(fn () => [
@@ -39,6 +49,10 @@ class ServiceFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the hourly state. The caller can build or save the
+     * resulting fixture.
+     */
     public function hourly(): static
     {
         return $this->state(fn () => [
@@ -47,6 +61,10 @@ class ServiceFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the quote based state. The caller can build or save the
+     * resulting fixture.
+     */
     public function quoteBased(): static
     {
         return $this->state(fn () => [
@@ -57,6 +75,10 @@ class ServiceFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the inactive state. The caller can build or save the
+     * resulting fixture.
+     */
     public function inactive(): static
     {
         return $this->state(fn () => ['is_active' => false]);

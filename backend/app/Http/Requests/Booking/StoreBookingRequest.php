@@ -8,13 +8,23 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/**
+ * Validates and authorizes incoming data for store booking before it reaches the API controller.
+ */
 class StoreBookingRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isClient() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for booking input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [
@@ -31,6 +41,9 @@ class StoreBookingRequest extends FormRequest
         ];
     }
 
+    /**
+     * Adds validation checks that need the request as a whole or related database records.
+     */
     public function after(): array
     {
         return [function (Validator $validator): void {

@@ -4,13 +4,23 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Validates and authorizes incoming data for store faq before it reaches the API controller.
+ */
 class StoreFaqRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isSuperAdmin() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for faq input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [

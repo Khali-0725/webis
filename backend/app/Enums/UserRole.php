@@ -16,6 +16,9 @@ enum UserRole: string
     case Admin = 'admin';
     case SuperAdmin = 'super_admin';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -37,6 +40,8 @@ enum UserRole: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

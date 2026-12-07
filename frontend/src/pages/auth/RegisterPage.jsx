@@ -1,3 +1,5 @@
+/** Implements the register screen and connects its controls to the relevant data and actions. */
+
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -29,6 +31,9 @@ const schema = z
     accepted_provider_agreement: z.boolean().optional(),
     password_confirmation: z.string(),
     accepted_terms: z.literal(true, {
+      /**
+       * Handles error map for register.
+       */
       errorMap: () => ({ message: 'You must accept the terms of use.' }),
     }),
   })
@@ -46,6 +51,11 @@ const ROLE_OPTIONS = [
   { value: ROLES.PROVIDER, title: 'I offer a service', caption: 'List your skills and get booked' },
 ];
 
+/**
+ * Renders email/password and Google registration. React Hook Form and Zod check the email
+ * registration fields, including provider agreement acceptance when the provider role is selected.
+ * The auth hooks send the payload to Laravel, store the returned session user, and open their portal.
+ */
 export default function RegisterPage() {
   const navigate = useNavigate();
   const registerMutation = useRegister();
@@ -81,6 +91,10 @@ export default function RegisterPage() {
   const selectedRole = useWatch({ control, name: 'role' });
   const acceptedAgreement = useWatch({ control, name: 'accepted_provider_agreement' });
 
+  /**
+   * Sends the validated registration form, attaches backend errors to the affected fields,
+   * and routes a successful registration to the new account’s home page.
+   */
   const onSubmit = async (values) => {
     setFormError(null);
 

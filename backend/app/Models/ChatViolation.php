@@ -33,6 +33,9 @@ class ChatViolation extends Model
         'action_taken',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -62,16 +65,28 @@ class ChatViolation extends Model
         return $this->belongsTo(User::class)->withTrashed();
     }
 
+    /**
+     * Defines the conversation relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class);
     }
 
+    /**
+     * Defines the message relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function message(): BelongsTo
     {
         return $this->belongsTo(Message::class)->withTrashed();
     }
 
+    /**
+     * Defines the reviewed by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function reviewedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

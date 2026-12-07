@@ -4,13 +4,24 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Validates and authorizes incoming data for store service category before it reaches the API
+ * controller.
+ */
 class StoreServiceCategoryRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isAdmin() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for service category input. A failing rule prevents the
+     * controller action.
+     */
     public function rules(): array
     {
         return [

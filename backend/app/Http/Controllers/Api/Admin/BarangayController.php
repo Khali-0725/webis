@@ -16,8 +16,15 @@ use App\Support\TrashFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles barangay API requests and returns responses to the React application.
+ */
 class BarangayController extends Controller
 {
+    /**
+     * Lists barangay records for the caller. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $barangays = AdminRecordFilters::apply(TrashFilter::apply(Barangay::query(), $request), $request)->get();
@@ -25,12 +32,20 @@ class BarangayController extends Controller
         return ApiResponse::ok(BarangayResource::collection($barangays));
     }
 
+    /**
+     * Returns the requested barangay record. It returns the standard API response. Receives
+     * $barangay.
+     */
     public function show(Barangay $barangay): JsonResponse
     {
         ArchiveAccess::record($barangay);
         return ApiResponse::ok(new BarangayResource($barangay));
     }
 
+    /**
+     * Creates a barangay record from the submitted input. It uses validated input, saves changes
+     * through the database or model layer, returns the standard API response. Receives $request.
+     */
     public function store(StoreBarangayRequest $request): JsonResponse
     {
         $barangay = Barangay::create($request->validated());
@@ -38,6 +53,10 @@ class BarangayController extends Controller
         return ApiResponse::created(new BarangayResource($barangay), 'Barangay added.');
     }
 
+    /**
+     * Applies the requested barangay changes. It uses validated input, saves changes through the
+     * database or model layer, returns the standard API response. Receives $request, $barangay.
+     */
     public function update(UpdateBarangayRequest $request, Barangay $barangay): JsonResponse
     {
         $barangay->update($request->validated());
@@ -82,6 +101,10 @@ class BarangayController extends Controller
         return ApiResponse::noContent('Barangay moved to trash.');
     }
 
+    /**
+     * Restores an archived barangay record. It changes the record’s stored or archived state,
+     * records an audit entry, returns the standard API response. Receives $request, $barangay.
+     */
     public function restore(Request $request, Barangay $barangay): JsonResponse
     {
         ArchiveAccess::restore($request);

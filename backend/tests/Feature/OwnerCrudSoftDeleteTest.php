@@ -26,6 +26,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads provider data for this test suite.
+     */
     private function provider(): array
     {
         $user = User::factory()->provider()->create();
@@ -52,6 +55,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('services', ['id' => $service->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that provider cannot delete another providers service.
+     */
     public function test_provider_cannot_delete_another_providers_service(): void
     {
         [$user] = $this->provider();
@@ -75,6 +81,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->assertTrue($other->fresh()->is_default);
     }
 
+    /**
+     * Checks that a payment method with a pending online payment cannot be deleted.
+     */
     public function test_a_payment_method_with_a_pending_online_payment_cannot_be_deleted(): void
     {
         [$user, $profile] = $this->provider();
@@ -89,6 +98,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->actingAs($user)->deleteJson("/api/provider/payment-methods/{$method->id}")->assertStatus(409);
     }
 
+    /**
+     * Checks that a stranger cannot delete a payment method.
+     */
     public function test_a_stranger_cannot_delete_a_payment_method(): void
     {
         [$user] = $this->provider();
@@ -145,6 +157,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
             ->assertForbidden();
     }
 
+    /**
+     * Checks that client soft deletes a finished booking but not a live one.
+     */
     public function test_client_soft_deletes_a_finished_booking_but_not_a_live_one(): void
     {
         $client = User::factory()->client()->create();
@@ -161,6 +176,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->actingAs($client)->postJson("/api/bookings/{$done->id}/restore")->assertForbidden();
     }
 
+    /**
+     * Checks that provider cannot delete a clients booking.
+     */
     public function test_provider_cannot_delete_a_clients_booking(): void
     {
         [$user, $profile] = $this->provider();
@@ -185,6 +203,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('reviews', ['id' => $review->id, 'rating' => 5, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that archived review cannot be replaced.
+     */
     public function test_archived_review_cannot_be_replaced(): void
     {
         $client = User::factory()->client()->create();
@@ -201,6 +222,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
             ->assertStatus(409);
     }
 
+    /**
+     * Checks that review edit and delete routes are unavailable to every client.
+     */
     public function test_review_edit_and_delete_routes_are_unavailable_to_every_client(): void
     {
         $stranger = User::factory()->client()->create();
@@ -210,6 +234,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->actingAs($stranger)->deleteJson("/api/reviews/{$review->id}")->assertStatus(405);
     }
 
+    /**
+     * Checks that provider cannot remove their historical reply.
+     */
     public function test_provider_cannot_remove_their_historical_reply(): void
     {
         [$user, $profile] = $this->provider();
@@ -252,6 +279,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->assertSame(0, $conversation->fresh()->provider_unread_count, 'an unread unsent message no longer counts');
     }
 
+    /**
+     * Checks that recipient cannot edit or delete the senders message.
+     */
     public function test_recipient_cannot_edit_or_delete_the_senders_message(): void
     {
         $client = User::factory()->client()->create();
@@ -296,6 +326,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->assertSoftDeleted('reports', ['id' => $id]);
     }
 
+    /**
+     * Checks that a report already being reviewed cannot be edited by the reporter.
+     */
     public function test_a_report_already_being_reviewed_cannot_be_edited_by_the_reporter(): void
     {
         $client = User::factory()->client()->create();
@@ -327,6 +360,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $client->id]);
     }
 
+    /**
+     * Checks that an admin cannot self delete.
+     */
     public function test_an_admin_cannot_self_delete(): void
     {
         $admin = User::factory()->admin()->create(['password' => 'password123']);
@@ -334,6 +370,9 @@ class OwnerCrudSoftDeleteTest extends TestCase
         $this->actingAs($admin)->deleteJson('/api/me/account', ['password' => 'password123'])->assertForbidden();
     }
 
+    /**
+     * Checks that a deleted client still shows on the providers booking.
+     */
     public function test_a_deleted_client_still_shows_on_the_providers_booking(): void
     {
         [$user, $profile] = $this->provider();

@@ -1,8 +1,14 @@
+/** Implements the landing screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/Button';
 import { publicApi } from '@/services/api/publicApi';
 
+/**
+ * Renders the landing screen. It calls publicApi.announcement and publicApi.faqs, reads cached
+ * query results and their loading or error state.
+ */
 export default function LandingPage() {
   const { data: announcement } = useQuery({ queryKey: ['public', 'announcement'], queryFn: publicApi.announcement });
   const { data: faqs = [] } = useQuery({ queryKey: ['public', 'faqs'], queryFn: publicApi.faqs });

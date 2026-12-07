@@ -1,3 +1,5 @@
+/** Exercises the login behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

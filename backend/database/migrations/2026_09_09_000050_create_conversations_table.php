@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * maintained transactionally on send/read so the conversation list needs
  * no COUNT(*) per row.
  */
+/** Migration to create conversations table. Tables referenced: conversations. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('conversations', function (Blueprint $table) {
@@ -37,6 +41,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('conversations');

@@ -8,8 +8,14 @@ use App\Models\User;
 use App\Support\AuditLogger;
 use Illuminate\Http\Request;
 
+/**
+ * Implements account suspension service logic used by the Laravel application.
+ */
 class AccountSuspensionService
 {
+    /**
+     * Handles maximum days for account suspension.
+     */
     public static function maximumDays(): int
     {
         return min(15, max(1, (int) config('webis.suspension.max_days', 15)));

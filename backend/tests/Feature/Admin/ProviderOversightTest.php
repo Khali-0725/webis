@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests provider oversight test behavior with the application's test configuration.
+ */
 class ProviderOversightTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can list and filter providers by verification status.
+     */
     public function test_admin_can_list_and_filter_providers_by_verification_status(): void
     {
         $admin = User::factory()->admin()->create();
@@ -25,6 +31,9 @@ class ProviderOversightTest extends TestCase
         $this->assertCount(1, $response->json('data'));
     }
 
+    /**
+     * Checks that admin can view a provider profile.
+     */
     public function test_admin_can_view_a_provider_profile(): void
     {
         $admin = User::factory()->admin()->create();
@@ -36,6 +45,9 @@ class ProviderOversightTest extends TestCase
             ->assertJsonPath('data.id', $provider->id);
     }
 
+    /**
+     * Checks that non admin is forbidden.
+     */
     public function test_non_admin_is_forbidden(): void
     {
         $client = User::factory()->client()->create();

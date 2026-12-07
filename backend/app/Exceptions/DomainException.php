@@ -19,6 +19,8 @@ class DomainException extends Exception
     protected int $status;
 
     /**
+     * Stores the dependencies or values needed by this object. Receives $message, $status, $errors.
+     *
      * @param  array<string, mixed>  $errors
      */
     public function __construct(string $message, int $status = 422, array $errors = [])
@@ -30,6 +32,8 @@ class DomainException extends Exception
     }
 
     /**
+     * Handles conflict for domain exception. Receives $message, $errors.
+     *
      * 409 - the request conflicts with the record's current state.
      *
      * @param  array<string, mixed>  $errors
@@ -40,6 +44,8 @@ class DomainException extends Exception
     }
 
     /**
+     * Handles unprocessable for domain exception. Receives $message, $errors.
+     *
      * 422 - the request is well-formed but breaks a business rule.
      *
      * @param  array<string, mixed>  $errors
@@ -50,6 +56,8 @@ class DomainException extends Exception
     }
 
     /**
+     * Handles forbidden for domain exception. Receives $message.
+     *
      * 403 - the caller is authenticated but not permitted.
      */
     public static function forbidden(string $message): self
@@ -57,12 +65,17 @@ class DomainException extends Exception
         return new self($message, 403);
     }
 
+    /**
+     * Get status.
+     */
     public function getStatus(): int
     {
         return $this->status;
     }
 
     /**
+     * Get errors.
+     *
      * @return array<string, mixed>
      */
     public function getErrors(): array

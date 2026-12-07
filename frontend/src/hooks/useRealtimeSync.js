@@ -1,3 +1,5 @@
+/** Shares realtime sync behavior across React renders and components. */
+
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';

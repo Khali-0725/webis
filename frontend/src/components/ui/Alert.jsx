@@ -1,3 +1,5 @@
+/** Provides the reusable alert component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 
 const TONES = {
@@ -7,6 +9,9 @@ const TONES = {
   info: 'border-blue-200 bg-blue-50 text-blue-800',
 };
 
+/**
+ * Renders the alert component. Receives tone, title, children, className.
+ */
 export function Alert({ tone = 'info', title, children, className }) {
   return (
     <div

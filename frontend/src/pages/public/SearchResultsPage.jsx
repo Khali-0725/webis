@@ -1,3 +1,5 @@
+/** Implements the search results screen and connects its controls to the relevant data and actions. */
+
 import { useMemo } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -10,6 +12,9 @@ import { publicApi } from '@/services/api/publicApi';
 import { queryKeys } from '@/services/api/queryClient';
 import { PRICING_TYPE_META, SERVICE_SORT_OPTIONS } from '@/constants';
 
+/**
+ * Formats the price. Receives service.
+ */
 function formatPrice(service) {
   if (service.pricing_type === 'quote') {
     return service.min_price && service.max_price
@@ -21,6 +26,10 @@ function formatPrice(service) {
   return service.price ? `₱${service.price}${suffix}` : PRICING_TYPE_META[service.pricing_type]?.label;
 }
 
+/**
+ * Renders the search results screen. It calls publicApi.listCategories and
+ * publicApi.listBarangays, reads cached query results and their loading or error state.
+ */
 export default function SearchResultsPage() {
   const { pathname } = useLocation();
   const servicePath = pathname.startsWith('/client/') ? '/client/services' : '/services';
@@ -50,12 +59,18 @@ export default function SearchResultsPage() {
     refetch,
   } = useQuery({
     queryKey: queryKeys.public.services(params),
+    /**
+     * Loads the data associated with this query key. It calls publicApi.searchServices.
+     */
     queryFn: () => publicApi.searchServices(params),
   });
 
   const services = data?.items ?? [];
   const meta = data?.meta;
 
+  /**
+   * Updates the param. Receives key, value.
+   */
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
@@ -64,6 +79,9 @@ export default function SearchResultsPage() {
     setSearchParams(next);
   };
 
+  /**
+   * Handles go to page for search results. Receives page.
+   */
   const goToPage = (page) => {
     const next = new URLSearchParams(searchParams);
     next.set('page', page);

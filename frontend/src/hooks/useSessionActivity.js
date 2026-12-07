@@ -1,3 +1,5 @@
+/** Shares session activity behavior across React renders and components. */
+
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,6 +24,10 @@ export function useSessionActivity() {
     let lastSent = Date.now();
     let stopped = false;
 
+    /**
+     * Handles expire for use session activity. It uses React Router to change screens. Receives
+     * message.
+     */
     const expire = (message) => {
       if (stopped) return;
       stopped = true;
@@ -32,12 +38,18 @@ export function useSessionActivity() {
       navigate('/login', { replace: true, state: { sessionExpired: message } });
     };
 
+    /**
+     * Retrieves data through GET /auth/me.
+     */
     const idle = () => {
       expire('Your session expired after 30 minutes of inactivity.');
       // The server checks its own inactivity clock and records the timeout.
       if (user.role === 'provider') api.get('/auth/me').catch(() => {});
     };
 
+    /**
+     * Sends data through POST /auth/activity.
+     */
     const activity = () => {
       const now = Date.now();
       // Do not revive a session that has already reached the inactivity limit.
@@ -53,10 +65,16 @@ export function useSessionActivity() {
       });
     };
 
+    /**
+     * Handles visible for use session activity.
+     */
     const visible = () => {
       if (document.visibilityState === 'visible') activity();
     };
 
+    /**
+     * Handles session ended for use session activity. Receives event.
+     */
     const sessionEnded = (event) => {
       expire(event.detail?.message || 'Your session has ended. Please sign in again.');
     };

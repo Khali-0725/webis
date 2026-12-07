@@ -9,6 +9,9 @@ use App\Http\Requests\Provider\UpdateProviderProfileRequest as ProviderUpdatePro
  */
 class UpdateProviderProfileRequest extends ProviderUpdateProfileRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isAdmin() ?? false;

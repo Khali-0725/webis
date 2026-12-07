@@ -6,13 +6,23 @@ use App\Enums\PricingType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validates and authorizes incoming data for update service before it reaches the API controller.
+ */
 class UpdateServiceRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isProvider() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for service input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [

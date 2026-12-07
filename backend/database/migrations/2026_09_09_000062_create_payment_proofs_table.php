@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\Schema;
  * trail. Files live on the private disk; only MIME type, size and a
  * relative path are stored - never a filesystem-absolute path.
  */
+/** Migration to create payment proofs table. Tables referenced: payment_proofs. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('payment_proofs', function (Blueprint $table) {
@@ -38,6 +42,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('payment_proofs');

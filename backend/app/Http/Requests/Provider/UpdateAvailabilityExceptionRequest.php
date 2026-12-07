@@ -11,11 +11,18 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateAvailabilityExceptionRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isProvider() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for availability exception input. A failing rule prevents
+     * the controller action.
+     */
     public function rules(): array
     {
         return [

@@ -1,3 +1,5 @@
+/** Implements the report list screen and connects its controls to the relevant data and actions. */
+
 import { DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
@@ -29,6 +31,11 @@ const STATUS_OPTIONS = [
   { value: 'dismissed', label: 'Dismissed' },
 ];
 
+/**
+ * Renders the report list screen. It calls adminReportApi.list and adminReportApi.resolve,
+ * reads cached query results and their loading or error state, tracks requests that change
+ * data.
+ */
 export default function ReportListPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -46,14 +53,27 @@ export default function ReportListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.reports(params),
+    /**
+     * Loads the data associated with this query key. It calls adminReportApi.list.
+     */
     queryFn: () => adminReportApi.list(params),
   });
 
   const reports = data?.items ?? [];
+  /**
+   * Handles invalidate for report list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
 
   const resolveMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls adminReportApi.resolve.
+     * Receives id.
+     */
     mutationFn: ({ id, ...payload }) => adminReportApi.resolve(id, payload),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDecision(null);
@@ -61,20 +81,32 @@ export default function ReportListPage() {
       setNotice(null);
       showFeedback('success', 'Report updated', 'The administrator decision was saved.');
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => { setNotice(null); showFeedback('error', 'Report update failed', err?.message ?? 'Failed to update report.'); },
   });
 
   const restoreMutation = useMutation({
     mutationFn: adminReportApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Report restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore report.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: adminReportApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);
@@ -82,6 +114,9 @@ export default function ReportListPage() {
     },
   });
 
+  /**
+   * Handles choose decision for report list. Receives report, decision.
+   */
   const chooseDecision = (report, decision) => {
     setPendingDecision({ report, decision });
     setHandlingNotes(''); setReasonCategory('');

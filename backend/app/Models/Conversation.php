@@ -24,6 +24,9 @@ class Conversation extends Model
         'booking_id',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -54,16 +57,28 @@ class Conversation extends Model
         return $this->belongsTo(User::class, 'client_id')->withTrashed();
     }
 
+    /**
+     * Defines the provider user relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function providerUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'provider_user_id')->withTrashed();
     }
 
+    /**
+     * Defines the booking relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
     }
 
+    /**
+     * Defines the messages relationship to the rows that reference this record. Eloquent can load
+     * it with this record or use it in a query.
+     */
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class)->orderBy('id');
@@ -78,6 +93,10 @@ class Conversation extends Model
         return $this->hasOne(Message::class)->latestOfMany();
     }
 
+    /**
+     * Defines the violations relationship to the rows that reference this record. Eloquent can
+     * load it with this record or use it in a query.
+     */
     public function violations(): HasMany
     {
         return $this->hasMany(ChatViolation::class);

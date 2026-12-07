@@ -1,3 +1,5 @@
+/** Implements the booking list screen and connects its controls to the relevant data and actions. */
+
 import { BookingExportButton } from '@/components/bookings/BookingExportButton';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
@@ -15,6 +17,10 @@ import { queryKeys } from '@/services/api/queryClient';
 import { POLL_SLOW } from '@/services/realtime/echo';
 import { BOOKING_STATUS_META } from '@/constants';
 
+/**
+ * Renders the booking list screen. It calls publicApi.listCategories and bookingApi.list, reads
+ * cached query results and their loading or error state, tracks requests that change data.
+ */
 export default function BookingListPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('');
@@ -38,14 +44,23 @@ export default function BookingListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.bookings.list(filters),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.list.
+     */
     queryFn: () => bookingApi.list(filters),
     refetchInterval: POLL_SLOW,
   });
 
+  /**
+   * Handles invalidate for booking list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['bookings'] });
 
   const acceptMutation = useMutation({
     mutationFn: bookingApi.accept,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       setBookingToAccept(null);
       invalidate();

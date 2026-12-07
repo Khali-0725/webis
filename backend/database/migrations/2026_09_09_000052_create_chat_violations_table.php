@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\Schema;
  * survives even if the offending user or thread is later purged. Admin
  * access to flagged conversations is itself audit-logged (Phase 9).
  */
+/** Migration to create chat violations table. Tables referenced: chat_violations. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('chat_violations', function (Blueprint $table) {
@@ -49,6 +53,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('chat_violations');

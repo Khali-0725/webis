@@ -17,6 +17,9 @@ class FilePrivacyTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that avatar is served without authentication.
+     */
     public function test_avatar_is_served_without_authentication(): void
     {
         Storage::fake('local');
@@ -30,6 +33,9 @@ class FilePrivacyTest extends TestCase
             ->assertHeader('Content-Type', 'image/jpeg');
     }
 
+    /**
+     * Checks that a user with no avatar returns 404.
+     */
     public function test_a_user_with_no_avatar_returns_404(): void
     {
         $user = User::factory()->create();

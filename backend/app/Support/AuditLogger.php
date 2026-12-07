@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
 class AuditLogger
 {
     /**
+     * Handles provider for audit logger. Receives $user, $action, $metadata, $request.
+     *
      * @param  array<string, mixed>  $metadata
      */
     public static function provider(User $user, string $action, array $metadata = [], ?Request $request = null): void
@@ -25,6 +27,10 @@ class AuditLogger
         }
     }
 
+    /**
+     * Handles record for audit logger. It saves changes through the database or model layer.
+     * Receives $actor, $action, $subject, $metadata, $request.
+     */
     public static function record(
         User $actor,
         string $action,

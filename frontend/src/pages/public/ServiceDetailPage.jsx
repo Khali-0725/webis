@@ -1,3 +1,5 @@
+/** Implements the service detail screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -19,6 +21,9 @@ import { todayLocal } from '@/utils/date';
 import { isWithinBookingPinRange } from '@/utils/bookingPinRange';
 import { withCorrectedBarangayCoordinates } from '@/utils/barangayCoordinates';
 
+/**
+ * Finds the price label used by service detail. Receives service.
+ */
 function priceLabelFor(service) {
   return service.pricing_type === 'quote'
     ? 'Quote on request'
@@ -58,13 +63,23 @@ function BookingRequestForm({ service, onClose }) {
 
   const slotsQuery = useQuery({
     queryKey: queryKeys.bookings.availability(providerId, date),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.getAvailability.
+     */
     queryFn: () => bookingApi.getAvailability(providerId, date),
     enabled: Boolean(providerId && date),
   });
 
   const createMutation = useMutation({
     mutationFn: bookingApi.create,
+    /**
+     * Updates the interface after the request succeeds. It uses React Router to change screens.
+     * Receives booking.
+     */
     onSuccess: (booking) => navigate('/client/bookings', { state: { bookingCreated: booking.booking_code } }),
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setFormError(error?.message ?? 'Failed to create the booking.'),
   });
 
@@ -79,6 +94,9 @@ function BookingRequestForm({ service, onClose }) {
     ? { latitude: Number(selectedBarangay.latitude), longitude: Number(selectedBarangay.longitude) }
     : null;
 
+  /**
+   * Handles the submit. Receives event.
+   */
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError(null);
@@ -415,6 +433,11 @@ function BookingRequestForm({ service, onClose }) {
   );
 }
 
+/**
+ * Renders the service detail screen. It calls conversationApi.start and publicApi.getService,
+ * reads cached query results and their loading or error state, tracks requests that change
+ * data.
+ */
 export default function ServiceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -424,8 +447,19 @@ export default function ServiceDetailPage() {
   const [messageError, setMessageError] = useState(null);
 
   const startConversation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls conversationApi.start. Receives
+     * providerProfileId.
+     */
     mutationFn: (providerProfileId) => conversationApi.start({ provider_profile_id: providerProfileId }),
+    /**
+     * Updates the interface after the request succeeds. It uses React Router to change screens.
+     * Receives conversation.
+     */
     onSuccess: (conversation) => navigate(`/client/messages/${conversation.id}`),
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => setMessageError(error?.message ?? 'Failed to start the conversation.'),
   });
 
@@ -437,6 +471,9 @@ export default function ServiceDetailPage() {
     refetch,
   } = useQuery({
     queryKey: queryKeys.public.service(id),
+    /**
+     * Loads the data associated with this query key. It calls publicApi.getService.
+     */
     queryFn: () => publicApi.getService(id),
   });
 

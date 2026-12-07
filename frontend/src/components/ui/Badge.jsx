@@ -1,3 +1,5 @@
+/** Provides the reusable badge component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 import { BOOKING_STATUS_META } from '@/constants';
 
@@ -10,6 +12,9 @@ const TONES = {
   brand: 'bg-brand-50 text-brand-700',
 };
 
+/**
+ * Renders the badge component. Receives tone, className, children.
+ */
 export function Badge({ tone = 'neutral', className, children }) {
   return (
     <span

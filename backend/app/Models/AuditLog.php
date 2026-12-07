@@ -26,6 +26,9 @@ class AuditLog extends Model
         'user_agent',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -38,6 +41,11 @@ class AuditLog extends Model
     // -----------------------------------------------------------------
 
 
+    /**
+     * Restricts logs to this provider’s user ID, profiles, and records owned by those profiles.
+     * Each subject type has an action allowlist. This keeps records outside the provider’s account
+     * out of both listing and export queries.
+     */
     public function scopeForProvider($query, User $provider)
     {
         $profiles = \Illuminate\Support\Facades\DB::table('provider_profiles')->where('user_id', $provider->id)->select('id');
@@ -65,11 +73,19 @@ class AuditLog extends Model
         });
     }
 
+    /**
+     * Defines the actor relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
     }
 
+    /**
+     * Defines the auditable relationship to the related record selected by its stored type and ID.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function auditable(): MorphTo
     {
         return $this->morphTo();

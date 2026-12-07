@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * deleted by application code; the FK is RESTRICT so a booking with
  * history cannot be hard-deleted underneath the audit trail.
  */
+/** Migration to create booking status histories table. Tables referenced: booking_status_histories. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('booking_status_histories', function (Blueprint $table) {
@@ -33,6 +37,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('booking_status_histories');

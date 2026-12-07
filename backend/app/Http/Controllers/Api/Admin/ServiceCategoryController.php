@@ -18,8 +18,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
+/**
+ * Handles service category API requests and returns responses to the React application.
+ */
 class ServiceCategoryController extends Controller
 {
+    /**
+     * Lists service category records for the caller. It reads matching records, returns the
+     * standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $categories = AdminRecordFilters::apply(TrashFilter::apply(ServiceCategory::query(), $request), $request)->get();
@@ -27,12 +34,21 @@ class ServiceCategoryController extends Controller
         return ApiResponse::ok(ServiceCategoryResource::collection($categories));
     }
 
+    /**
+     * Returns the requested service category record. It returns the standard API response.
+     * Receives $category.
+     */
     public function show(ServiceCategory $category): JsonResponse
     {
         ArchiveAccess::record($category);
         return ApiResponse::ok(new ServiceCategoryResource($category));
     }
 
+    /**
+     * Creates a service category record from the submitted input. It uses validated input, saves
+     * changes through the database or model layer, returns the standard API response. Receives
+     * $request.
+     */
     public function store(StoreServiceCategoryRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -45,6 +61,11 @@ class ServiceCategoryController extends Controller
         return ApiResponse::created(new ServiceCategoryResource($category), 'Category created successfully.');
     }
 
+    /**
+     * Applies the requested service category changes. It uses validated input, saves changes
+     * through the database or model layer, returns the standard API response. Receives $request,
+     * $category.
+     */
     public function update(UpdateServiceCategoryRequest $request, ServiceCategory $category): JsonResponse
     {
         $data = $request->validated();
@@ -95,6 +116,11 @@ class ServiceCategoryController extends Controller
         return ApiResponse::noContent('Category moved to trash.');
     }
 
+    /**
+     * Restores an archived service category record. It changes the record’s stored or archived
+     * state, records an audit entry, returns the standard API response. Receives $request,
+     * $category.
+     */
     public function restore(Request $request, ServiceCategory $category): JsonResponse
     {
         ArchiveAccess::restore($request);

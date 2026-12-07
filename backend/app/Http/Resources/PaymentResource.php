@@ -8,10 +8,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * Defines the payment fields included in JSON responses from the API.
+ *
  * @mixin Payment
  */
 class PaymentResource extends JsonResource
 {
+    /**
+     * Converts the payment model into an API response array. Fields and loaded relationships are
+     * selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         $booking = $this->whenLoaded('booking');

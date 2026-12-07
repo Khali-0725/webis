@@ -1,8 +1,16 @@
+/** Provides the reusable admin record filters component used by SERBISYOLINK screens. */
+
 import { useState } from 'react';
 import { cn } from '@/utils/cn';
 
+/**
+ * Handles local date for admin record filters. Receives date.
+ */
 const localDate = (date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 
+/**
+ * Handles months ago for admin record filters. Receives today, count.
+ */
 function monthsAgo(today, count) {
   const first = new Date(today.getFullYear(), today.getMonth() - count, 1);
   const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -10,10 +18,20 @@ function monthsAgo(today, count) {
   return first;
 }
 
+/**
+ * Renders the admin record filters component. Receives value, onChange, inTrash,
+ * dateFieldLabel, children, className.
+ */
 export function AdminRecordFilters({ value, onChange, inTrash = false, dateFieldLabel, children, className }) {
   const [datePreset, setDatePreset] = useState(value.start_date || value.end_date ? 'custom' : 'all');
+  /**
+   * Handles update for admin record filters. Receives key, next.
+   */
   const update = (key, next) => onChange({ [key]: next });
   const dateLabel = dateFieldLabel ?? (inTrash ? 'Archived' : 'Created');
+  /**
+   * Updates the preset. Receives next.
+   */
   const updatePreset = (next) => {
     setDatePreset(next);
     if (next === 'all') onChange({ start_date: '', end_date: '' });

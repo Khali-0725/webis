@@ -3,8 +3,12 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
+/** Migration to retire bank transfer payment methods. Tables referenced: provider_payment_methods. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         DB::transaction(function () {
@@ -28,6 +32,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Leaves the existing data in place when Laravel rolls back this migration.
+     */
     public function down(): void
     {
         // The previous default and active flags cannot be inferred safely.

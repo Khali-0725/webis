@@ -26,6 +26,10 @@ class ProviderServiceArea extends Model
         return $this->belongsTo(ProviderProfile::class);
     }
 
+    /**
+     * Defines the barangay relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);

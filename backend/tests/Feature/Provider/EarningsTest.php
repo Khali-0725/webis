@@ -7,10 +7,16 @@ use App\Models\ProviderProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests earnings test behavior with the application's test configuration.
+ */
 class EarningsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider sees only their own verified earnings.
+     */
     public function test_provider_sees_only_their_own_verified_earnings(): void
     {
         $mine = ProviderProfile::factory()->verified()->create();
@@ -28,6 +34,9 @@ class EarningsTest extends TestCase
         $this->assertEquals(1, $response->json('data.verified_count'));
     }
 
+    /**
+     * Checks that earnings over time is scoped to the caller.
+     */
     public function test_earnings_over_time_is_scoped_to_the_caller(): void
     {
         $mine = ProviderProfile::factory()->verified()->create();
@@ -45,6 +54,9 @@ class EarningsTest extends TestCase
         $this->assertEquals(300, $rows[0]['total']);
     }
 
+    /**
+     * Checks that transactions and breakdown are scoped to provider.
+     */
     public function test_transactions_and_breakdown_are_scoped_to_provider(): void
     {
         $mine = ProviderProfile::factory()->verified()->create();
@@ -61,6 +73,9 @@ class EarningsTest extends TestCase
             ->assertJsonPath('data.0.amount', '250.00');
     }
 
+    /**
+     * Checks that a client is forbidden.
+     */
     public function test_a_client_is_forbidden(): void
     {
         $client = \App\Models\User::factory()->client()->create();

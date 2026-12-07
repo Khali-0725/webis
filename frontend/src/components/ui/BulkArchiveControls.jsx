@@ -1,9 +1,15 @@
+/** Provides the reusable bulk archive controls component used by SERBISYOLINK screens. */
+
 import { DecisionReasonFields } from './DecisionReasonFields';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconActionButton } from '@/components/ui/IconActionButton';
 import { bulkArchiveApi } from '@/services/api/admin/bulkArchiveApi';
 
+/**
+ * Renders the bulk archive controls component. It calls bulkArchiveApi.archive, keeps the items
+ * matching its conditions. Receives resource, rows, selectedIds, onSelectionChange, onArchived.
+ */
 export function BulkArchiveControls({ resource, rows, selectedIds, onSelectionChange, onArchived }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -14,6 +20,9 @@ export function BulkArchiveControls({ resource, rows, selectedIds, onSelectionCh
   const selectedVisible = visibleIds.filter((id) => selectedIds.includes(id));
   const allSelected = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
 
+  /**
+   * Handles submit for bulk archive controls. It calls bulkArchiveApi.archive.
+   */
   const submit = async () => {
     if (resource === 'reviews' && (!reasonCategory || (reasonCategory === 'other' && reason.trim().length < 5))) {
       setError('Enter a moderation reason of at least 5 characters.');

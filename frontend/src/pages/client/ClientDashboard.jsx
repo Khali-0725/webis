@@ -1,3 +1,5 @@
+/** Implements the client dashboard screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ApiStatusCard } from '@/components/layout/ApiStatusCard';
@@ -13,11 +15,18 @@ import { paymentApi } from '@/services/api/paymentApi';
 import { queryKeys } from '@/services/api/queryClient';
 import { PAYMENT_STATUS_META } from '@/constants';
 
+/**
+ * Renders the client dashboard component. It calls bookingApi.list and conversationApi.list,
+ * reads cached query results and their loading or error state.
+ */
 export default function ClientDashboard() {
   const { user } = useAuth();
 
   const bookingsQuery = useQuery({
     queryKey: queryKeys.bookings.list({ per_page: 5 }),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.list.
+     */
     queryFn: () => bookingApi.list({ per_page: 5 }),
   });
 
@@ -28,6 +37,9 @@ export default function ClientDashboard() {
 
   const paymentsQuery = useQuery({
     queryKey: queryKeys.payments.list({ per_page: 5 }),
+    /**
+     * Loads the data associated with this query key. It calls paymentApi.list.
+     */
     queryFn: () => paymentApi.list({ per_page: 5 }),
   });
 

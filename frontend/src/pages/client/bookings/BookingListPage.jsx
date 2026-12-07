@@ -1,3 +1,5 @@
+/** Implements the booking list screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -13,6 +15,9 @@ import { queryKeys } from '@/services/api/queryClient';
 import { POLL_SLOW } from '@/services/realtime/echo';
 import { BOOKING_STATUS_META } from '@/constants';
 
+/**
+ * Formats the booked at. Receives value.
+ */
 const formatBookedAt = (value) => value
   ? new Date(value).toLocaleString('en-PH', {
       dateStyle: 'medium',
@@ -21,6 +26,10 @@ const formatBookedAt = (value) => value
     })
   : '—';
 
+/**
+ * Renders the booking list screen. It calls bookingApi.list, reads cached query results and
+ * their loading or error state.
+ */
 export default function BookingListPage() {
   const location = useLocation();
   const bookingCreated = location.state?.bookingCreated;
@@ -29,6 +38,9 @@ export default function BookingListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.bookings.list({ status, page }),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.list.
+     */
     queryFn: () => bookingApi.list({ ...(status ? { status } : {}), page }),
     refetchInterval: POLL_SLOW,
   });

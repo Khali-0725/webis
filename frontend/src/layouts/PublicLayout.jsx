@@ -1,3 +1,5 @@
+/** Provides the shared public layout around the active React Router page. */
+
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '@/utils/cn';
@@ -12,6 +14,9 @@ const LINKS = [
   { to: '/contact', label: 'Contact' },
 ];
 
+/**
+ * Renders the public layout component.
+ */
 export function PublicLayout() {
   const { user, isAuthenticated } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);

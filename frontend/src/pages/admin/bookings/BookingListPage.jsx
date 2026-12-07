@@ -1,3 +1,5 @@
+/** Implements the booking list screen and connects its controls to the relevant data and actions. */
+
 import { BookingExportButton } from '@/components/bookings/BookingExportButton';
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
@@ -19,6 +21,11 @@ import { BOOKING_STATUS } from '@/constants';
 
 const STATUS_OPTIONS = ['', ...Object.values(BOOKING_STATUS)];
 
+/**
+ * Renders the admin booking list screen. It calls bookingApi.list and publicApi.listCategories,
+ * reads cached query results and their loading or error state, tracks requests that change
+ * data.
+ */
 export default function AdminBookingListPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('');
@@ -42,6 +49,9 @@ export default function AdminBookingListPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'bookings', params],
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.list.
+     */
     queryFn: () => bookingApi.list(params),
   });
   const { data: categories = [] } = useQuery({
@@ -50,23 +60,38 @@ export default function AdminBookingListPage() {
   });
   const { data: providerMatches, isError: providerSearchError } = useQuery({
     queryKey: ['admin', 'booking-provider-options', providerSearch],
+    /**
+     * Loads the data associated with this query key. It calls providerApi.list.
+     */
     queryFn: () => providerApi.list({ search: providerSearch, per_page: 20 }),
   });
 
   const bookings = data?.items ?? [];
+  /**
+   * Handles invalidate for booking list. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'bookings'] });
 
   const restoreMutation = useMutation({
     mutationFn: bookingApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Booking restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore booking.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: bookingApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);

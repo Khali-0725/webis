@@ -1,3 +1,5 @@
+/** Implements the category screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +18,10 @@ import { categoryApi } from '@/services/api/categoryApi';
 import { fieldError } from '@/services/api/client';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Renders the category screen. It calls categoryApi.list and categoryApi.create, reads cached
+ * query results and their loading or error state, tracks requests that change data.
+ */
 export default function CategoryPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: '', description: '' });
@@ -29,38 +35,62 @@ export default function CategoryPage() {
 
   const { data: categories = [], isPending, isError, error, refetch } = useQuery({
     queryKey: [...queryKeys.admin.categories, params],
+    /**
+     * Loads the data associated with this query key. It calls categoryApi.list.
+     */
     queryFn: () => categoryApi.list(params),
   });
 
+  /**
+   * Handles invalidate for category. It marks related queries for refresh.
+   */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories });
 
   const createMutation = useMutation({
     mutationFn: categoryApi.create,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setForm({ name: '', description: '' });
       setNotice({ tone: 'success', message: 'Category created.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to create category.' }),
   });
 
   const toggleMutation = useMutation({
     mutationFn: categoryApi.toggle,
     onSuccess: invalidate,
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to update category.' }),
   });
 
   const restoreMutation = useMutation({
     mutationFn: categoryApi.restore,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setNotice({ tone: 'success', message: 'Category restored.' });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Failed to restore category.' }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: categoryApi.remove,
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => {
       invalidate();
       setPendingDelete(null);
@@ -68,6 +98,9 @@ export default function CategoryPage() {
     },
   });
 
+  /**
+   * Handles the create. Receives event.
+   */
   const handleCreate = (event) => {
     event.preventDefault();
     setNotice(null);
@@ -197,6 +230,10 @@ export default function CategoryPage() {
   );
 }
 
+/**
+ * Renders the category editor component. It calls categoryApi.update, tracks requests that
+ * change data. Receives category, onClose, onSaved.
+ */
 function CategoryEditor({ category, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: category.name ?? '',
@@ -205,6 +242,10 @@ function CategoryEditor({ category, onClose, onSaved }) {
   });
 
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls categoryApi.update. Receives
+     * payload.
+     */
     mutationFn: (payload) => categoryApi.update(category.id, payload),
     onSuccess: onSaved,
   });

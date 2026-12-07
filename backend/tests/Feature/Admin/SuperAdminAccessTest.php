@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests super admin access test behavior with the application's test configuration.
+ */
 class SuperAdminAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin cannot create an admin account.
+     */
     public function test_admin_cannot_create_an_admin_account(): void
     {
         $admin = User::factory()->admin()->create();
@@ -27,6 +33,9 @@ class SuperAdminAccessTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'other-admin@example.com']);
     }
 
+    /**
+     * Checks that admin cannot update or delete an admin account.
+     */
     public function test_admin_cannot_update_or_delete_an_admin_account(): void
     {
         $actor = User::factory()->admin()->create();
@@ -37,6 +46,9 @@ class SuperAdminAccessTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id, 'first_name' => $target->first_name, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that admin cannot promote a client or permanently delete a trashed user.
+     */
     public function test_admin_cannot_promote_a_client_or_permanently_delete_a_trashed_user(): void
     {
         $actor = User::factory()->admin()->create();
@@ -48,6 +60,9 @@ class SuperAdminAccessTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $target->id]);
     }
 
+    /**
+     * Checks that admin cannot change public announcement.
+     */
     public function test_admin_cannot_change_public_announcement(): void
     {
         $actor = User::factory()->admin()->create();
@@ -60,6 +75,9 @@ class SuperAdminAccessTest extends TestCase
         $this->assertSame('Original', SystemSetting::getValue('platform.announcement'));
     }
 
+    /**
+     * Checks that admin cannot change landing site name.
+     */
     public function test_admin_cannot_change_landing_site_name(): void
     {
         $admin = User::factory()->admin()->create();
@@ -72,6 +90,9 @@ class SuperAdminAccessTest extends TestCase
         $this->assertSame('WEBIS', SystemSetting::getValue('platform.name'));
     }
 
+    /**
+     * Checks that only super admin can list and restore non review archives.
+     */
     public function test_only_super_admin_can_list_and_restore_non_review_archives(): void
     {
         $admin = User::factory()->admin()->create();
@@ -89,6 +110,9 @@ class SuperAdminAccessTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that super admin cannot view or moderate admin reviews.
+     */
     public function test_super_admin_cannot_view_or_moderate_admin_reviews(): void
     {
         $super = User::factory()->superAdmin()->create();
@@ -98,6 +122,9 @@ class SuperAdminAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    /**
+     * Checks that super admin can create an admin and change announcement.
+     */
     public function test_super_admin_can_create_an_admin_and_change_announcement(): void
     {
         $actor = User::factory()->create(['role' => UserRole::SuperAdmin]);

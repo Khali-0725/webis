@@ -1,5 +1,7 @@
 <?php
 
+/** Settings for holidays consumed by Laravel and application services. */
+
 // National regular and special non-working days. Special working days are omitted.
 // 2026: Proclamation 1006 and the later Eid proclamations 1189 and 1264.
 // https://pco.gov.ph/news_releases/pbbm-issues-proclamation-declaring-regular-holidays-special-non-working-days-for-2026/

@@ -7,13 +7,24 @@ use App\Models\Payment;
 use App\Models\ProviderPaymentMethod;
 use App\Models\User;
 
+/**
+ * Checks whether the signed-in user may work with a provider payment method record.
+ */
 class ProviderPaymentMethodPolicy
 {
+    /**
+     * Returns whether the supplied user may update the provider payment method record. Laravel
+     * uses the boolean to allow or reject the action.
+     */
     public function update(User $user, ProviderPaymentMethod $method): bool
     {
         return $user->providerProfile?->id === $method->provider_profile_id;
     }
 
+    /**
+     * Returns whether the supplied user may delete the provider payment method record. Laravel
+     * uses the boolean to allow or reject the action.
+     */
     public function delete(User $user, ProviderPaymentMethod $method): bool
     {
         return $this->update($user, $method);

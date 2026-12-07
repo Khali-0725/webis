@@ -1,3 +1,5 @@
+/** Implements the privacy policy screen and connects its controls to the relevant data and actions. */
+
 const SECTIONS = [
   {
     title: 'What we collect',
@@ -47,6 +49,9 @@ const SECTIONS = [
   },
 ];
 
+/**
+ * Renders the privacy policy screen.
+ */
 export default function PrivacyPolicyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">

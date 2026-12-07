@@ -1,3 +1,5 @@
+/** Connects user operations to Laravel through the shared API client and response helpers. */
+
 import { api, unwrap, unwrapMeta } from '@/services/api/client';
 
 export const userApi = {
@@ -19,6 +21,10 @@ export const userApi = {
     return unwrap(response);
   },
 
+  /**
+   * Updates data through PATCH /admin/users/{id}/restore-terminated. Returns the data inside
+   * the server response. Receives id, reason.
+   */
   async restoreTerminated(id, reason) {
     const response = await api.patch(`/admin/users/${id}/restore-terminated`, typeof reason === 'string' ? { reason } : reason);
     return unwrap(response);

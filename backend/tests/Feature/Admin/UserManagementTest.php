@@ -9,10 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests user management test behavior with the application's test configuration.
+ */
 class UserManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can suspend user.
+     */
     public function test_admin_can_suspend_user(): void
     {
         $admin = User::factory()->admin()->create();
@@ -25,6 +31,9 @@ class UserManagementTest extends TestCase
         $this->assertEquals(UserStatus::Suspended, $user->fresh()->status);
     }
 
+    /**
+     * Checks that suspending a user writes an audit row.
+     */
     public function test_suspending_a_user_writes_an_audit_row(): void
     {
         $admin = User::factory()->admin()->create();
@@ -43,6 +52,9 @@ class UserManagementTest extends TestCase
         $this->assertArrayHasKey('ends_at', $metadata);
     }
 
+    /**
+     * Checks that admin can filter users by role and search.
+     */
     public function test_admin_can_filter_users_by_role_and_search(): void
     {
         $admin = User::factory()->admin()->create();
@@ -56,6 +68,9 @@ class UserManagementTest extends TestCase
         $this->assertCount(1, $response->json('data'));
     }
 
+    /**
+     * Checks that suspension cannot exceed fifteen days and expires.
+     */
     public function test_suspension_cannot_exceed_fifteen_days_and_expires(): void
     {
         $admin = User::factory()->admin()->create();
@@ -76,6 +91,9 @@ class UserManagementTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.suspension_expired', 'auditable_id' => $user->id]);
     }
 
+    /**
+     * Checks that deployment can set a stricter suspension limit.
+     */
     public function test_deployment_can_set_a_stricter_suspension_limit(): void
     {
         config()->set('webis.suspension.max_days', 3);
@@ -90,6 +108,9 @@ class UserManagementTest extends TestCase
         ])->assertOk();
     }
 
+    /**
+     * Checks that termination requires a reason and preserves the user record.
+     */
     public function test_termination_requires_a_reason_and_preserves_the_user_record(): void
     {
         $admin = User::factory()->admin()->create();
@@ -104,6 +125,9 @@ class UserManagementTest extends TestCase
         $this->assertNull($user->fresh()->terminated_at);
     }
 
+    /**
+     * Checks that non admin is forbidden from listing users.
+     */
     public function test_non_admin_is_forbidden_from_listing_users(): void
     {
         $client = User::factory()->client()->create();

@@ -11,10 +11,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
+/**
+ * Tests realtime push test behavior with the application's test configuration.
+ */
 class RealtimePushTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that sending a message pushes to the recipient only.
+     */
     public function test_sending_a_message_pushes_to_the_recipient_only(): void
     {
         Event::fake([UserDataChanged::class]);
@@ -38,6 +44,9 @@ class RealtimePushTest extends TestCase
         });
     }
 
+    /**
+     * Checks that a blocked message pushes nothing.
+     */
     public function test_a_blocked_message_pushes_nothing(): void
     {
         Event::fake([UserDataChanged::class]);
@@ -56,6 +65,9 @@ class RealtimePushTest extends TestCase
         Event::assertNotDispatched(UserDataChanged::class);
     }
 
+    /**
+     * Checks that a booking transition pushes to both client and provider.
+     */
     public function test_a_booking_transition_pushes_to_both_client_and_provider(): void
     {
         Event::fake([UserDataChanged::class]);
@@ -79,6 +91,9 @@ class RealtimePushTest extends TestCase
         });
     }
 
+    /**
+     * Checks that only the owner can subscribe to their channel.
+     */
     public function test_only_the_owner_can_subscribe_to_their_channel(): void
     {
         // The `null` broadcaster the suite runs on skips channel
@@ -114,6 +129,9 @@ class RealtimePushTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that a guest cannot authenticate a channel.
+     */
     public function test_a_guest_cannot_authenticate_a_channel(): void
     {
         $this->postJson('/api/broadcasting/auth', [

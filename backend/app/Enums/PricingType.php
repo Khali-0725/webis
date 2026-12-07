@@ -16,6 +16,9 @@ enum PricingType: string
     case Hourly = 'hourly';
     case Quote = 'quote';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -34,6 +37,8 @@ enum PricingType: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

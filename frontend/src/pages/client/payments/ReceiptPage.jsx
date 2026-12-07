@@ -1,3 +1,5 @@
+/** Implements the receipt screen and connects its controls to the relevant data and actions. */
+
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -7,10 +9,23 @@ import { LoadingState, ErrorState } from '@/components/ui/States';
 import { paymentApi } from '@/services/api/paymentApi';
 import { createReceiptPdf } from '@/utils/pdfDownloads';
 
+/**
+ * Handles display for receipt. Receives value.
+ */
 const display = (value) => value || '—';
+/**
+ * Handles money for receipt. Receives value.
+ */
 const money = (value) => value == null ? '—' : `₱${Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/**
+ * Handles date for receipt. Receives value.
+ */
 const date = (value) => value ? new Date(value).toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) : '—';
 
+/**
+ * Renders the receipt screen. It calls paymentApi.receipt, reads cached query results and their
+ * loading or error state, creates a temporary browser URL for a file.
+ */
 export default function ReceiptPage() {
   const { id } = useParams();
   const [pdfUrl, setPdfUrl] = useState(null);
@@ -19,6 +34,9 @@ export default function ReceiptPage() {
   }, [pdfUrl]);
   const { data: receipt, isPending, isError, error, refetch } = useQuery({
     queryKey: ['payment-receipt', id],
+    /**
+     * Loads the data associated with this query key. It calls paymentApi.receipt.
+     */
     queryFn: () => paymentApi.receipt(id),
   });
 
@@ -47,6 +65,9 @@ export default function ReceiptPage() {
     ['Verified at', date(receipt.verified_at)],
   ];
 
+  /**
+   * Handles download for receipt. It creates a temporary browser URL for a file.
+   */
   const download = () => {
     const filename = String(receipt.receipt_id || 'SERBISYOLINK-receipt').replace(/[^a-zA-Z0-9_-]/g, '-');
     const blob = createReceiptPdf(receipt, fields, designation).output('blob');

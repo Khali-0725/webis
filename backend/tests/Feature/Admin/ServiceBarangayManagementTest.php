@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests service barangay management test behavior with the application's test configuration.
+ */
 class ServiceBarangayManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can toggle a service not owned by them.
+     */
     public function test_admin_can_toggle_a_service_not_owned_by_them(): void
     {
         $admin = User::factory()->admin()->create();
@@ -24,6 +30,9 @@ class ServiceBarangayManagementTest extends TestCase
         $this->assertFalse($service->fresh()->is_active);
     }
 
+    /**
+     * Checks that admin can create update and toggle a barangay.
+     */
     public function test_admin_can_create_update_and_toggle_a_barangay(): void
     {
         $admin = User::factory()->admin()->create();
@@ -48,6 +57,9 @@ class ServiceBarangayManagementTest extends TestCase
             ->assertJsonPath('data.is_active', false);
     }
 
+    /**
+     * Checks that non admin cannot manage barangays.
+     */
     public function test_non_admin_cannot_manage_barangays(): void
     {
         $provider = User::factory()->provider()->create();

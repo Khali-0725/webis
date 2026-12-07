@@ -1,3 +1,5 @@
+/** Provides the reusable icon action button component used by SERBISYOLINK screens. */
+
 import { Button } from './Button';
 import { Icon } from './Icon';
 

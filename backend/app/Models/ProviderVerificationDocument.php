@@ -29,6 +29,9 @@ class ProviderVerificationDocument extends Model
         'size_bytes',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -51,6 +54,10 @@ class ProviderVerificationDocument extends Model
         return $this->belongsTo(ProviderProfile::class);
     }
 
+    /**
+     * Defines the reviewed by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function reviewedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

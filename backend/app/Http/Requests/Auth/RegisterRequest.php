@@ -8,8 +8,14 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * Validates and authorizes incoming data for register before it reaches the API controller.
+ */
 class RegisterRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         // Only guests may register.
@@ -17,6 +23,8 @@ class RegisterRequest extends FormRequest
     }
 
     /**
+     * Returns Laravel validation rules for register input. A failing rule prevents the controller action.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -46,6 +54,8 @@ class RegisterRequest extends FormRequest
     }
 
     /**
+     * Returns replacement messages for selected validation errors shown to the caller.
+     *
      * @return array<string, string>
      */
     public function messages(): array
@@ -59,6 +69,8 @@ class RegisterRequest extends FormRequest
     }
 
     /**
+     * Returns friendly field names for Laravel’s validation messages.
+     *
      * @return array<string, string>
      */
     public function attributes(): array
@@ -70,6 +82,9 @@ class RegisterRequest extends FormRequest
         ];
     }
 
+    /**
+     * Normalizes selected request fields before Laravel applies the rules.
+     */
     protected function prepareForValidation(): void
     {
         $this->merge([

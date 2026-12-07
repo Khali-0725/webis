@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\DB;
  */
 class AnalyticsController extends Controller
 {
+    /**
+     * Handles summary for analytics. It reads matching records, returns the standard API response.
+     */
     public function summary(): JsonResponse
     {
         return ApiResponse::ok([
@@ -56,6 +59,10 @@ class AnalyticsController extends Controller
         ]);
     }
 
+    /**
+     * Handles bookings over time for analytics. It reads matching records, returns the standard
+     * API response. Receives $request.
+     */
     public function bookingsOverTime(Request $request): JsonResponse
     {
         $from = $request->date('from') ?? now()->subDays(30);
@@ -92,6 +99,10 @@ class AnalyticsController extends Controller
         return ApiResponse::ok($rows);
     }
 
+    /**
+     * Handles bookings by category for analytics. It reads matching records, returns the standard
+     * API response.
+     */
     public function bookingsByCategory(): JsonResponse
     {
         $rows = DB::table('bookings')
@@ -105,6 +116,10 @@ class AnalyticsController extends Controller
         return ApiResponse::ok($rows);
     }
 
+    /**
+     * Handles top providers for analytics. It reads matching records, returns the standard API
+     * response.
+     */
     public function topProviders(): JsonResponse
     {
         $byRating = ProviderProfile::query()
@@ -126,6 +141,10 @@ class AnalyticsController extends Controller
         ]);
     }
 
+    /**
+     * Handles payment summary for analytics. It reads matching records, returns the standard API
+     * response.
+     */
     public function paymentSummary(): JsonResponse
     {
         $rows = Payment::query()

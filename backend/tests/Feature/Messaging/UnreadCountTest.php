@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests unread count test behavior with the application's test configuration.
+ */
 class UnreadCountTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that reading a conversation zeroes the readers counter and stamps read at.
+     */
     public function test_reading_a_conversation_zeroes_the_readers_counter_and_stamps_read_at(): void
     {
         $client = User::factory()->client()->create();
@@ -44,6 +50,9 @@ class UnreadCountTest extends TestCase
         $this->assertNull($fromClient->fresh()->read_at); // never mark the reader's own messages as "read"
     }
 
+    /**
+     * Checks that unread count endpoint sums across conversations.
+     */
     public function test_unread_count_endpoint_sums_across_conversations(): void
     {
         $client = User::factory()->client()->create();

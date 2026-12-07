@@ -18,6 +18,9 @@ enum PaymentStatus: string
     case Rejected = 'rejected';
     case Refunded = 'refunded';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -40,12 +43,17 @@ enum PaymentStatus: string
         return [self::ProofSubmitted];
     }
 
+    /**
+     * Evaluates is settled using the allowed enum values.
+     */
     public function isSettled(): bool
     {
         return in_array($this, [self::Verified, self::Refunded], true);
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

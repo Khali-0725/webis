@@ -1,3 +1,5 @@
+/** Shares auth behavior across React renders and components. */
+
 import { useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/services/auth/authApi';
@@ -48,6 +50,10 @@ export function useAuthBootstrap() {
   return status;
 }
 
+/**
+ * Reads the shared account state and returns the current role and sign-in status to callers.
+ * Exposes the refresh function used when a saved account change must be read back from Laravel.
+ */
 export function useAuth() {
   const user = useAuthStore((s) => s.user);
   const status = useAuthStore((s) => s.status);
@@ -73,45 +79,82 @@ export function useAuth() {
   };
 }
 
+/**
+ * Shares login behavior with the calling component. It calls authApi.login, tracks requests
+ * that change data.
+ */
 export function useLogin() {
   const setUser = useAuthStore((s) => s.setUser);
 
   return useMutation({
     mutationFn: authApi.login,
+    /**
+     * Updates the interface after the request succeeds. Receives user.
+     */
     onSuccess: (user) => setUser(user),
   });
 }
 
+/**
+ * Shares register behavior with the calling component. It calls authApi.register, tracks
+ * requests that change data.
+ */
 export function useRegister() {
   const setUser = useAuthStore((s) => s.setUser);
 
   return useMutation({
     mutationFn: authApi.register,
+    /**
+     * Updates the interface after the request succeeds. Receives user.
+     */
     onSuccess: (user) => setUser(user),
   });
 }
 
+/**
+ * Shares google auth behavior with the calling component. It calls authApi.google, tracks
+ * requests that change data.
+ */
 export function useGoogleAuth() {
   const setUser = useAuthStore((s) => s.setUser);
 
   return useMutation({
     mutationFn: authApi.google,
+    /**
+     * Updates the interface after the request succeeds. Receives user.
+     */
     onSuccess: (user) => setUser(user),
   });
 }
 
+/**
+ * Shares forgot password behavior with the calling component. It calls authApi.forgotPassword,
+ * tracks requests that change data.
+ */
 export function useForgotPassword() {
   return useMutation({ mutationFn: authApi.forgotPassword });
 }
 
+/**
+ * Shares verify reset code behavior with the calling component. It calls
+ * authApi.verifyResetCode, tracks requests that change data.
+ */
 export function useVerifyResetCode() {
   return useMutation({ mutationFn: authApi.verifyResetCode });
 }
 
+/**
+ * Shares reset password behavior with the calling component. It calls authApi.resetPassword,
+ * tracks requests that change data.
+ */
 export function useResetPassword() {
   return useMutation({ mutationFn: authApi.resetPassword });
 }
 
+/**
+ * Calls Laravel to end the session. Clears the user, query cache, and local session state
+ * through the established sign-out flow so another account starts without stale page data.
+ */
 export function useLogout() {
   const clearUser = useAuthStore((s) => s.clearUser);
   const queryClient = useQueryClient();

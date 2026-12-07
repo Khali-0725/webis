@@ -9,12 +9,18 @@ const HEIGHT = 180;
 const PAD_X = 8;
 const PAD_Y = 12;
 
+/**
+ * Formats the short date. Receives value.
+ */
 function formatShortDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+/**
+ * Renders the line chart component. Receives points, valueKey, labelKey, color, formatValue.
+ */
 export function LineChart({ points, valueKey = 'total', labelKey = 'date', color = '#0f766e', formatValue }) {
   if (!points || points.length === 0) {
     return <p className="text-sm text-ink-muted">Not enough data yet.</p>;

@@ -17,8 +17,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
+/**
+ * Handles suspension appeal API requests and returns responses to the React application.
+ */
 class SuspensionAppealController extends Controller
 {
+    /**
+     * Handles authenticate credentials for suspension appeal. Receives $data.
+     */
     private function authenticateCredentials(array $data): User
     {
         $user = User::where('email', $data['email'])->first();
@@ -28,6 +34,11 @@ class SuspensionAppealController extends Controller
         return $user;
     }
 
+    /**
+     * Creates a suspension appeal record from the submitted input. It uses validated input, groups
+     * changes in a database transaction, locks rows while the transaction is active, reads
+     * matching records, saves changes through the database or model layer. Receives $request.
+     */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -67,6 +78,10 @@ class SuspensionAppealController extends Controller
         return ApiResponse::created(['id' => $appeal->id, 'status' => 'pending'], 'Appeal submitted.');
     }
 
+    /**
+     * Handles mine for suspension appeal. It uses validated input, reads matching records, returns
+     * the standard API response. Receives $request.
+     */
     public function mine(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
@@ -76,6 +91,10 @@ class SuspensionAppealController extends Controller
         ]));
     }
 
+    /**
+     * Lists suspension appeal records for the caller. It reads matching records, returns the
+     * standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $appeals = SuspensionAppeal::with('user:id,first_name,last_name,email')
@@ -84,6 +103,11 @@ class SuspensionAppealController extends Controller
         return ApiResponse::paginated($appeals);
     }
 
+    /**
+     * Handles decide for suspension appeal. It uses validated input, groups changes in a database
+     * transaction, locks rows while the transaction is active, reads matching records, saves
+     * changes through the database or model layer. Receives $request, $appealId.
+     */
     public function decide(Request $request, int $appealId): JsonResponse
     {
         $data = $request->validate([

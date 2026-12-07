@@ -8,10 +8,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
+/**
+ * Tests profile test behavior with the application's test configuration.
+ */
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that password change requires current password and a strong replacement.
+     */
     public function test_password_change_requires_current_password_and_a_strong_replacement(): void
     {
         $user = User::factory()->client()->create(['password' => 'OldPassword123!']);
@@ -27,6 +33,9 @@ class ProfileTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword123!', $user->fresh()->password));
     }
 
+    /**
+     * Checks that new user without an address can load their account.
+     */
     public function test_new_user_without_an_address_can_load_their_account(): void
     {
         $user = User::factory()->create();
@@ -37,6 +46,9 @@ class ProfileTest extends TestCase
             ->assertJsonPath('data.address_line', null);
     }
 
+    /**
+     * Checks that user can update profile.
+     */
     public function test_user_can_update_profile(): void
     {
         $user = User::factory()->create();
@@ -60,6 +72,9 @@ class ProfileTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that changing email requires new verification.
+     */
     public function test_changing_email_requires_new_verification(): void
     {
         Notification::fake();
@@ -75,6 +90,9 @@ class ProfileTest extends TestCase
         Notification::assertSentTo($user, VerifyEmail::class);
     }
 
+    /**
+     * Checks that updating other details keeps email verified.
+     */
     public function test_updating_other_details_keeps_email_verified(): void
     {
         Notification::fake();
@@ -88,6 +106,9 @@ class ProfileTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /**
+     * Checks that duplicate email is rejected without changing profile.
+     */
     public function test_duplicate_email_is_rejected_without_changing_profile(): void
     {
         $user = User::factory()->create();

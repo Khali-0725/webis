@@ -11,11 +11,16 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Tests payment proof test behavior with the application's test configuration.
+ */
 class PaymentProofTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
+     * Prepares or reads booking with payment data for this test suite.
+     *
      * @return array{0: User, 1: User, 2: Booking, 3: Payment}
      */
     private function bookingWithPayment(): array
@@ -33,6 +38,9 @@ class PaymentProofTest extends TestCase
         return [$client, $providerUser, $booking, $payment];
     }
 
+    /**
+     * Checks that client can submit payment proof.
+     */
     public function test_client_can_submit_payment_proof(): void
     {
         Storage::fake('local');
@@ -56,6 +64,9 @@ class PaymentProofTest extends TestCase
             ->assertJsonPath('meta.unread_count', 0);
     }
 
+    /**
+     * Checks that a php file disguised as an image is rejected.
+     */
     public function test_a_php_file_disguised_as_an_image_is_rejected(): void
     {
         Storage::fake('local');
@@ -72,6 +83,9 @@ class PaymentProofTest extends TestCase
         $this->assertDatabaseCount('payment_proofs', 0);
     }
 
+    /**
+     * Checks that resubmitting a proof supersedes the previous one.
+     */
     public function test_resubmitting_a_proof_supersedes_the_previous_one(): void
     {
         Storage::fake('local');
@@ -101,6 +115,9 @@ class PaymentProofTest extends TestCase
         $this->assertSame(1, \App\Models\PaymentProof::whereNull('superseded_at')->count());
     }
 
+    /**
+     * Checks that proof cannot be submitted for a cash booking.
+     */
     public function test_proof_cannot_be_submitted_for_a_cash_booking(): void
     {
         Storage::fake('local');
@@ -125,6 +142,9 @@ class PaymentProofTest extends TestCase
         $this->assertDatabaseCount('payment_proofs', 0);
     }
 
+    /**
+     * Checks that someone else cannot submit proof for a booking that is not theirs.
+     */
     public function test_someone_else_cannot_submit_proof_for_a_booking_that_is_not_theirs(): void
     {
         Storage::fake('local');

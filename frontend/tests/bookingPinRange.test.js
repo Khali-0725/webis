@@ -1,3 +1,5 @@
+/** Exercises the booking pin range behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, expect, it } from 'vitest';
 import { isWithinBookingPinRange } from '@/utils/bookingPinRange';
 

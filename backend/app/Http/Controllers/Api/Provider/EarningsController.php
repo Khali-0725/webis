@@ -17,6 +17,10 @@ use Illuminate\Http\Request;
  */
 class EarningsController extends Controller
 {
+    /**
+     * Handles summary for earnings. It uses validated input, reads matching records, returns the
+     * standard API response. Receives $request.
+     */
     public function summary(Request $request): JsonResponse
     {
         $dates = $request->validate([
@@ -47,6 +51,10 @@ class EarningsController extends Controller
         ]);
     }
 
+    /**
+     * Handles transactions for earnings. It uses validated input, reads matching records, returns
+     * the standard API response. Receives $request.
+     */
     public function transactions(Request $request): JsonResponse
     {
         $dates = $request->validate([
@@ -69,6 +77,10 @@ class EarningsController extends Controller
         ]));
     }
 
+    /**
+     * Handles over time for earnings. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function overTime(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();

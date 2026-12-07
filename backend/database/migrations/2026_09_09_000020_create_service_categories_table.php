@@ -10,8 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * Categories are soft-deleted: services and analytics reference them, and
  * historical bookings must keep resolving their category.
  */
+/** Migration to create service categories table. Tables referenced: service_categories. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('service_categories', function (Blueprint $table) {
@@ -37,6 +41,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('service_categories');

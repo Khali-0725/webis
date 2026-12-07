@@ -1,3 +1,5 @@
+/** Exercises the bulk archive controls behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -9,6 +11,9 @@ vi.mock('@/services/api/admin/bulkArchiveApi', () => ({
   bulkArchiveApi: { archive: vi.fn().mockResolvedValue({ archived_count: 2 }) },
 }));
 
+/**
+ * Renders the harness component.
+ */
 function Harness() {
   const [selectedIds, setSelectedIds] = useState([]);
   return <BulkArchiveControls

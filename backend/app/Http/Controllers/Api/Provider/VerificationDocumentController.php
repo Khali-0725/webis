@@ -17,8 +17,15 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
+/**
+ * Handles verification document API requests and returns responses to the React application.
+ */
 class VerificationDocumentController extends Controller
 {
+    /**
+     * Lists verification document records for the caller. It reads matching records, returns the
+     * standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         // Older provider accounts may predate provider-profile creation.
@@ -34,6 +41,11 @@ class VerificationDocumentController extends Controller
         ]);
     }
 
+    /**
+     * Creates a verification document record from the submitted input. It uses validated input,
+     * groups changes in a database transaction, locks rows while the transaction is active, reads
+     * matching records, saves changes through the database or model layer. Receives $request.
+     */
     public function store(Request $request): JsonResponse
     {
         $imageOnlyTypes = [

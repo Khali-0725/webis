@@ -12,6 +12,9 @@ enum ViolationAdminStatus: string
     case Dismissed = 'dismissed';
     case Actioned = 'actioned';
 
+    /**
+     * Returns the display label for the current enum value.
+     */
     public function label(): string
     {
         return match ($this) {
@@ -23,6 +26,8 @@ enum ViolationAdminStatus: string
     }
 
     /**
+     * Returns the stored enum values as an array for validation and filters.
+     *
      * @return array<int, string>
      */
     public static function values(): array

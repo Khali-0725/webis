@@ -1,7 +1,12 @@
+/** Implements the not found screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 
+/**
+ * Renders the not found screen.
+ */
 export default function NotFoundPage() {
   const { isAuthenticated, user } = useAuth();
   const target = isAuthenticated ? user.home_path : '/';

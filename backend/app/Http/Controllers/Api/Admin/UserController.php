@@ -34,8 +34,15 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
+/**
+ * Handles user API requests and returns responses to the React application.
+ */
 class UserController extends Controller
 {
+    /**
+     * Lists user records for the caller. It uses validated input, reads matching records, returns
+     * the standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -74,6 +81,10 @@ class UserController extends Controller
         return ApiResponse::paginated(AdminRecordFilters::apply($query, $request)->paginate($perPage), UserResource::class);
     }
 
+    /**
+     * Returns the requested user record. It checks permission, reads matching records, returns the
+     * standard API response. Receives $user.
+     */
     public function show(User $user): JsonResponse
     {
         $this->authorize('view', $user);
@@ -135,6 +146,11 @@ class UserController extends Controller
         return ApiResponse::created(new UserResource($user->fresh()), 'User created successfully.');
     }
 
+    /**
+     * Applies the requested user changes. It uses validated input, checks permission, groups
+     * changes in a database transaction, reads matching records, saves changes through the
+     * database or model layer. Receives $request, $user.
+     */
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -168,6 +184,10 @@ class UserController extends Controller
         return ApiResponse::ok(new UserResource($user->fresh()), 'User updated successfully.');
     }
 
+    /**
+     * Handles flag for user. It uses validated input, checks permission, records an audit entry,
+     * returns the standard API response. Receives $request, $user.
+     */
     public function flag(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -180,6 +200,9 @@ class UserController extends Controller
         return ApiResponse::ok(null, 'Account flagged.');
     }
 
+    /**
+     * Handles violation rules for user. Receives $required.
+     */
     private function violationRules(bool $required = true): array
     {
         $presence = $required ? 'required' : 'sometimes';
@@ -191,6 +214,10 @@ class UserController extends Controller
         ];
     }
 
+    /**
+     * Handles suspend for user. It uses validated input, checks permission, returns the standard
+     * API response. Receives $request, $user, $suspensions.
+     */
     public function suspend(Request $request, User $user, AccountSuspensionService $suspensions): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -209,6 +236,10 @@ class UserController extends Controller
         return ApiResponse::ok(null, 'User suspended successfully.');
     }
 
+    /**
+     * Handles activate for user. It checks permission, saves changes through the database or model
+     * layer, records an audit entry, returns the standard API response. Receives $request, $user.
+     */
     public function activate(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -222,6 +253,11 @@ class UserController extends Controller
         return ApiResponse::ok(null, 'User activated successfully.');
     }
 
+    /**
+     * Handles terminate for user. It uses validated input, checks permission, saves changes
+     * through the database or model layer, records an audit entry, returns the standard API
+     * response. Receives $request, $user.
+     */
     public function terminate(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -245,6 +281,10 @@ class UserController extends Controller
         return ApiResponse::noContent('Account terminated.');
     }
 
+    /**
+     * Restore terminated. It checks permission, saves changes through the database or model layer,
+     * records an audit entry, returns the standard API response. Receives $request, $user.
+     */
     public function restoreTerminated(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -284,6 +324,11 @@ class UserController extends Controller
         return ApiResponse::noContent('User moved to trash. It can be restored.');
     }
 
+    /**
+     * Restores an archived user record. It checks permission, changes the record’s stored or
+     * archived state, records an audit entry, returns the standard API response. Receives
+     * $request, $user.
+     */
     public function restore(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
@@ -299,6 +344,11 @@ class UserController extends Controller
         return ApiResponse::ok(new UserResource($user->fresh()), 'User restored.');
     }
 
+    /**
+     * Handles destroy permanently for user. It uses validated input, checks permission, groups
+     * changes in a database transaction, locks rows while the transaction is active, reads
+     * matching records. Receives $request, $user.
+     */
     public function destroyPermanently(Request $request, User $user): JsonResponse
     {
         $this->authorize('forceDelete', $user);

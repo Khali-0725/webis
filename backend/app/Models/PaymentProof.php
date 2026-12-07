@@ -27,6 +27,9 @@ class PaymentProof extends Model
         'uploaded_by',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -55,6 +58,10 @@ class PaymentProof extends Model
         return $this->belongsTo(Payment::class);
     }
 
+    /**
+     * Defines the uploaded by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function uploadedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

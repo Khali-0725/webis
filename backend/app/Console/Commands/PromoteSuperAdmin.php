@@ -9,12 +9,19 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Defines the Artisan command for promote super admin.
+ */
 class PromoteSuperAdmin extends Command
 {
     protected $signature = 'user:promote-super-admin {email : Existing Admin account email} {--confirm-email= : Repeat the exact email to confirm}';
 
     protected $description = 'Explicitly promote one existing active Admin account to Super Admin';
 
+    /**
+     * Handles the incoming request or command. It groups changes in a database transaction, locks
+     * rows while the transaction is active, saves changes through the database or model layer.
+     */
     public function handle(): int
     {
         $email = mb_strtolower(trim((string) $this->argument('email')));

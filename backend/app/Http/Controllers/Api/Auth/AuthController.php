@@ -15,8 +15,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Handles auth API requests and returns responses to the React application.
+ */
 class AuthController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $auth.
+     */
     public function __construct(private readonly AuthService $auth) {}
 
     /**
@@ -115,6 +121,10 @@ class AuthController extends Controller
         return ApiResponse::ok(new UserResource($request->user()));
     }
 
+    /**
+     * Handles activity for auth. It saves changes through the database or model layer, returns the
+     * standard API response. Receives $request.
+     */
     public function activity(Request $request): JsonResponse
     {
         $request->user()->forceFill(['last_seen_at' => now()])->saveQuietly();
@@ -122,6 +132,10 @@ class AuthController extends Controller
         return ApiResponse::noContent();
     }
 
+    /**
+     * Handles presence for auth. It saves changes through the database or model layer, returns the
+     * standard API response. Receives $request.
+     */
     public function presence(Request $request): JsonResponse
     {
         $request->user()->forceFill(['last_seen_at' => now()])->saveQuietly();

@@ -1,3 +1,5 @@
+/** Implements the payment methods screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -11,6 +13,10 @@ import { paymentMethodApi } from '@/services/api/paymentMethodApi';
 import { useAuth } from '@/hooks/useAuth';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Fetches and displays the signed-in provider’s saved payment information.
+ * Uses an account-specific query key and updates that cache after a successful save.
+ */
 export default function PaymentMethodsPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -26,6 +32,10 @@ export default function PaymentMethodsPage() {
   );
 }
 
+/**
+ * Shows the saved account holder, account number, instructions, and optional QR preview.
+ * Submits the edited fields through paymentMethodApi and displays validation feedback.
+ */
 function PaymentInformationForm({ information, onSaved }) {
   const [name, setName] = useState(information?.account_name ?? '');
   const [number, setNumber] = useState(information?.account_number ?? '');
@@ -33,6 +43,9 @@ function PaymentInformationForm({ information, onSaved }) {
   const [online, setOnline] = useState(information?.accepts_online_payments ?? false);
   const mutation = useMutation({ mutationFn: paymentMethodApi.saveInformation, onSuccess: onSaved });
 
+  /**
+   * Handles submit for payment methods. Receives event.
+   */
   function submit(event) {
     event.preventDefault();
     const fileInput = event.currentTarget.elements.qr_image;

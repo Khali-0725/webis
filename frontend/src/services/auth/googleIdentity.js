@@ -1,3 +1,5 @@
+/** Integrates google identity with the frontend application. */
+
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 
 /**

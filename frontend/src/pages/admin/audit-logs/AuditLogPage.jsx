@@ -1,3 +1,5 @@
+/** Implements the audit log screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -13,6 +15,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROLES } from '@/constants';
 import { exportRowsToPdf } from '@/utils/exportPdf';
 
+/**
+ * Renders the audit log screen. It calls auditLogApi.list and auditLogApi.export, reads cached
+ * query results and their loading or error state, uses a timer.
+ */
 export default function AuditLogPage() {
   const [searchParams] = useSearchParams();
   const provider = useAuth().role === ROLES.PROVIDER;
@@ -27,6 +33,10 @@ export default function AuditLogPage() {
   const filters = { ...(action ? { action } : {}), ...(userId ? { user_id: userId } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) };
   const params = { ...filters, page };
 
+  /**
+   * Handles download for audit log. It calls auditLogApi.list and auditLogApi.export, uses a
+   * timer, creates a temporary browser URL for a file. Receives format.
+   */
   async function download(format) {
     setExporting(format);
     setExportError('');
@@ -70,6 +80,9 @@ export default function AuditLogPage() {
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.auditLogs({ ...params, provider }),
+    /**
+     * Loads the data associated with this query key. It calls auditLogApi.list.
+     */
     queryFn: () => auditLogApi.list(params, provider),
     enabled: !rangeInvalid,
   });

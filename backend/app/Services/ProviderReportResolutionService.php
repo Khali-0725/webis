@@ -7,10 +7,17 @@ use App\Models\ProviderViolation;
 use App\Models\Report;
 use App\Models\User;
 
+/**
+ * Implements provider report resolution service logic used by the Laravel application.
+ */
 class ProviderReportResolutionService
 {
     public const PENALTY_POINTS = 5;
 
+    /**
+     * Issue for resolved report. It locks rows while the transaction is active, saves changes
+     * through the database or model layer, records an audit entry. Receives $report, $admin.
+     */
     public function issueForResolvedReport(Report $report, User $admin): ?ProviderViolation
     {
         if (! $report->reporter?->isClient() || ! $report->target_user_id) {

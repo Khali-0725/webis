@@ -1,3 +1,5 @@
+/** Provides the reusable sidebar component used by SERBISYOLINK screens. */
+
 import { NavLink, Link, matchPath, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { cn } from '@/utils/cn';
@@ -69,6 +71,10 @@ const PORTAL_LABEL = {
   [ROLES.SUPER_ADMIN]: 'Super Admin Portal',
 };
 
+/**
+ * Renders the sidebar component. It combines matching values into one result. Receives
+ * onNavigate.
+ */
 export function Sidebar({ onNavigate }) {
   const { user } = useAuth();
   const { logout, isPending } = useLogout();
@@ -85,6 +91,9 @@ export function Sidebar({ onNavigate }) {
   }, {}));
   const isAdmin = [ROLES.ADMIN, ROLES.SUPER_ADMIN].includes(user.role);
 
+  /**
+   * Renders the links. Receives links.
+   */
   const renderLinks = (links) => (
     <ul className="space-y-1">
       {links.map((item) => (

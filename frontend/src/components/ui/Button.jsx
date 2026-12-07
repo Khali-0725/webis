@@ -1,3 +1,5 @@
+/** Provides the reusable button component used by SERBISYOLINK screens. */
+
 import { forwardRef } from 'react';
 import { cn } from '@/utils/cn';
 import { Spinner } from './Spinner';
@@ -18,6 +20,10 @@ const SIZES = {
   lg: 'h-12 px-6 text-base',
 };
 
+/**
+ * Renders the button component. Receives variant, size, type, loading, disabled, fullWidth,
+ * className, children, ref.
+ */
 export const Button = forwardRef(function Button(
   {
     variant = 'primary',

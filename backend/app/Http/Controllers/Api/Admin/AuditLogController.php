@@ -13,8 +13,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Handles audit log API requests and returns responses to the React application.
+ */
 class AuditLogController extends Controller
 {
+    /**
+     * Returns a paginated audit trail for the authorized dashboard.
+     * The provider scope uses the signed-in account and its related records before pagination.
+     */
     public function index(Request $request): JsonResponse
     {
         $logs = $this->filteredLogs($request)->orderByDesc('created_at')->orderByDesc('id')
@@ -23,6 +30,10 @@ class AuditLogController extends Controller
         return ApiResponse::paginated($logs, AuditLogResource::class);
     }
 
+    /**
+     * Streams the filtered audit records as CSV, using the same ownership rules as the list.
+     * Uses the provider resource’s field allowlist for provider downloads.
+     */
     public function export(Request $request): StreamedResponse
     {
         $logs = $this->filteredLogs($request, true);
@@ -68,6 +79,10 @@ class AuditLogController extends Controller
         }, 'serbisyolink-audit-logs.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * Applies the requested filters and builds the query used for both listing and export.
+     * Converts Philippine calendar dates to UTC bounds for fields stored as timestamps.
+     */
     private function filteredLogs(Request $request, bool $export = false): Builder
     {
         $dateRules = [$export ? 'required' : 'sometimes', 'date_format:Y-m-d'];

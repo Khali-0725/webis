@@ -18,6 +18,9 @@ class PublicListingCacheTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares this test’s fixtures or configuration after PHPUnit initializes the test case.
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +29,9 @@ class PublicListingCacheTest extends TestCase
         Cache::store('file')->flush();
     }
 
+    /**
+     * Cleans up this test’s temporary state before the next test.
+     */
     protected function tearDown(): void
     {
         Cache::store('file')->flush();
@@ -33,6 +39,9 @@ class PublicListingCacheTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Checks that categories survive a cache hit.
+     */
     public function test_categories_survive_a_cache_hit(): void
     {
         ServiceCategory::factory()->create(['name' => 'Plumbing']);
@@ -44,6 +53,9 @@ class PublicListingCacheTest extends TestCase
         $this->assertSame('Plumbing', $second['data'][0]['name']);
     }
 
+    /**
+     * Checks that service search has a stable envelope across requests.
+     */
     public function test_service_search_has_a_stable_envelope_across_requests(): void
     {
         $provider = ProviderProfile::factory()->verified()->create();

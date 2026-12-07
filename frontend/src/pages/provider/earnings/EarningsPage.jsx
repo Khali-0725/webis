@@ -1,3 +1,5 @@
+/** Implements the earnings screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -8,8 +10,15 @@ import { LoadingState, ErrorState } from '@/components/ui/States';
 import { earningsApi } from '@/services/api/earningsApi';
 import { createEarningsPdf } from '@/utils/pdfDownloads';
 
+/**
+ * Handles peso for earnings. Receives value.
+ */
 const peso = (value) => `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+/**
+ * Renders the earnings screen. It calls earningsApi.summary and earningsApi.transactions, reads
+ * cached query results and their loading or error state.
+ */
 export default function EarningsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -21,6 +30,9 @@ export default function EarningsPage() {
   if (summaryQuery.isPending) return <LoadingState label="Loading earnings…" />;
   if (summaryQuery.isError) return <ErrorState description={summaryQuery.error?.message} onRetry={() => summaryQuery.refetch()} />;
   const summary = summaryQuery.data;
+  /**
+   * Handles download for earnings.
+   */
   const download = () => {
     createEarningsPdf(summary, transactionsQuery.data, from, to).save('SERBISYOLINK-earnings-report.pdf');
   };

@@ -23,6 +23,9 @@ class Review extends Model
         'comment',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -50,11 +53,19 @@ class Review extends Model
         return $this->belongsTo(Booking::class)->withTrashed();
     }
 
+    /**
+     * Defines the client relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function client(): BelongsTo
     {
         return $this->belongsTo(User::class, 'client_id')->withTrashed();
     }
 
+    /**
+     * Defines the provider profile relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function providerProfile(): BelongsTo
     {
         return $this->belongsTo(ProviderProfile::class)->withTrashed();

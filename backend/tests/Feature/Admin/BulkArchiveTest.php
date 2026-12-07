@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests bulk archive test behavior with the application's test configuration.
+ */
 class BulkArchiveTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can bulk soft archive eligible services with per record audit.
+     */
     public function test_admin_can_bulk_soft_archive_eligible_services_with_per_record_audit(): void
     {
         $admin = User::factory()->admin()->create();
@@ -30,6 +36,9 @@ class BulkArchiveTest extends TestCase
         }
     }
 
+    /**
+     * Checks that bulk archive is atomic when selection contains an ineligible record.
+     */
     public function test_bulk_archive_is_atomic_when_selection_contains_an_ineligible_record(): void
     {
         $admin = User::factory()->superAdmin()->create();
@@ -44,6 +53,9 @@ class BulkArchiveTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', ['action' => 'service.deleted', 'auditable_id' => $first->id]);
     }
 
+    /**
+     * Checks that bulk review archive requires reason and restores hidden.
+     */
     public function test_bulk_review_archive_requires_reason_and_restores_hidden(): void
     {
         $admin = User::factory()->admin()->create();
@@ -61,6 +73,9 @@ class BulkArchiveTest extends TestCase
             ->assertOk()->assertJsonPath('data.is_visible', false);
     }
 
+    /**
+     * Checks that super admin cannot bulk archive reviews.
+     */
     public function test_super_admin_cannot_bulk_archive_reviews(): void
     {
         $super = User::factory()->superAdmin()->create();

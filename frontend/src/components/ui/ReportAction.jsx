@@ -1,3 +1,5 @@
+/** Provides the reusable report action component used by SERBISYOLINK screens. */
+
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -9,6 +11,10 @@ import { REPORT_REASON_META, ROLES } from '@/constants';
 
 const REASONS = Object.entries(REPORT_REASON_META).filter(([value]) => value !== 'non_payment');
 
+/**
+ * Renders the report action component. It calls reportApi.submit, tracks requests that change
+ * data. Receives type, id, label.
+ */
 export function ReportAction({ type, id, label }) {
   const { isAuthenticated, role } = useAuth();
   const location = useLocation();
@@ -17,7 +23,13 @@ export function ReportAction({ type, id, label }) {
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls reportApi.submit.
+     */
     mutationFn: () => reportApi.submit({ reportable_type: type, reportable_id: id, reason, details }),
+    /**
+     * Updates the interface after the request succeeds.
+     */
     onSuccess: () => { setSubmitted(true); setOpen(false); },
   });
 

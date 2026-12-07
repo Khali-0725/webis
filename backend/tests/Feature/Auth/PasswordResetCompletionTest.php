@@ -13,10 +13,16 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
+/**
+ * Tests password reset completion test behavior with the application's test configuration.
+ */
 class PasswordResetCompletionTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads request code data for this test suite. Receives $user.
+     */
     private function requestCode(User $user): string
     {
         Notification::fake();
@@ -25,6 +31,9 @@ class PasswordResetCompletionTest extends TestCase
         return Notification::sent($user, PasswordResetCodeNotification::class)[0]->code;
     }
 
+    /**
+     * Checks that code verification grants one password reset.
+     */
     public function test_code_verification_grants_one_password_reset(): void
     {
         $user = User::factory()->create();
@@ -50,6 +59,9 @@ class PasswordResetCompletionTest extends TestCase
         Notification::assertSentToTimes($user, PasswordChangedNotification::class, 1);
     }
 
+    /**
+     * Checks that code expires after ten minutes.
+     */
     public function test_code_expires_after_ten_minutes(): void
     {
         $user = User::factory()->create();
@@ -59,6 +71,9 @@ class PasswordResetCompletionTest extends TestCase
         $this->postJson('/api/auth/verify-reset-code', ['email' => $user->email, 'code' => $code])->assertStatus(422);
     }
 
+    /**
+     * Checks that rolled back password change does not send confirmation.
+     */
     public function test_rolled_back_password_change_does_not_send_confirmation(): void
     {
         $user = User::factory()->create();
@@ -79,6 +94,9 @@ class PasswordResetCompletionTest extends TestCase
         Notification::assertNotSentTo($user, PasswordChangedNotification::class);
     }
 
+    /**
+     * Checks that five wrong codes lock challenge.
+     */
     public function test_five_wrong_codes_lock_challenge(): void
     {
         $this->withoutMiddleware(ThrottleRequests::class);
@@ -93,6 +111,9 @@ class PasswordResetCompletionTest extends TestCase
         $this->postJson('/api/auth/verify-reset-code', ['email' => $user->email, 'code' => $code])->assertStatus(422);
     }
 
+    /**
+     * Checks that verified grant expires after ten minutes.
+     */
     public function test_verified_grant_expires_after_ten_minutes(): void
     {
         $user = User::factory()->create();
@@ -109,6 +130,9 @@ class PasswordResetCompletionTest extends TestCase
         Notification::assertNotSentTo($user, PasswordChangedNotification::class);
     }
 
+    /**
+     * Checks that old link token is not a valid reset grant.
+     */
     public function test_old_link_token_is_not_a_valid_reset_grant(): void
     {
         $user = User::factory()->create();
@@ -121,6 +145,9 @@ class PasswordResetCompletionTest extends TestCase
         ])->assertStatus(422);
     }
 
+    /**
+     * Checks that grant cannot reset a new account reusing the same email.
+     */
     public function test_grant_cannot_reset_a_new_account_reusing_the_same_email(): void
     {
         $original = User::factory()->create(['email' => 'reused@example.com']);

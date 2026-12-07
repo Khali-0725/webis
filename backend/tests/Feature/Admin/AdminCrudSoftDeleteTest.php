@@ -24,6 +24,9 @@ class AdminCrudSoftDeleteTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads admin data for this test suite.
+     */
     private function admin(): User
     {
         return User::factory()->admin()->create();
@@ -50,6 +53,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertNotNull($user->email_verified_at);
     }
 
+    /**
+     * Checks that admin can update a user.
+     */
     public function test_admin_can_update_a_user(): void
     {
         $user = User::factory()->client()->create();
@@ -61,6 +67,9 @@ class AdminCrudSoftDeleteTest extends TestCase
             ->assertJsonPath('data.phone', '09171234567');
     }
 
+    /**
+     * Checks that admin soft deletes and restores a user.
+     */
     public function test_admin_soft_deletes_and_restores_a_user(): void
     {
         $admin = $this->admin();
@@ -86,6 +95,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that a soft deleted user can no longer sign in.
+     */
     public function test_a_soft_deleted_user_can_no_longer_sign_in(): void
     {
         $user = User::factory()->client()->create(['password' => 'password123']);
@@ -95,6 +107,9 @@ class AdminCrudSoftDeleteTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Checks that admin cannot delete their own account.
+     */
     public function test_admin_cannot_delete_their_own_account(): void
     {
         $admin = $this->admin();
@@ -103,6 +118,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $admin->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that non admin cannot use user crud.
+     */
     public function test_non_admin_cannot_use_user_crud(): void
     {
         $client = User::factory()->client()->create();
@@ -131,6 +149,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('service_categories', ['id' => $category->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that a category with services cannot be deleted.
+     */
     public function test_a_category_with_services_cannot_be_deleted(): void
     {
         $service = Service::factory()->create();
@@ -154,6 +175,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('barangays', ['id' => $barangay->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that a barangay in use cannot be deleted.
+     */
     public function test_a_barangay_in_use_cannot_be_deleted(): void
     {
         $barangay = Barangay::factory()->create();
@@ -185,6 +209,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('services', ['id' => $service->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that a booking still shows its service after the service is deleted.
+     */
     public function test_a_booking_still_shows_its_service_after_the_service_is_deleted(): void
     {
         $booking = Booking::factory()->create();
@@ -274,6 +301,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('reports', ['id' => $report->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that admin soft deletes and restores a chat violation.
+     */
     public function test_admin_soft_deletes_and_restores_a_chat_violation(): void
     {
         $admin = $this->admin();
@@ -286,6 +316,9 @@ class AdminCrudSoftDeleteTest extends TestCase
         $this->assertDatabaseHas('chat_violations', ['id' => $violation->id, 'deleted_at' => null]);
     }
 
+    /**
+     * Checks that restoring a live record is a conflict.
+     */
     public function test_restoring_a_live_record_is_a_conflict(): void
     {
         $category = ServiceCategory::factory()->create();

@@ -1,3 +1,5 @@
+/** Exercises the landing revisions behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';

@@ -1,12 +1,26 @@
+/** Exercises the location picker gps behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LocationPicker } from '@/components/map/LocationPicker';
 
 vi.mock('react-leaflet', () => ({
+  /**
+   * Renders the map container component.
+   */
   MapContainer: () => <div data-testid="map" />,
+  /**
+   * Handles marker for location picker gps.
+   */
   Marker: () => null,
+  /**
+   * Handles tile layer for location picker gps.
+   */
   TileLayer: () => null,
+  /**
+   * Handles circle for location picker gps.
+   */
   Circle: () => null,
   useMap: vi.fn(),
   useMapEvents: vi.fn(),

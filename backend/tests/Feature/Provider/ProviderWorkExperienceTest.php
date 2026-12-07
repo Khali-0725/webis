@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests provider work experience test behavior with the application's test configuration.
+ */
 class ProviderWorkExperienceTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that provider can add list update and delete a work experience.
+     */
     public function test_provider_can_add_list_update_and_delete_a_work_experience(): void
     {
         $user = User::factory()->provider()->create();
@@ -48,6 +54,9 @@ class ProviderWorkExperienceTest extends TestCase
             ->assertJsonCount(0, 'data');
     }
 
+    /**
+     * Checks that ended on cannot be before started on.
+     */
     public function test_ended_on_cannot_be_before_started_on(): void
     {
         $user = User::factory()->provider()->create();
@@ -60,6 +69,9 @@ class ProviderWorkExperienceTest extends TestCase
         ])->assertStatus(422);
     }
 
+    /**
+     * Checks that a provider cannot edit or delete another providers work experience.
+     */
     public function test_a_provider_cannot_edit_or_delete_another_providers_work_experience(): void
     {
         $owner = User::factory()->provider()->create();

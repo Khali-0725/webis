@@ -1,3 +1,5 @@
+/** Provides the reusable logo component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 
 /** SERBISYOLINK wordmark and link mark. */

@@ -1,3 +1,5 @@
+/** Exercises the verification preview behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -24,6 +26,9 @@ const profile = {
   documents: [document],
 };
 
+/**
+ * Handles api response for verification preview. Receives data, meta.
+ */
 const apiResponse = (data, meta) => ({ data: { success: true, data, meta } });
 let originalCreateObjectURL;
 let originalRevokeObjectURL;

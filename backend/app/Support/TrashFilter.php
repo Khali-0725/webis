@@ -12,6 +12,9 @@ use Illuminate\Http\Request;
  */
 final class TrashFilter
 {
+    /**
+     * Handles apply for trash filter. Receives $query, $request.
+     */
     public static function apply(Builder $query, Request $request): Builder
     {
         ArchiveAccess::listing($request);

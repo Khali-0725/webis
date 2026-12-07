@@ -1,8 +1,13 @@
+/** Provides the reusable auth welcome screen component used by SERBISYOLINK screens. */
+
 import { useEffect } from 'react';
 import { Logo } from '@/components/ui/Logo';
 
 const DISPLAY_MS = 1600;
 
+/**
+ * Renders the auth welcome screen component. It uses a timer. Receives user, onDone.
+ */
 export function AuthWelcomeScreen({ user, onDone }) {
   useEffect(() => {
     const timer = window.setTimeout(onDone, DISPLAY_MS);

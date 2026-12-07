@@ -1,5 +1,11 @@
+/** Collects export pdf helpers so screens can reuse the same behavior. */
+
 import { jsPDF } from 'jspdf';
 
+/**
+ * Handles export rows to pdf for export pdf. It builds a PDF document with jsPDF. Receives
+ * filename, title, columns, rows.
+ */
 export function exportRowsToPdf({ filename, title, columns, rows }) {
   const doc = new jsPDF({ orientation: 'landscape' });
   doc.setFontSize(16);

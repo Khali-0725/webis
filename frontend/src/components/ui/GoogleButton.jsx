@@ -1,3 +1,5 @@
+/** Provides the reusable google button component used by SERBISYOLINK screens. */
+
 import { useEffect, useRef, useState } from 'react';
 import { ensureGoogleIdentity, googleSignInEnabled } from '@/services/auth/googleIdentity';
 import { cn } from '@/utils/cn';

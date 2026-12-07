@@ -7,10 +7,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests settings management test behavior with the application's test configuration.
+ */
 class SettingsManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin can list settings.
+     */
     public function test_admin_can_list_settings(): void
     {
         $admin = User::factory()->admin()->create();
@@ -22,6 +28,9 @@ class SettingsManagementTest extends TestCase
             ->assertJsonFragment(['key' => 'platform.name']);
     }
 
+    /**
+     * Checks that admin can update a known setting and it persists.
+     */
     public function test_admin_can_update_a_known_setting_and_it_persists(): void
     {
         $admin = User::factory()->admin()->create();
@@ -41,6 +50,9 @@ class SettingsManagementTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that super admin can clear the public announcement.
+     */
     public function test_super_admin_can_clear_the_public_announcement(): void
     {
         $admin = User::factory()->superAdmin()->create();
@@ -56,6 +68,9 @@ class SettingsManagementTest extends TestCase
         $this->getJson('/api/announcement')->assertOk()->assertJsonPath('data.text', '');
     }
 
+    /**
+     * Checks that invalid announcement shows its field error without saving other settings.
+     */
     public function test_invalid_announcement_shows_its_field_error_without_saving_other_settings(): void
     {
         $admin = User::factory()->superAdmin()->create();
@@ -73,6 +88,9 @@ class SettingsManagementTest extends TestCase
         $this->assertDatabaseMissing('system_settings', ['key' => 'platform.name']);
     }
 
+    /**
+     * Checks that an unknown setting key is rejected.
+     */
     public function test_an_unknown_setting_key_is_rejected(): void
     {
         $admin = User::factory()->admin()->create();
@@ -84,6 +102,9 @@ class SettingsManagementTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Checks that non admin is forbidden.
+     */
     public function test_non_admin_is_forbidden(): void
     {
         $client = User::factory()->client()->create();

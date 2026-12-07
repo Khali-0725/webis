@@ -1,3 +1,5 @@
+/** Exercises the pdf download pages behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

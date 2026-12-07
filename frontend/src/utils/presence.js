@@ -1,3 +1,8 @@
+/** Collects presence helpers so screens can reuse the same behavior. */
+
+/**
+ * Formats the presence. Receives participant.
+ */
 export function formatPresence(participant) {
   if (!participant) return '';
   if (participant.is_online) return 'Active now';

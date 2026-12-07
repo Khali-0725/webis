@@ -19,6 +19,9 @@ class SystemSetting extends Model
         'updated_by',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [

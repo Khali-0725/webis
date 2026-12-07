@@ -1,3 +1,5 @@
+/** Provides the reusable avatar component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 
 const SIZES = {
@@ -6,6 +8,9 @@ const SIZES = {
   lg: 'h-14 w-14 text-base',
 };
 
+/**
+ * Renders the avatar component. Receives src, initials, name, size, className.
+ */
 export function Avatar({ src, initials, name, size = 'md', className }) {
   if (src) {
     return (

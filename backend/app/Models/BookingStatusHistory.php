@@ -21,6 +21,9 @@ class BookingStatusHistory extends Model
         'reason',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -38,6 +41,10 @@ class BookingStatusHistory extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    /**
+     * Defines the changed by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function changedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');

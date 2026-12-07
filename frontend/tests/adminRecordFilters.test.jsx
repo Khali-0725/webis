@@ -1,3 +1,5 @@
+/** Exercises the admin record filters behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { afterEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { AdminRecordFilters } from '@/components/ui/AdminRecordFilters';

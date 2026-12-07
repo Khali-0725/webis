@@ -1,3 +1,5 @@
+/** Integrates auth with the frontend application. */
+
 import { api, unwrap, resetCsrfCookie } from '@/services/api/client';
 
 export const authApi = {
@@ -34,6 +36,10 @@ export const authApi = {
     resetCsrfCookie();
   },
 
+  /**
+   * Sends data through POST /me/password. Returns the data inside the server response. Receives
+   * payload.
+   */
   async setPassword(payload) {
     const response = await api.post('/me/password', payload);
     return unwrap(response);

@@ -1,3 +1,5 @@
+/** Implements the appeal list screen and connects its controls to the relevant data and actions. */
+
 import { APPEAL_REASONS, DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +11,10 @@ import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { appealApi } from '@/services/api/appealApi';
 import { showFeedback } from '@/utils/feedback';
 
+/**
+ * Renders the appeal list screen. It calls appealApi.list and appealApi.decide, reads cached
+ * query results and their loading or error state, tracks requests that change data.
+ */
 export default function AppealListPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
@@ -18,8 +24,17 @@ export default function AppealListPage() {
   const queryClient = useQueryClient();
   const { data, isPending, isError, error, refetch } = useQuery({ queryKey: ['admin', 'appeals', page], queryFn: () => appealApi.list({ page }) });
   const mutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls appealApi.decide.
+     */
     mutationFn: () => appealApi.decide(selected.id, { decision, reason_category: reasonCategory, ...(reasonCategory === 'other' ? { rationale: rationale.trim() } : {}) }),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     */
     onSuccess: () => { setSelected(null); setDecision(''); setRationale(''); setReasonCategory(''); queryClient.invalidateQueries({ queryKey: ['admin', 'appeals'] }); showFeedback('success', 'Appeal updated', 'The appeal decision was saved.'); },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives error.
+     */
     onError: (error) => showFeedback('error', 'Appeal update failed', error?.message ?? 'Could not save the appeal decision.'),
   });
 

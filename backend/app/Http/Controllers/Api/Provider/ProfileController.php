@@ -16,8 +16,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Handles profile API requests and returns responses to the React application.
+ */
 class ProfileController extends Controller
 {
+    /**
+     * Returns the requested profile record. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function show(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()
@@ -27,6 +34,11 @@ class ProfileController extends Controller
         return ApiResponse::ok(new ProviderProfileResource($profile));
     }
 
+    /**
+     * Applies the requested profile changes. It uses validated input, checks permission, reads
+     * matching records, saves changes through the database or model layer, records an audit entry.
+     * Receives $request.
+     */
     public function update(UpdateProviderProfileRequest $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -46,6 +58,11 @@ class ProfileController extends Controller
         return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'serviceCategory', 'skills', 'serviceAreas'])), 'Profile updated successfully.');
     }
 
+    /**
+     * Update skills. It uses validated input, checks permission, groups changes in a database
+     * transaction, reads matching records, saves changes through the database or model layer.
+     * Receives $request.
+     */
     public function updateSkills(UpdateProviderSkillsRequest $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -70,6 +87,11 @@ class ProfileController extends Controller
         return ApiResponse::ok(new ProviderProfileResource($profile->fresh(['baseBarangay', 'skills', 'serviceAreas'])), 'Skills updated successfully.');
     }
 
+    /**
+     * Update service areas. It uses validated input, checks permission, groups changes in a
+     * database transaction, reads matching records, saves changes through the database or model
+     * layer. Receives $request.
+     */
     public function updateServiceAreas(UpdateProviderServiceAreasRequest $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();

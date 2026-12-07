@@ -1,3 +1,5 @@
+/** Provides the reusable api status card component used by SERBISYOLINK screens. */
+
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap } from '@/services/api/client';
 import { queryKeys } from '@/services/api/queryClient';
@@ -15,6 +17,9 @@ import { LoadingState, ErrorState } from '@/components/ui/States';
 export function ApiStatusCard() {
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.health,
+    /**
+     * Retrieves data through GET /health. Returns the data inside the server response.
+     */
     queryFn: async () => unwrap(await api.get('/health')),
     staleTime: 15_000,
   });

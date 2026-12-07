@@ -1,3 +1,5 @@
+/** Defines navigation and which screen React Router displays for the current route or session. */
+
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PublicLayout } from '@/layouts/PublicLayout';
@@ -70,6 +72,9 @@ const ClientReviewListPage = lazy(() => import('@/pages/client/reviews/ReviewLis
 const ProviderReviewListPage = lazy(() => import('@/pages/provider/reviews/ReviewListPage'));
 const MyReportsPage = lazy(() => import('@/pages/reports/MyReportsPage'));
 
+/**
+ * Renders the route fallback component.
+ */
 function RouteFallback() {
   return (
     <div className="grid min-h-[50vh] place-items-center">
@@ -78,6 +83,9 @@ function RouteFallback() {
   );
 }
 
+/**
+ * Renders the app routes component.
+ */
 export function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>

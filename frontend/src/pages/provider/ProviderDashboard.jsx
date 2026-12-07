@@ -1,3 +1,5 @@
+/** Implements the provider dashboard screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
@@ -14,10 +16,17 @@ import { earningsApi } from '@/services/api/earningsApi';
 import { queryKeys } from '@/services/api/queryClient';
 import { VERIFICATION_STATUS_META } from '@/constants';
 
+/**
+ * Formats the peso. Receives value.
+ */
 function formatPeso(value) {
   return `₱${Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 }
 
+/**
+ * Renders the provider dashboard component. It calls providerApi.getMyProfile and
+ * providerApi.listMyServices, reads cached query results and their loading or error state.
+ */
 export default function ProviderDashboard() {
   const { user } = useAuth();
 
@@ -28,11 +37,17 @@ export default function ProviderDashboard() {
 
   const servicesQuery = useQuery({
     queryKey: queryKeys.provider.services,
+    /**
+     * Loads the data associated with this query key. It calls providerApi.listMyServices.
+     */
     queryFn: () => providerApi.listMyServices({ per_page: 5 }),
   });
 
   const bookingsQuery = useQuery({
     queryKey: queryKeys.bookings.list({ status: 'pending' }),
+    /**
+     * Loads the data associated with this query key. It calls bookingApi.list.
+     */
     queryFn: () => bookingApi.list({ status: 'pending', per_page: 5 }),
   });
 

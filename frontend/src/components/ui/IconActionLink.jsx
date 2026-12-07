@@ -1,3 +1,5 @@
+/** Provides the reusable icon action link component used by SERBISYOLINK screens. */
+
 import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 

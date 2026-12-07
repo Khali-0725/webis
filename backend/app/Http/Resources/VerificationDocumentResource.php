@@ -17,6 +17,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class VerificationDocumentResource extends JsonResource
 {
     /**
+     * Converts the verification document model into an API response array. Fields and loaded relationships are selected explicitly here.
+     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array

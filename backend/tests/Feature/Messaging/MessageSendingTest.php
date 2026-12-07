@@ -8,10 +8,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests message sending test behavior with the application's test configuration.
+ */
 class MessageSendingTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Prepares or reads conversation data for this test suite.
+     */
     private function conversation(): array
     {
         $client = User::factory()->client()->create();
@@ -24,6 +30,9 @@ class MessageSendingTest extends TestCase
         return [$client, $providerUser, $conversation];
     }
 
+    /**
+     * Checks that a clean message persists and increments the recipients unread count.
+     */
     public function test_a_clean_message_persists_and_increments_the_recipients_unread_count(): void
     {
         [$client, , $conversation] = $this->conversation();
@@ -43,6 +52,9 @@ class MessageSendingTest extends TestCase
         $this->assertSame(1, $conversation->provider_unread_count);
     }
 
+    /**
+     * Checks that a blocked message is refused and never persisted.
+     */
     public function test_a_blocked_message_is_refused_and_never_persisted(): void
     {
         [$client, , $conversation] = $this->conversation();
@@ -58,6 +70,9 @@ class MessageSendingTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that profanity cannot be sent even with confirmation override.
+     */
     public function test_profanity_cannot_be_sent_even_with_confirmation_override(): void
     {
         [$client, , $conversation] = $this->conversation();
@@ -78,6 +93,9 @@ class MessageSendingTest extends TestCase
         ]);
     }
 
+    /**
+     * Checks that profanity cannot be saved in an edited message even with override.
+     */
     public function test_profanity_cannot_be_saved_in_an_edited_message_even_with_override(): void
     {
         [$client, , $conversation] = $this->conversation();
@@ -98,6 +116,9 @@ class MessageSendingTest extends TestCase
         $this->assertDatabaseHas('chat_violations', ['conversation_id' => $conversation->id, 'matched_rule' => 'profanity', 'action_taken' => 'blocked']);
     }
 
+    /**
+     * Checks that a warn tier message requires confirmation before it is sent.
+     */
     public function test_a_warn_tier_message_requires_confirmation_before_it_is_sent(): void
     {
         [$client, , $conversation] = $this->conversation();
@@ -120,6 +141,9 @@ class MessageSendingTest extends TestCase
         $this->assertDatabaseHas('chat_violations', ['conversation_id' => $conversation->id, 'action_taken' => 'warned']);
     }
 
+    /**
+     * Checks that repeated warnings within 24 hours escalate the next message to flagged.
+     */
     public function test_repeated_warnings_within_24_hours_escalate_the_next_message_to_flagged(): void
     {
         [$client, , $conversation] = $this->conversation();

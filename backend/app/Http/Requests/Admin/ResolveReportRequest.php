@@ -6,13 +6,23 @@ use App\Enums\ReportStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validates and authorizes incoming data for resolve report before it reaches the API controller.
+ */
 class ResolveReportRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return true;
     }
 
+    /**
+     * Returns Laravel validation rules for resolve report input. A failing rule prevents the
+     * controller action.
+     */
     public function rules(): array
     {
         return [

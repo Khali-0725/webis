@@ -1,3 +1,5 @@
+/** Provides the reusable states component used by SERBISYOLINK screens. */
+
 import { cn } from '@/utils/cn';
 import { Button } from './Button';
 import { Spinner } from './Spinner';

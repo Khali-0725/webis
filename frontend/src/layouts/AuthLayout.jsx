@@ -1,3 +1,5 @@
+/** Provides the shared auth layout around the active React Router page. */
+
 import { Outlet, Link } from 'react-router-dom';
 
 /**

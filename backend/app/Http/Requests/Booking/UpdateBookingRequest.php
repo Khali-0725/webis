@@ -11,11 +11,18 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateBookingRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isClient() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for booking input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [

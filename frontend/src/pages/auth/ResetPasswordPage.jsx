@@ -1,6 +1,11 @@
+/** Implements the reset password screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/Alert';
 
+/**
+ * Renders the reset password screen.
+ */
 export default function ResetPasswordPage() {
   return (
     <>

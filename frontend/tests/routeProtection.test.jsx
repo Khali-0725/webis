@@ -1,3 +1,5 @@
+/** Exercises the route protection behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
@@ -10,6 +12,9 @@ vi.mock('@/services/auth/authApi', () => ({
   authApi: { me: vi.fn(), login: vi.fn(), logout: vi.fn(), register: vi.fn() },
 }));
 
+/**
+ * Renders the harness component.
+ */
 function Harness() {
   return (
     <Routes>

@@ -11,12 +11,18 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
+ * Builds booking records for automated tests using Laravel factories.
+ *
  * @extends Factory<Booking>
  */
 class BookingFactory extends Factory
 {
     protected $model = Booking::class;
 
+    /**
+     * Returns default values for a new booking fixture. Laravel persists the fixture only when the
+     * caller requests creation.
+     */
     public function definition(): array
     {
         $date = fake()->dateTimeBetween('+1 day', '+30 days');
@@ -37,6 +43,10 @@ class BookingFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the accepted state. The caller can build or save the
+     * resulting fixture.
+     */
     public function accepted(): static
     {
         return $this->state(fn () => [
@@ -45,6 +55,10 @@ class BookingFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the in progress state. The caller can build or save the
+     * resulting fixture.
+     */
     public function inProgress(): static
     {
         return $this->state(fn () => [
@@ -54,6 +68,10 @@ class BookingFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the completed state. The caller can build or save the
+     * resulting fixture.
+     */
     public function completed(): static
     {
         return $this->state(fn () => [
@@ -65,6 +83,10 @@ class BookingFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the cancelled state. The caller can build or save the
+     * resulting fixture.
+     */
     public function cancelled(): static
     {
         return $this->state(fn () => [
@@ -74,6 +96,10 @@ class BookingFactory extends Factory
         ]);
     }
 
+    /**
+     * Returns a factory configured for the rejected state. The caller can build or save the
+     * resulting fixture.
+     */
     public function rejected(): static
     {
         return $this->state(fn () => [

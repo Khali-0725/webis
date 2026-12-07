@@ -1,3 +1,5 @@
+/** Shares presence heartbeat behavior across React renders and components. */
+
 import { useEffect } from 'react';
 import { api } from '@/services/api/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,11 +13,17 @@ export function usePresenceHeartbeat() {
   useEffect(() => {
     if (!user) return undefined;
 
+    /**
+     * Sends data through POST /auth/presence.
+     */
     const send = () => {
       if (document.visibilityState === 'visible') {
         api.post('/auth/presence').catch(() => {});
       }
     };
+    /**
+     * Responds to the visibility change.
+     */
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') send();
     };

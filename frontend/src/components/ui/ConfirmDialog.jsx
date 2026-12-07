@@ -1,3 +1,5 @@
+/** Provides the reusable confirm dialog component used by SERBISYOLINK screens. */
+
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { Alert } from './Alert';

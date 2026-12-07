@@ -9,10 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests service management test behavior with the application's test configuration.
+ */
 class ServiceManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that reactivating a published service preserves its publication date.
+     */
     public function test_reactivating_a_published_service_preserves_its_publication_date(): void
     {
         [$user, $profile] = $this->verifiedProviderWithProfile();
@@ -26,6 +32,9 @@ class ServiceManagementTest extends TestCase
         $this->getJson('/api/services?q='.urlencode($service->title))->assertOk()->assertJsonPath('data.0.id', $service->id);
     }
 
+    /**
+     * Prepares or reads provider with profile data for this test suite.
+     */
     private function providerWithProfile(): array
     {
         $user = User::factory()->provider()->create();
@@ -34,6 +43,9 @@ class ServiceManagementTest extends TestCase
         return [$user, $profile];
     }
 
+    /**
+     * Prepares or reads verified provider with profile data for this test suite.
+     */
     private function verifiedProviderWithProfile(): array
     {
         $user = User::factory()->provider()->create();
@@ -42,6 +54,9 @@ class ServiceManagementTest extends TestCase
         return [$user, $profile];
     }
 
+    /**
+     * Checks that verified provider can create and update their own service.
+     */
     public function test_verified_provider_can_create_and_update_their_own_service(): void
     {
         [$user, $profile] = $this->verifiedProviderWithProfile();
@@ -65,6 +80,9 @@ class ServiceManagementTest extends TestCase
             ->assertJsonPath('data.title', 'Updated title');
     }
 
+    /**
+     * Checks that unverified provider cannot create a service.
+     */
     public function test_unverified_provider_cannot_create_a_service(): void
     {
         [$user] = $this->providerWithProfile();
@@ -81,6 +99,9 @@ class ServiceManagementTest extends TestCase
         $this->assertDatabaseCount('services', 0);
     }
 
+    /**
+     * Checks that provider cannot update another providers service.
+     */
     public function test_provider_cannot_update_another_providers_service(): void
     {
         [$owner, $ownerProfile] = $this->providerWithProfile();
@@ -92,6 +113,9 @@ class ServiceManagementTest extends TestCase
             ->assertStatus(403);
     }
 
+    /**
+     * Checks that service cannot be published until provider is verified.
+     */
     public function test_service_cannot_be_published_until_provider_is_verified(): void
     {
         [$user, $profile] = $this->providerWithProfile();
@@ -104,6 +128,9 @@ class ServiceManagementTest extends TestCase
         $this->assertNull($service->fresh()->published_at);
     }
 
+    /**
+     * Checks that verified provider can publish and deactivate their service.
+     */
     public function test_verified_provider_can_publish_and_deactivate_their_service(): void
     {
         $user = User::factory()->provider()->create();

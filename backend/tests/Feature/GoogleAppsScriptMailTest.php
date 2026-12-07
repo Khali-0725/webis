@@ -8,12 +8,18 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
+/**
+ * Tests google apps script mail test behavior with the application's test configuration.
+ */
 class GoogleAppsScriptMailTest extends TestCase
 {
     use RefreshDatabase;
 
     private const URL = 'https://script.google.com/macros/s/test-deployment/exec';
 
+    /**
+     * Prepares this test’s fixtures or configuration after PHPUnit initializes the test case.
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,6 +33,9 @@ class GoogleAppsScriptMailTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    /**
+     * Checks that reset code is sent over https and can complete password reset.
+     */
     public function test_reset_code_is_sent_over_https_and_can_complete_password_reset(): void
     {
         Http::fake([self::URL => Http::response(['ok' => true])]);
@@ -66,6 +75,9 @@ class GoogleAppsScriptMailTest extends TestCase
         $this->assertSame(hash_hmac('sha256', $confirmation['payload'], str_repeat('a', 64)), $confirmation['signature']);
     }
 
+    /**
+     * Checks that confirmation delivery failure does not undo a successful password reset.
+     */
     public function test_confirmation_delivery_failure_does_not_undo_a_successful_password_reset(): void
     {
         Http::fake([self::URL => Http::sequence()
@@ -88,6 +100,9 @@ class GoogleAppsScriptMailTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    /**
+     * Checks that google rejection returns 503 and rolls back the challenge.
+     */
     public function test_google_rejection_returns_503_and_rolls_back_the_challenge(): void
     {
         Http::fake([self::URL => Http::response(['ok' => false, 'error' => 'quota_exceeded'])]);
@@ -97,6 +112,9 @@ class GoogleAppsScriptMailTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    /**
+     * Checks that google sign in page is not treated as a sent email.
+     */
     public function test_google_sign_in_page_is_not_treated_as_a_sent_email(): void
     {
         Http::fake([self::URL => Http::response('<html>Sign in</html>', 200)]);
@@ -105,6 +123,9 @@ class GoogleAppsScriptMailTest extends TestCase
         $this->assertDatabaseMissing('password_reset_challenges', ['email' => $user->email]);
     }
 
+    /**
+     * Checks that http failure is not retried or treated as sent.
+     */
     public function test_http_failure_is_not_retried_or_treated_as_sent(): void
     {
         Http::fake([self::URL => Http::response('Unavailable', 503)]);
@@ -114,6 +135,9 @@ class GoogleAppsScriptMailTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    /**
+     * Checks that missing secret fails before any network request.
+     */
     public function test_missing_secret_fails_before_any_network_request(): void
     {
         config(['mail.mailers.google_apps_script.secret' => '']);
@@ -122,6 +146,9 @@ class GoogleAppsScriptMailTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /**
+     * Checks that invalid endpoint fails before any network request.
+     */
     public function test_invalid_endpoint_fails_before_any_network_request(): void
     {
         config(['mail.mailers.google_apps_script.endpoint' => 'https://example.com/exec']);
@@ -130,6 +157,9 @@ class GoogleAppsScriptMailTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /**
+     * Checks that unknown account does not send email.
+     */
     public function test_unknown_account_does_not_send_email(): void
     {
         $this->postJson('/api/auth/forgot-password', ['email' => 'unknown@example.com'])->assertOk();

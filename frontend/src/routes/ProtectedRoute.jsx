@@ -1,3 +1,5 @@
+/** Defines navigation and which screen React Router displays for the current route or session. */
+
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Spinner } from '@/components/ui/Spinner';

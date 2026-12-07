@@ -7,12 +7,18 @@ use App\Models\ProviderProfile;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds provider availability rule records for automated tests using Laravel factories.
+ *
  * @extends Factory<ProviderAvailabilityRule>
  */
 class ProviderAvailabilityRuleFactory extends Factory
 {
     protected $model = ProviderAvailabilityRule::class;
 
+    /**
+     * Returns default values for a new provider availability rule fixture. Laravel persists the
+     * fixture only when the caller requests creation.
+     */
     public function definition(): array
     {
         return [
@@ -25,6 +31,10 @@ class ProviderAvailabilityRuleFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the inactive state. The caller can build or save the
+     * resulting fixture.
+     */
     public function inactive(): static
     {
         return $this->state(fn () => ['is_active' => false]);

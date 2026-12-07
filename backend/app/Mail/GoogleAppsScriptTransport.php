@@ -9,13 +9,22 @@ use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\MessageConverter;
 use Throwable;
 
+/**
+ * Implements google apps script transport logic used by the Laravel application.
+ */
 class GoogleAppsScriptTransport extends AbstractTransport
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $endpoint, $secret.
+     */
     public function __construct(private string $endpoint, private string $secret)
     {
         parent::__construct();
     }
 
+    /**
+     * Handles do send for google apps script transport. Receives $message.
+     */
     protected function doSend(SentMessage $message): void
     {
         if (! preg_match('~\Ahttps://script\.google\.com/macros/s/[a-zA-Z0-9_-]+/exec\z~', $this->endpoint)
@@ -59,6 +68,9 @@ class GoogleAppsScriptTransport extends AbstractTransport
         }
     }
 
+    /**
+     * Handles to string for google apps script transport.
+     */
     public function __toString(): string
     {
         return 'google_apps_script';

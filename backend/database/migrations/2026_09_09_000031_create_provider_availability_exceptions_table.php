@@ -9,8 +9,12 @@ use Illuminate\Support\Facades\Schema;
  * (is_closed = true, no times) or a special partial window
  * (is_closed = false with explicit start/end).
  */
+/** Migration to create provider availability exceptions table. Tables referenced: provider_availability_exceptions. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('provider_availability_exceptions', function (Blueprint $table) {
@@ -30,6 +34,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('provider_availability_exceptions');

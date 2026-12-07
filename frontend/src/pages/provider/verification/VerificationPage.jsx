@@ -1,3 +1,5 @@
+/** Implements the verification screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
@@ -23,6 +25,11 @@ const DOCUMENTS = [
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
 const MAX_DOCUMENT_SIZE_BYTES = 25 * 1024 * 1024;
 
+/**
+ * Renders the provider verification screen. It calls verificationApi.myStatus and
+ * verificationApi.uploadDocument, reads cached query results and their loading or error state,
+ * marks related queries for refresh.
+ */
 export default function ProviderVerificationPage() {
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
@@ -40,6 +47,9 @@ export default function ProviderVerificationPage() {
     return result;
   }, {});
 
+  /**
+   * Handles the file change. Receives event, document.
+   */
   const handleFileChange = (event, document) => {
     const file = event.target.files?.[0] ?? null;
     const maxBytes = document.imageOnly ? MAX_IMAGE_SIZE_BYTES : MAX_DOCUMENT_SIZE_BYTES;
@@ -56,6 +66,10 @@ export default function ProviderVerificationPage() {
     setFiles((current) => ({ ...current, [document.key]: file }));
   };
 
+  /**
+   * Handles the submit. It calls verificationApi.uploadDocument, marks related queries for
+   * refresh, collects form or upload fields. Receives e, documentType.
+   */
   const handleSubmit = async (e, documentType) => {
     e.preventDefault();
     const file = files[documentType];
@@ -94,6 +108,9 @@ export default function ProviderVerificationPage() {
     }
   };
 
+  /**
+   * Saves the profile. It calls providerApi.updateMyProfile. Receives event.
+   */
   const saveProfile = async (event) => {
     event.preventDefault();
     setProfileSaving(true);

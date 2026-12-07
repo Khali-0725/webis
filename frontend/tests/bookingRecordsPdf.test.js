@@ -1,3 +1,5 @@
+/** Exercises the booking records pdf behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { expect, it } from 'vitest';
 import { createBookingRecordsPdf } from '@/utils/pdfDownloads';
 

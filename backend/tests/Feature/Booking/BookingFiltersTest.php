@@ -10,10 +10,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests booking filters test behavior with the application's test configuration.
+ */
 class BookingFiltersTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that name search filters before pagination and preserves provider scope.
+     */
     public function test_name_search_filters_before_pagination_and_preserves_provider_scope(): void
     {
         $profile = ProviderProfile::factory()->verified()->create();
@@ -27,6 +33,9 @@ class BookingFiltersTest extends TestCase
             ->assertOk()->assertJsonPath('meta.total', 2)->assertJsonCount(1, 'data');
     }
 
+    /**
+     * Checks that admin filters bookings by provider category and date with sorting.
+     */
     public function test_admin_filters_bookings_by_provider_category_and_date_with_sorting(): void
     {
         $admin = User::factory()->admin()->create();
@@ -49,6 +58,10 @@ class BookingFiltersTest extends TestCase
             ->assertUnprocessable();
     }
 
+    /**
+     * Checks that provider report queries only return own bookings within inclusive scheduled
+     * dates.
+     */
     public function test_provider_report_queries_only_return_own_bookings_within_inclusive_scheduled_dates(): void
     {
         $provider = ProviderProfile::factory()->verified()->create();

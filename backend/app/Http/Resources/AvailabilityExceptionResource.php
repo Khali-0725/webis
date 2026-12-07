@@ -5,8 +5,15 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Defines the availability exception fields included in JSON responses from the API.
+ */
 class AvailabilityExceptionResource extends JsonResource
 {
+    /**
+     * Converts the availability exception model into an API response array. Fields and loaded
+     * relationships are selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

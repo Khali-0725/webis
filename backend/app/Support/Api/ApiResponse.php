@@ -82,6 +82,8 @@ final class ApiResponse
     }
 
     /**
+     * Handles pagination meta for api response. Receives $paginator.
+     *
      * @return array<string, int|null>
      */
     public static function paginationMeta(LengthAwarePaginator $paginator): array

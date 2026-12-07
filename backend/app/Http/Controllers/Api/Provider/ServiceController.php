@@ -13,8 +13,15 @@ use App\Support\TrashFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Handles service API requests and returns responses to the React application.
+ */
 class ServiceController extends Controller
 {
+    /**
+     * Lists service records for the caller. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $profile = $request->user()->providerProfile()->firstOrFail();
@@ -27,6 +34,10 @@ class ServiceController extends Controller
         return ApiResponse::paginated($services, ServiceResource::class);
     }
 
+    /**
+     * Returns the requested service record. It checks permission, returns the standard API
+     * response. Receives $service.
+     */
     public function show(Service $service): JsonResponse
     {
         $this->authorize('update', $service);
@@ -54,6 +65,11 @@ class ServiceController extends Controller
         return ApiResponse::created(new ServiceResource($service->load('category')), 'Service created successfully.');
     }
 
+    /**
+     * Applies the requested service changes. It uses validated input, checks permission, saves
+     * changes through the database or model layer, records an audit entry, returns the standard
+     * API response. Receives $request, $service.
+     */
     public function update(UpdateServiceRequest $request, Service $service): JsonResponse
     {
         $this->authorize('update', $service);
@@ -87,6 +103,11 @@ class ServiceController extends Controller
         return ApiResponse::ok(new ServiceResource($service->fresh('category')), 'Service published successfully.');
     }
 
+    /**
+     * Handles deactivate for service. It checks permission, saves changes through the database or
+     * model layer, records an audit entry, returns the standard API response. Receives $request,
+     * $service.
+     */
     public function deactivate(Request $request, Service $service): JsonResponse
     {
         $this->authorize('update', $service);
@@ -111,6 +132,10 @@ class ServiceController extends Controller
         return ApiResponse::noContent('Service moved to trash.');
     }
 
+    /**
+     * Restores an archived service record. It checks permission, changes the record’s stored or
+     * archived state, returns the standard API response. Receives $request, $service.
+     */
     public function restore(Request $request, Service $service): JsonResponse
     {
         $this->authorize('restore', $service);

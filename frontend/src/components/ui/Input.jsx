@@ -1,3 +1,5 @@
+/** Provides the reusable input component used by SERBISYOLINK screens. */
+
 import { forwardRef, useId, useState } from 'react';
 import { cn } from '@/utils/cn';
 import { Icon } from './Icon';
@@ -8,6 +10,9 @@ import { Icon } from './Icon';
  * The error message is wired with aria-describedby and aria-invalid so screen
  * readers announce it, which the ISO 25010 "Inclusivity" and "User error
  * protection" sub-criteria both depend on.
+ *
+ * Renders the input component. Receives label, error, hint, icon, className, id, type,
+ * required, ref.
  */
 export const Input = forwardRef(function Input(
   { label, error, hint, icon, className, id, type = 'text', required = false, ...props },

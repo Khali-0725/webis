@@ -6,10 +6,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * Defines the audit log fields included in JSON responses from the API.
+ *
  * @mixin \App\Models\AuditLog
  */
 class AuditLogResource extends JsonResource
 {
+    /**
+     * Converts the audit log model into an API response array. Fields and loaded relationships are
+     * selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         if ($request->user()->isProvider()) {
@@ -31,6 +37,9 @@ class AuditLogResource extends JsonResource
         ];
     }
 
+    /**
+     * Handles provider entry for audit log. Receives $log, $providerId.
+     */
     public static function providerEntry(\App\Models\AuditLog $log, int $providerId): array
     {
         $metadata = $log->metadata ?? [];
@@ -77,6 +86,9 @@ class AuditLogResource extends JsonResource
         ];
     }
 
+    /**
+     * Handles reason label for audit log. Receives $reason.
+     */
     private static function reasonLabel(string $reason): string
     {
         return match ($reason) {

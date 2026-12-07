@@ -1,3 +1,8 @@
+/** Provides the reusable verified badge component used by SERBISYOLINK screens. */
+
+/**
+ * Renders the verified badge component. Receives verified.
+ */
 export function VerifiedBadge({ verified }) {
   if (!verified) return null;
 

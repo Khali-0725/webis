@@ -1,3 +1,5 @@
+/** Exercises the booking payment review behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +16,9 @@ vi.mock('@/services/api/paymentApi', () => ({
 vi.mock('@/services/api/reviewApi', () => ({ reviewApi: { forBooking: vi.fn().mockResolvedValue(null) } }));
 vi.mock('@/components/map/LocationView', () => ({ LocationView: () => null }));
 
+/**
+ * Renders the booking. Receives role.
+ */
 function renderBooking(role) {
   setSession(makeUser({ role, home_path: `/${role}/dashboard` }));
   renderWithProviders(

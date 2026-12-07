@@ -119,3 +119,7 @@ Do not use seeded credentials in production.
 ## License and academic use
 
 SERBISYOLINK is a student thesis/capstone system. Review `docs/THESIS-DOCUMENTATION.md` for scope, limitations, security controls, test strategy, and deployment notes.
+
+## Source documentation
+
+The [source code guide](docs/SOURCE_CODE_GUIDE.md) follows the main workflows from React screens through the Laravel API and database. [Source review notes](docs/SOURCE_REVIEW_NOTES.md) record implementation observations separately.

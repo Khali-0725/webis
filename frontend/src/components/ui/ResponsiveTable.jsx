@@ -1,3 +1,5 @@
+/** Provides the reusable responsive table component used by SERBISYOLINK screens. */
+
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '@/utils/cn';
 

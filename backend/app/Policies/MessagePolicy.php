@@ -5,6 +5,9 @@ namespace App\Policies;
 use App\Models\Message;
 use App\Models\User;
 
+/**
+ * Checks whether the signed-in user may work with a message record.
+ */
 class MessagePolicy
 {
     /**
@@ -17,6 +20,10 @@ class MessagePolicy
         return ! $message->is_automated && $user->id === $message->sender_id;
     }
 
+    /**
+     * Returns whether the supplied user may delete the message record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function delete(User $user, Message $message): bool
     {
         return $this->update($user, $message);

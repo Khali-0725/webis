@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\Schema;
  * maintained (UPDATED_AT = null). Polymorphic target so any model can be
  * audited without a pivot per entity.
  */
+/** Migration to create audit logs table. Tables referenced: audit_logs. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('audit_logs', function (Blueprint $table) {
@@ -38,6 +42,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('audit_logs');

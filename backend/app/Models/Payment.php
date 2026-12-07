@@ -34,6 +34,9 @@ class Payment extends Model
         'reference_number',
     ];
 
+    /**
+     * Returns the types Eloquent applies when reading and writing this model’s fields.
+     */
     protected function casts(): array
     {
         return [
@@ -65,16 +68,28 @@ class Payment extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    /**
+     * Defines the client relationship to the record referenced by this row’s foreign key.
+     * Eloquent can load it with this record or use it in a query.
+     */
     public function client(): BelongsTo
     {
         return $this->belongsTo(User::class, 'client_id')->withTrashed();
     }
 
+    /**
+     * Defines the provider profile relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function providerProfile(): BelongsTo
     {
         return $this->belongsTo(ProviderProfile::class)->withTrashed();
     }
 
+    /**
+     * Defines the payment method relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function paymentMethod(): BelongsTo
     {
         // withTrashed(): a provider deleting a payment method must not blank out
@@ -82,11 +97,19 @@ class Payment extends Model
         return $this->belongsTo(ProviderPaymentMethod::class, 'provider_payment_method_id')->withTrashed();
     }
 
+    /**
+     * Defines the verified by user relationship to the record referenced by this row’s foreign
+     * key. Eloquent can load it with this record or use it in a query.
+     */
     public function verifiedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
     }
 
+    /**
+     * Defines the proofs relationship to the rows that reference this record. Eloquent can load it
+     * with this record or use it in a query.
+     */
     public function proofs(): HasMany
     {
         return $this->hasMany(PaymentProof::class)->orderByDesc('created_at');

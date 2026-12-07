@@ -11,6 +11,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class ProviderProfileResource extends JsonResource
 {
+    /**
+     * Converts the provider profile model into an API response array. Fields and loaded
+     * relationships are selected explicitly here.
+     */
     public function toArray(Request $request): array
     {
         return [

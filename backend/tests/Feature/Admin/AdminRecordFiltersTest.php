@@ -6,10 +6,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Tests admin record filters test behavior with the application's test configuration.
+ */
 class AdminRecordFiltersTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Checks that admin date filter and trash order use the relevant timestamps.
+     */
     public function test_admin_date_filter_and_trash_order_use_the_relevant_timestamps(): void
     {
         $admin = User::factory()->admin()->create();
@@ -37,6 +43,9 @@ class AdminRecordFiltersTest extends TestCase
         $this->travelBack();
     }
 
+    /**
+     * Checks that invalid admin record dates are rejected.
+     */
     public function test_invalid_admin_record_dates_are_rejected(): void
     {
         $admin = User::factory()->admin()->create();

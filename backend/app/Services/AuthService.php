@@ -183,6 +183,8 @@ class AuthService
     }
 
     /**
+     * Handles register with google for auth. It groups changes in a database transaction, saves changes through the database or model layer. Receives $google, $role, $password.
+     *
      * @param  array{sub: string, email: string, given_name: string, family_name: string}  $google
      */
     private function registerWithGoogle(array $google, UserRole $role, ?string $password = null): User

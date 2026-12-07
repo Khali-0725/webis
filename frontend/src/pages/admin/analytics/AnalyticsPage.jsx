@@ -1,3 +1,5 @@
+/** Implements the analytics screen and connects its controls to the relevant data and actions. */
+
 import { ResponsiveTable } from '@/components/ui/ResponsiveTable';
 import { useQuery } from '@tanstack/react-query';
 import { Card, StatCard } from '@/components/ui/Card';
@@ -6,10 +8,16 @@ import { LoadingState, ErrorState } from '@/components/ui/States';
 import { analyticsApi } from '@/services/api/admin/analyticsApi';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Formats the peso. Receives value.
+ */
 function formatPeso(value) {
   return `₱${Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 }
 
+/**
+ * Renders the bar row component. Receives label, value, max.
+ */
 function BarRow({ label, value, max }) {
   return (
     <div className="flex items-center gap-2 text-xs text-ink-muted">
@@ -25,6 +33,10 @@ function BarRow({ label, value, max }) {
   );
 }
 
+/**
+ * Renders the analytics screen. It calls analyticsApi.summary and
+ * analyticsApi.bookingsOverTime, reads cached query results and their loading or error state.
+ */
 export default function AnalyticsPage() {
   const summaryQuery = useQuery({ queryKey: queryKeys.admin.analyticsSummary, queryFn: analyticsApi.summary });
   const bookingsOverTimeQuery = useQuery({

@@ -1,6 +1,11 @@
+/** Exercises the pdf downloads behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, expect, it } from 'vitest';
 import { createEarningsPdf, createReceiptPdf } from '../src/utils/pdfDownloads';
 
+/**
+ * Handles pdf text for pdf downloads. Receives document.
+ */
 const pdfText = (document) => new TextDecoder('latin1').decode(document.output('arraybuffer'));
 
 describe('direct PDF downloads', () => {

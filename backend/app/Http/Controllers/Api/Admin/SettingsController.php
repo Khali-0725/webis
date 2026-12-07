@@ -11,6 +11,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/**
+ * Handles settings API requests and returns responses to the React application.
+ */
 class SettingsController extends Controller
 {
     private const KNOWN_KEYS = [
@@ -20,6 +23,10 @@ class SettingsController extends Controller
         'platform.announcement',
     ];
 
+    /**
+     * Lists settings records for the caller. It reads matching records, returns the standard API
+     * response.
+     */
     public function index(): JsonResponse
     {
         $settings = SystemSetting::query()->get(['key', 'value', 'group', 'description']);
@@ -27,6 +34,11 @@ class SettingsController extends Controller
         return ApiResponse::ok($settings);
     }
 
+    /**
+     * Applies the requested settings changes. It uses validated input, reads matching records,
+     * saves changes through the database or model layer, records an audit entry, returns the
+     * standard API response. Receives $request.
+     */
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([

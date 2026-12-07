@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * status changes go through the state machine. The client never posts
  * client_id, price, or status.
  */
+/** Migration to create bookings table. Tables referenced: bookings. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('bookings', function (Blueprint $table) {
@@ -60,6 +64,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('bookings');

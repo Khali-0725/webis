@@ -1,3 +1,5 @@
+/** Exercises the api client behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { describe, it, expect } from 'vitest';
 import { unwrap, unwrapMeta, fieldError } from '@/services/api/client';
 

@@ -1,3 +1,5 @@
+/** Implements the about screen and connects its controls to the relevant data and actions. */
+
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -25,6 +27,9 @@ const STEPS = [
   },
 ];
 
+/**
+ * Renders the about screen.
+ */
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">

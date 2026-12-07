@@ -10,8 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * User-submitted complaints, polymorphic: about a user, a service, or a
  * booking (Q-5 resolved to "keep, minimal").
  */
+/** Migration to create reports table. Tables referenced: reports. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         Schema::create('reports', function (Blueprint $table) {
@@ -37,6 +41,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         Schema::dropIfExists('reports');

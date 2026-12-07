@@ -7,12 +7,18 @@ use App\Models\ProviderWorkExperience;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds provider work experience records for automated tests using Laravel factories.
+ *
  * @extends Factory<ProviderWorkExperience>
  */
 class ProviderWorkExperienceFactory extends Factory
 {
     protected $model = ProviderWorkExperience::class;
 
+    /**
+     * Returns default values for a new provider work experience fixture. Laravel persists the
+     * fixture only when the caller requests creation.
+     */
     public function definition(): array
     {
         $startedOn = fake()->dateTimeBetween('-10 years', '-2 years');
@@ -27,6 +33,10 @@ class ProviderWorkExperienceFactory extends Factory
         ];
     }
 
+    /**
+     * Returns a factory configured for the current state. The caller can build or save the
+     * resulting fixture.
+     */
     public function current(): static
     {
         return $this->state(fn () => ['ended_on' => null]);

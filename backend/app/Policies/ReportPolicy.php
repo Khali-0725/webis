@@ -6,8 +6,15 @@ use App\Enums\ReportStatus;
 use App\Models\Report;
 use App\Models\User;
 
+/**
+ * Checks whether the signed-in user may work with a report record.
+ */
 class ReportPolicy
 {
+    /**
+     * Returns whether the supplied user may view the report record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function view(User $user, Report $report): bool
     {
         return $user->id === $report->reporter_id || $user->isAdmin();
@@ -23,6 +30,10 @@ class ReportPolicy
         return $user->id === $report->reporter_id && $report->status === ReportStatus::Open;
     }
 
+    /**
+     * Returns whether the supplied user may delete the report record. Laravel uses the boolean to
+     * allow or reject the action.
+     */
     public function delete(User $user, Report $report): bool
     {
         return $this->update($user, $report);

@@ -17,8 +17,16 @@ use Illuminate\Support\Facades\Hash;
  */
 class AccountController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $auth.
+     */
     public function __construct(private readonly AuthService $auth) {}
 
+    /**
+     * Removes the selected account record according to the model’s deletion rules. It uses
+     * validated input, changes the record’s stored or archived state, returns the standard API
+     * response. Receives $request.
+     */
     public function destroy(Request $request): JsonResponse
     {
         $validated = $request->validate(['password' => ['required', 'string']]);

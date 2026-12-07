@@ -13,6 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ForceJsonResponse
 {
+    /**
+     * Handles the incoming request or command. It passes eligible requests to the next middleware
+     * or controller. Receives $request, $next.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $request->headers->set('Accept', 'application/json');

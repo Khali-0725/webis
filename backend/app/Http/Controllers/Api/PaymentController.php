@@ -23,8 +23,15 @@ use Illuminate\Http\Request;
  */
 class PaymentController extends Controller
 {
+    /**
+     * Stores the dependencies or values needed by this object. Receives $payments.
+     */
     public function __construct(private readonly PaymentService $payments) {}
 
+    /**
+     * Returns the requested payment record. It checks permission, reads matching records, returns
+     * the standard API response. Receives $request, $booking.
+     */
     public function show(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('view', $booking);
@@ -34,6 +41,10 @@ class PaymentController extends Controller
         return ApiResponse::ok(new PaymentResource($payment));
     }
 
+    /**
+     * Handles receipt for payment. It checks permission, reads matching records, returns the
+     * standard API response. Receives $request, $booking.
+     */
     public function receipt(Request $request, Booking $booking): JsonResponse
     {
         $payment = $booking->payment()->with(['proofs', 'paymentMethod', 'booking.service', 'booking.client', 'booking.providerProfile.user'])->firstOrFail();
@@ -57,6 +68,10 @@ class PaymentController extends Controller
         ]);
     }
 
+    /**
+     * Submit proof. It uses validated input, checks permission, reads matching records, returns
+     * the standard API response. Receives $request, $booking.
+     */
     public function submitProof(SubmitPaymentProofRequest $request, Booking $booking): JsonResponse
     {
         $this->authorize('submitProof', $booking);
@@ -75,6 +90,10 @@ class PaymentController extends Controller
         return ApiResponse::ok(new PaymentResource($updated->load(['booking', 'paymentMethod', 'proofs'])), 'Payment proof submitted.');
     }
 
+    /**
+     * Handles verify for payment. It checks permission, returns the standard API response.
+     * Receives $request, $payment.
+     */
     public function verify(Request $request, Payment $payment): JsonResponse
     {
         $this->authorize('verify', $payment);
@@ -84,6 +103,10 @@ class PaymentController extends Controller
         return ApiResponse::ok(new PaymentResource($updated->load(['booking', 'paymentMethod', 'proofs'])), 'Payment verified.');
     }
 
+    /**
+     * Handles reject for payment. It checks permission, returns the standard API response.
+     * Receives $request, $payment.
+     */
     public function reject(Request $request, Payment $payment): JsonResponse
     {
         $this->authorize('reject', $payment);
@@ -95,6 +118,10 @@ class PaymentController extends Controller
         return ApiResponse::ok(new PaymentResource($updated->load(['booking', 'paymentMethod', 'proofs'])), 'Payment rejected.');
     }
 
+    /**
+     * Lists payment records for the caller. It reads matching records, returns the standard API
+     * response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -138,6 +165,11 @@ class PaymentController extends Controller
         return ApiResponse::noContent('Payment moved to trash.');
     }
 
+    /**
+     * Restores an archived payment record. It checks permission, changes the record’s stored or
+     * archived state, records an audit entry, returns the standard API response. Receives
+     * $request, $payment.
+     */
     public function restore(Request $request, Payment $payment): JsonResponse
     {
         $this->authorize('restore', $payment);

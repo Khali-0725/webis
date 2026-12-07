@@ -9,8 +9,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\File;
 
+/**
+ * Handles avatar API requests and returns responses to the React application.
+ */
 class AvatarController extends Controller
 {
+    /**
+     * Creates a avatar record from the submitted input. It uses validated input, saves changes
+     * through the database or model layer, changes the record’s stored or archived state,
+     * records an audit entry, uses the configured file storage. Receives $request.
+     */
     public function store(Request $request): JsonResponse
     {
         $request->validate([

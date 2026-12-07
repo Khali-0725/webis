@@ -17,8 +17,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/**
+ * Handles chat violation API requests and returns responses to the React application.
+ */
 class ChatViolationController extends Controller
 {
+    /**
+     * Lists chat violation records for the caller. It uses validated input, reads matching
+     * records, returns the standard API response. Receives $request.
+     */
     public function index(Request $request): JsonResponse
     {
         $status = $request->validate([
@@ -54,21 +61,34 @@ class ChatViolationController extends Controller
         return ApiResponse::ok(new ChatViolationResource($violation));
     }
 
+    /**
+     * Handles warn for chat violation. Receives $request, $violation, $service.
+     */
     public function warn(Request $request, ChatViolation $violation, ChatViolationService $service): JsonResponse
     {
         return $this->act($request, $violation, $service, 'warn');
     }
 
+    /**
+     * Handles suspend for chat violation. Receives $request, $violation, $service.
+     */
     public function suspend(Request $request, ChatViolation $violation, ChatViolationService $service): JsonResponse
     {
         return $this->act($request, $violation, $service, 'suspend');
     }
 
+    /**
+     * Handles dismiss for chat violation. Receives $request, $violation, $service.
+     */
     public function dismiss(Request $request, ChatViolation $violation, ChatViolationService $service): JsonResponse
     {
         return $this->act($request, $violation, $service, 'dismiss');
     }
 
+    /**
+     * Handles act for chat violation. It uses validated input, records an audit entry, returns the
+     * standard API response. Receives $request, $violation, $service, $action.
+     */
     private function act(Request $request, ChatViolation $violation, ChatViolationService $service, string $action): JsonResponse
     {
         $suspension = ($action === 'suspend' || $request->has('reason_category'))
@@ -99,6 +119,11 @@ class ChatViolationController extends Controller
         return ApiResponse::noContent('Violation moved to trash.');
     }
 
+    /**
+     * Restores an archived chat violation record. It changes the record’s stored or archived
+     * state, records an audit entry, returns the standard API response. Receives $request,
+     * $violation.
+     */
     public function restore(Request $request, ChatViolation $violation): JsonResponse
     {
         if (! $violation->trashed()) {

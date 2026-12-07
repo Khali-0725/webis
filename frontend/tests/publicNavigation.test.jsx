@@ -1,3 +1,5 @@
+/** Exercises the public navigation behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,6 +7,9 @@ import { Route, Routes } from 'react-router-dom';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { makeUser, renderWithProviders, resetSession, setSession } from './utils';
 
+/**
+ * Renders the harness component.
+ */
 function Harness() {
   return (
     <Routes>

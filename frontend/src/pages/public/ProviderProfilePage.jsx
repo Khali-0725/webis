@@ -1,3 +1,5 @@
+/** Implements the provider profile screen and connects its controls to the relevant data and actions. */
+
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,11 +13,17 @@ import { publicApi } from '@/services/api/publicApi';
 import { reviewApi } from '@/services/api/reviewApi';
 import { queryKeys } from '@/services/api/queryClient';
 
+/**
+ * Formats the month year. Receives dateString.
+ */
 function formatMonthYear(dateString) {
   if (!dateString) return '';
   return new Date(`${dateString}T00:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+/**
+ * Renders the rating distribution component. Receives distribution, total.
+ */
 function RatingDistribution({ distribution, total }) {
   return (
     <div className="space-y-1">
@@ -35,6 +43,10 @@ function RatingDistribution({ distribution, total }) {
   );
 }
 
+/**
+ * Renders the provider profile screen. It calls publicApi.getProvider and
+ * reviewApi.forProvider, reads cached query results and their loading or error state.
+ */
 export default function ProviderProfilePage() {
   const { id } = useParams();
   const { pathname } = useLocation();
@@ -49,11 +61,17 @@ export default function ProviderProfilePage() {
     refetch,
   } = useQuery({
     queryKey: queryKeys.public.provider(id),
+    /**
+     * Loads the data associated with this query key. It calls publicApi.getProvider.
+     */
     queryFn: () => publicApi.getProvider(id),
   });
 
   const reviewsQuery = useQuery({
     queryKey: queryKeys.public.providerReviews(id, { page: reviewsPage }),
+    /**
+     * Loads the data associated with this query key. It calls reviewApi.forProvider.
+     */
     queryFn: () => reviewApi.forProvider(id, { page: reviewsPage }),
     enabled: Boolean(provider),
   });

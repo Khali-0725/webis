@@ -3,8 +3,12 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
+/** Migration to rename platform to serbisyolink. Tables referenced: system_settings. */
 return new class extends Migration
 {
+    /**
+     * Applies this migration using Laravel’s schema or database API.
+     */
     public function up(): void
     {
         $setting = DB::table('system_settings')
@@ -18,6 +22,9 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Runs the rollback steps for this migration through Laravel’s schema or database API.
+     */
     public function down(): void
     {
         $setting = DB::table('system_settings')

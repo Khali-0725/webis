@@ -1,3 +1,5 @@
+/** Implements the violation detail screen and connects its controls to the relevant data and actions. */
+
 import { DecisionReasonFields } from '@/components/ui/DecisionReasonFields';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -29,17 +31,31 @@ export default function ViolationDetailPage() {
 
   const { data: violation, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.admin.violation(id),
+    /**
+     * Loads the data associated with this query key. It calls violationApi.show.
+     */
     queryFn: () => violationApi.show(id),
   });
 
   const actionMutation = useMutation({
+    /**
+     * Runs the request or operation for this mutation. It calls violationApi.act. Receives
+     * action, payload.
+     */
     mutationFn: ({ action, payload }) => violationApi.act(id, action, payload),
+    /**
+     * Updates the interface after the request succeeds. It marks related queries for refresh.
+     * Receives data.
+     */
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.admin.violation(id), data);
       queryClient.invalidateQueries({ queryKey: ['admin', 'violations'] });
       setPendingDecision(null);
       setNotice({ tone: 'success', message: `Moderation case ${data.admin_status_label.toLowerCase()}.` });
     },
+    /**
+     * Handles a request failure so the caller or screen can report it. Receives err.
+     */
     onError: (err) => setNotice({ tone: 'error', message: err?.message ?? 'Action failed.' }),
   });
 

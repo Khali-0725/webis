@@ -7,13 +7,24 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
+/**
+ * Validates and authorizes incoming data for update payment method before it reaches the API
+ * controller.
+ */
 class UpdatePaymentMethodRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user()?->isProvider() ?? false;
     }
 
+    /**
+     * Returns Laravel validation rules for payment method input. A failing rule prevents the
+     * controller action.
+     */
     public function rules(): array
     {
         return [

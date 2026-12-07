@@ -1,3 +1,5 @@
+/** Exercises the conversation prohibited modal behavior with Vitest and local fixtures or mocked dependencies. */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Routes, Route } from 'react-router-dom';
 import { screen, waitFor } from '@testing-library/react';
@@ -21,6 +23,9 @@ const prohibited = {
   message: 'This message was not sent because it contains inappropriate language. Please edit it and try again.',
 };
 
+/**
+ * Renders the thread.
+ */
 function renderThread() {
   return renderWithProviders(
     <Routes><Route path="/conversations/:id" element={<ConversationThreadPage />} /></Routes>,

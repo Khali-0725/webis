@@ -67,6 +67,9 @@ function doPost(e) {
   }
 }
 
+/**
+ * Serializes the relay result as JSON so the Laravel mail transport can read its outcome.
+ */
 function jsonResult_(result) {
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }

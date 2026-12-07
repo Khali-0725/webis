@@ -6,13 +6,23 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use App\Rules\NoProfanity;
 
+/**
+ * Validates and authorizes incoming data for update profile before it reaches the API controller.
+ */
 class UpdateProfileRequest extends FormRequest
 {
+    /**
+     * Decides whether Laravel should accept validation for this caller before the controller runs.
+     */
     public function authorize(): bool
     {
         return $this->user() !== null;
     }
 
+    /**
+     * Returns Laravel validation rules for profile input. A failing rule prevents the controller
+     * action.
+     */
     public function rules(): array
     {
         return [
@@ -24,6 +34,9 @@ class UpdateProfileRequest extends FormRequest
         ];
     }
 
+    /**
+     * Normalizes selected request fields before Laravel applies the rules.
+     */
     protected function prepareForValidation(): void
     {
         $values = [];

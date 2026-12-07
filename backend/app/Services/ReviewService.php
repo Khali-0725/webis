@@ -18,6 +18,11 @@ use Illuminate\Support\Facades\DB;
  */
 class ReviewService
 {
+    /**
+     * Handles create for review. It groups changes in a database transaction, locks rows while the
+     * transaction is active, reads matching records, saves changes through the database or model
+     * layer. Receives $booking, $client, $rating, $comment.
+     */
     public function create(Booking $booking, User $client, int $rating, ?string $comment): Review
     {
         return DB::transaction(function () use ($booking, $client, $rating, $comment) {
@@ -44,6 +49,10 @@ class ReviewService
         });
     }
 
+    /**
+     * Set visibility. It groups changes in a database transaction, saves changes through the
+     * database or model layer. Receives $review, $visible.
+     */
     public function setVisibility(Review $review, bool $visible): Review
     {
         return DB::transaction(function () use ($review, $visible) {
@@ -55,6 +64,10 @@ class ReviewService
         });
     }
 
+    /**
+     * Handles recompute aggregates for review. It reads matching records, saves changes through
+     * the database or model layer. Receives $providerProfileId.
+     */
     private function recomputeAggregates(int $providerProfileId): void
     {
         $visible = Review::where('provider_profile_id', $providerProfileId)->where('is_visible', true);
