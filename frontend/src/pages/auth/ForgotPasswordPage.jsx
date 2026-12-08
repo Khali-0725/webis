@@ -1,9 +1,10 @@
+import { PasswordChecklist } from '@/components/ui/PasswordChecklist';
 /** Implements the forgot password screen and connects its controls to the relevant data and actions. */
 
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
@@ -38,6 +39,7 @@ export default function ForgotPasswordPage() {
   const emailForm = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email: '' } });
   const codeForm = useForm({ resolver: zodResolver(codeSchema), defaultValues: { code: '' } });
   const passwordForm = useForm({ resolver: zodResolver(passwordSchema), defaultValues: { password: '', password_confirmation: '' } });
+  const newPassword = useWatch({ control: passwordForm.control, name: 'password' });
 
   useEffect(() => {
     if (step !== 'code' || secondsLeft === 0) return undefined;
@@ -145,8 +147,9 @@ export default function ForgotPasswordPage() {
       {step === 'password' && (
         <form onSubmit={passwordForm.handleSubmit(reset)} noValidate className="space-y-4">
           <Input label="New Password" type="password" autoComplete="new-password" hint={passwordHint} error={passwordForm.formState.errors.password?.message} required {...passwordForm.register('password')} />
+          <PasswordChecklist password={newPassword} />
           <Input label="Confirm New Password" type="password" autoComplete="new-password" error={passwordForm.formState.errors.password_confirmation?.message} required {...passwordForm.register('password_confirmation')} />
-          <Button type="submit" fullWidth loading={resetPassword.isPending}>Reset password</Button>
+          <Button type="submit" fullWidth loading={resetPassword.isPending} disabled={!strongPassword.safeParse(newPassword).success}>Reset password</Button>
         </form>
       )}
 

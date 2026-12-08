@@ -1,3 +1,4 @@
+import { isResume, ProviderDocumentManager, optionalDocumentLabel } from '@/components/verification/ProviderDocumentManager';
 /** Implements the verification screen and connects its controls to the relevant data and actions. */
 
 import { useState } from 'react';
@@ -19,8 +20,6 @@ const DOCUMENTS = [
   { key: 'government_id_back', value: 'government_id', subtype: 'back', label: 'Government-issued ID (Back)', required: true, imageOnly: true },
   { key: 'selfie_with_id', value: 'selfie_with_id', label: 'Selfie with ID', required: true, capture: 'user', imageOnly: true },
   { key: 'barangay_clearance', value: 'barangay_clearance', label: 'Proof of Address (Barangay Certificate/Clearance)', required: true, imageOnly: true },
-  { key: 'skill_certificate', value: 'skill_certificate', label: 'Professional Certificate (TESDA/PRC/Training)', required: false },
-  { key: 'portfolio', value: 'other', subtype: 'portfolio', label: 'Portfolio / Previous Work', required: false, multiple: true },
 ];
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
 const MAX_DOCUMENT_SIZE_BYTES = 25 * 1024 * 1024;
@@ -42,6 +41,7 @@ export default function ProviderVerificationPage() {
   const [notice, setNotice] = useState(null);
   const [previewDocument, setPreviewDocument] = useState(null);
   const documents = Array.isArray(statusQuery.data?.documents) ? statusQuery.data.documents : [];
+  const identityDocuments = documents.filter((doc) => doc.document_type !== 'skill_certificate' && !isResume(doc));
   const latestDocuments = DOCUMENTS.reduce((result, document) => {
     result[document.key] = documents.find((item) => item.document_type === document.value && item.document_subtype === (document.subtype ?? null));
     return result;
@@ -132,14 +132,14 @@ export default function ProviderVerificationPage() {
   return (
     <Card title={<span className="inline-flex flex-wrap items-center gap-2">Provider verification {statusQuery.data?.verification_status === 'approved' && <VerifiedBadge verified />}</span>} className="mx-auto max-w-2xl">
       <p className="mb-4 text-sm text-ink-muted">
-        Submit your ID front and back, selfie with ID, and barangay proof of address. Certificate and portfolio are optional. Business features remain unavailable until approval.
+        Submit your ID front and back, selfie with ID, and barangay proof of address. Professional certificates and BioData / Resume are optional. Business features remain unavailable until approval.
       </p>
       <p className="mb-4 text-xs text-ink-muted">
         SERBISYOLINK verification means documents were reviewed by an administrator. It does not establish government validation, background clearance, or a guarantee of safety.
       </p>
       {statusQuery.data?.verification_status === 'approved' && (
         <Alert tone="warning" className="mb-4">
-        Uploading a replacement document will pause your verified status and provider business access until all current required documents receive final approval again.
+        Replacing a required identity document will pause your verified status and provider business access until all current required documents receive final approval again.
         </Alert>
       )}
       {statusQuery.isPending && <LoadingState label="Loading verification status…" />}
@@ -156,12 +156,12 @@ export default function ProviderVerificationPage() {
               return <li key={document.key}>{document.label}: {current?.status === 'approved' ? 'Approved' : current?.status === 'rejected' ? 'Rejected — replace this document' : 'Required or under review'}</li>;
             })}
           </ul>
-          {documents.length > 0 && (
+          {identityDocuments.length > 0 && (
             <div className="mt-4 border-t border-line pt-3">
               <p className="mb-2 text-sm font-medium">Submitted documents</p>
-              {documents.map((doc) => (
+              {identityDocuments.map((doc) => (
                 <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 py-1 text-sm">
-                  <span>{doc.original_name} ({doc.document_type.replaceAll('_', ' ')})</span>
+                  <span>{doc.original_name} ({optionalDocumentLabel(doc)})</span>
                   <span>{doc.status} · <button type="button" onClick={() => setPreviewDocument(doc)} aria-label={`View ${doc.original_name}`} className="text-brand underline">View</button></span>
                 </div>
               ))}
@@ -234,6 +234,7 @@ export default function ProviderVerificationPage() {
           )
         ))}
       </div>
+      {statusQuery.isSuccess && <ProviderDocumentManager documents={documents} onChange={() => statusQuery.refetch()} onView={setPreviewDocument} />}
       {previewDocument && <VerificationDocumentPreview document={previewDocument} onClose={() => setPreviewDocument(null)} />}
     </Card>
   );

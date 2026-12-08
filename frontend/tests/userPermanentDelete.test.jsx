@@ -9,7 +9,7 @@ import { publicApi } from '@/services/api/publicApi';
 import { makeUser, renderWithProviders, resetSession, setSession } from './utils';
 
 vi.mock('@/services/api/admin/userApi', () => ({
-  userApi: { list: vi.fn(), restore: vi.fn(), permanentRemove: vi.fn() },
+  userApi: { list: vi.fn(), restore: vi.fn(), permanentRemove: vi.fn(), activate: vi.fn() },
 }));
 vi.mock('@/services/api/publicApi', () => ({
   publicApi: { listBarangays: vi.fn() },
@@ -88,6 +88,23 @@ describe('super administrator user archive', () => {
     expect(screen.getByRole('button', { name: 'Delete Demo Client' })).toBeDisabled();
     await userEvent.setup().click(suspend);
     expect(screen.getByRole('dialog', { name: 'Suspend Target User?' })).toBeInTheDocument();
+  });
+
+  it('confirms unsuspension before calling the existing activation endpoint', async () => {
+    setSession(makeUser({ role: 'admin' }));
+    userApi.activate.mockResolvedValue(null);
+    userApi.list.mockResolvedValue({
+      items: [{ id: 2, full_name: 'Paused Provider', role_label: 'Provider', status: 'suspended', status_label: 'Suspended' }],
+      meta: { last_page: 1 },
+    });
+    renderWithProviders(<UserListPage />);
+    const user = userEvent.setup();
+    const action = await screen.findByRole('button', { name: 'Unsuspend Paused Provider' });
+    expect(action.querySelector('svg')).toBeInTheDocument();
+    await user.click(action);
+    expect(userApi.activate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Unsuspend account' }));
+    await waitFor(() => expect(userApi.activate).toHaveBeenCalledWith(2));
   });
 
   it('does not offer archive access or permanent deletion to an Administrator', async () => {

@@ -2,10 +2,25 @@
 
 import { api, unwrap, resetCsrfCookie } from '@/services/api/client';
 
+function registrationPayload({ certificates, resume, ...fields }) {
+  if (!certificates?.length && !resume) return fields;
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value != null) form.append(key, typeof value === 'boolean' ? Number(value) : value);
+  }
+  certificates?.forEach(({ type, file }, index) => {
+    form.append('certificates[' + index + '][type]', type);
+    form.append('certificates[' + index + '][file]', file);
+  });
+  if (resume) form.append('resume', resume);
+  return form;
+}
+
 export const authApi = {
   /** POST /api/auth/register */
   async register(payload) {
-    const response = await api.post('/auth/register', payload);
+    const response = await api.post('/auth/register', registrationPayload(payload));
 
     return unwrap(response);
   },
@@ -25,7 +40,7 @@ export const authApi = {
    * (LoginPage) to only ever sign in to an existing account.
    */
   async google(payload) {
-    const response = await api.post('/auth/google', payload);
+    const response = await api.post('/auth/google', registrationPayload(payload));
 
     return unwrap(response);
   },

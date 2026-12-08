@@ -15,6 +15,10 @@ export const verificationApi = {
    * Retrieves data through GET /provider/verification. Returns the data inside the server
    * response.
    */
+  async deleteDocument(id) {
+    return unwrap(await api.delete('/provider/verification/documents/' + id));
+  },
+
   async myStatus() {
     const response = await api.get('/provider/verification');
     return unwrap(response);

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Mail\GoogleAppsScriptTransport;
+use App\Support\NativePasswordHasher;
 use App\Support\Api\ApiResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->callAfterResolving('hash', function ($manager) {
+            $manager->extend('bcrypt', fn ($app) => new NativePasswordHasher($app['config']->get('hashing.bcrypt', [])));
+        });
     }
 
     /**

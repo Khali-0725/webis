@@ -33,9 +33,13 @@ class VerificationController extends Controller
         $validated = $request->validate([
             'status' => ['nullable', Rule::in([...DocumentStatus::values(), 'all'])],
             'profile_status' => ['nullable', Rule::in(VerificationStatus::values())],
+            'optional_only' => ['sometimes', 'boolean'],
         ]);
 
         $query = ProviderVerificationDocument::with('providerProfile.user');
+        if (! empty($validated['optional_only'])) {
+            $query->whereIn('document_type', [VerificationDocumentType::SkillCertificate->value, VerificationDocumentType::Other->value]);
+        }
         if (($validated['status'] ?? 'pending') !== 'all') {
             $query->where('status', $validated['status'] ?? DocumentStatus::Pending->value);
         }

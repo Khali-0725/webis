@@ -5,7 +5,6 @@ namespace App\Http\Requests\Auth;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Validates and authorizes incoming data for google auth before it reaches the API controller.
@@ -36,8 +35,8 @@ class GoogleAuthRequest extends FormRequest
             // brand-new account should get. Omitted (Login page) means "sign
             // in to an existing account only, never create one."
             'role' => ['nullable', 'string', Rule::in(UserRole::selfRegisterable())],
-            'password' => ['sometimes', 'nullable', 'string', 'confirmed', Password::min(8), new \App\Rules\StrongPassword],
-        ];
+            'password' => ['sometimes', 'nullable', 'string', 'confirmed', new \App\Rules\StrongPassword],
+        ] + \App\Services\OptionalProviderDocuments::registrationRules();
     }
 
     /**

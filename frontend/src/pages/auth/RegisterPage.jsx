@@ -1,3 +1,5 @@
+import { RegistrationDocuments } from '@/components/verification/RegistrationDocuments';
+import { PasswordChecklist } from '@/components/ui/PasswordChecklist';
 /** Implements the register screen and connects its controls to the relevant data and actions. */
 
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
@@ -61,6 +63,8 @@ export default function RegisterPage() {
   const registerMutation = useRegister();
   const googleAuth = useGoogleAuth();
   const [formError, setFormError] = useState(null);
+  const [certificates, setCertificates] = useState([]);
+  const [resume, setResume] = useState(undefined);
 
   const {
     register,
@@ -89,6 +93,10 @@ export default function RegisterPage() {
   // which the React Compiler cannot memoize safely. useWatch subscribes to the
   // single field and re-renders only when it changes.
   const selectedRole = useWatch({ control, name: 'role' });
+  const newPassword = useWatch({ control, name: 'password' });
+  const passwordValid = strongPassword.safeParse(newPassword).success;
+  const uploads = useCallback(() => getValues('role') === ROLES.PROVIDER
+    ? { certificates: certificates.filter(({ file }) => file), resume } : {}, [getValues, certificates, resume]);
   const acceptedAgreement = useWatch({ control, name: 'accepted_provider_agreement' });
 
   /**
@@ -102,6 +110,7 @@ export default function RegisterPage() {
       const user = await registerMutation.mutateAsync({
         ...values,
         phone: values.phone || null,
+        ...uploads(),
       });
 
       sessionStorage.setItem('serbisyolink:auth-welcome', '1');
@@ -111,6 +120,11 @@ export default function RegisterPage() {
       let attached = false;
 
       Object.entries(serverErrors).forEach(([field, messages]) => {
+        if (field === 'resume' || field.startsWith('certificates')) {
+          setFormError(messages[0]);
+          attached = true;
+          return;
+        }
         setError(field, { type: 'server', message: messages[0] });
         attached = true;
       });
@@ -127,6 +141,7 @@ export default function RegisterPage() {
         const user = await googleAuth.mutateAsync({
           credential,
           role: getValues('role'),
+          ...uploads(),
           accepted_provider_agreement: getValues('accepted_provider_agreement'),
           ...(getValues('password') ? {
             password: getValues('password'),
@@ -137,10 +152,10 @@ export default function RegisterPage() {
         sessionStorage.setItem('serbisyolink:auth-welcome', '1');
         navigate(ROLE_HOME[user.role] ?? '/', { replace: true });
       } catch (error) {
-        setFormError(error?.errors?.password?.[0] ?? error?.errors?.accepted_provider_agreement?.[0] ?? error?.message ?? 'Unable to continue with Google right now.');
+        setFormError(error?.errors?.password?.[0] ?? error?.errors?.accepted_provider_agreement?.[0] ?? Object.values(error?.errors ?? {})[0]?.[0] ?? error?.message ?? 'Unable to continue with Google right now.');
       }
     },
-    [getValues, googleAuth, navigate],
+    [getValues, googleAuth, navigate, uploads],
   );
 
   return (
@@ -200,9 +215,10 @@ export default function RegisterPage() {
             {errors.accepted_provider_agreement && <p role="alert" className="text-red-600">{errors.accepted_provider_agreement.message}</p>}
           </section>
         )}
+        {selectedRole === ROLES.PROVIDER && <RegistrationDocuments certificates={certificates} setCertificates={setCertificates} setResume={setResume} />}
         {googleSignInEnabled && (
           <>
-            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || (selectedRole === ROLES.PROVIDER && !acceptedAgreement)} />
+            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || (selectedRole === ROLES.PROVIDER && !acceptedAgreement) || (Boolean(newPassword) && !passwordValid)} />
             <Divider>Or create with email</Divider>
           </>
         )}
@@ -257,6 +273,7 @@ export default function RegisterPage() {
             required
             {...register('password')}
           />
+          <PasswordChecklist password={newPassword} />
           <Input
             label="Confirm Password"
             type="password"
@@ -289,7 +306,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <Button type="submit" fullWidth loading={isSubmitting || registerMutation.isPending}>
+        <Button type="submit" fullWidth loading={isSubmitting || registerMutation.isPending} disabled={!passwordValid}>
           Create account
         </Button>
       </form>

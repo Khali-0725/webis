@@ -1,3 +1,4 @@
+import { PasswordChecklist } from '@/components/ui/PasswordChecklist';
 /** Provides the shared dashboard layout around the active React Router page. */
 
 import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
@@ -74,7 +75,7 @@ export function DashboardLayout({ title }) {
     event.preventDefault();
     setPasswordError(null);
     if (!strongPassword.safeParse(password).success) {
-      setPasswordError(passwordHint);
+      setPasswordError(strongPassword.safeParse(password).error?.issues[0]?.message ?? passwordHint);
       return;
     }
     if (password !== passwordConfirmation) {
@@ -209,8 +210,9 @@ export function DashboardLayout({ title }) {
         {passwordError && <Alert tone="error" className="mb-4">{passwordError}</Alert>}
         <form onSubmit={savePassword} className="space-y-4">
           <Input label="New password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} hint={passwordHint} required />
+          <PasswordChecklist password={password} />
           <Input label="Confirm new password" type="password" autoComplete="new-password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required />
-          <Button type="submit" fullWidth loading={savingPassword}>Save password</Button>
+          <Button type="submit" fullWidth loading={savingPassword} disabled={!strongPassword.safeParse(password).success}>Save password</Button>
         </form>
       </Modal>
       <ProviderBookingAlert />

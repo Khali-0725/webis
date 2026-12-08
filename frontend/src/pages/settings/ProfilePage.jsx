@@ -1,3 +1,4 @@
+import { PasswordChecklist } from '@/components/ui/PasswordChecklist';
 /** Implements the profile screen and connects its controls to the relevant data and actions. */
 
 import { authApi } from '@/services/auth/authApi';
@@ -249,6 +250,7 @@ export default function ProfilePage() {
  * fields.
  */
 function ChangePassword() {
+  const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
@@ -271,6 +273,7 @@ function ChangePassword() {
     try {
       await authApi.setPassword(values);
       form.reset();
+      setNewPassword('');
       setFeedback({ tone: 'success', text: 'Password updated.' });
     } catch (error) {
       setFeedback({
@@ -287,9 +290,10 @@ function ChangePassword() {
       <h2 className="font-semibold text-navy-800">Change password</h2>
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
       <Input label="Current password" name="current_password" type="password" autoComplete="current-password" required />
-      <Input label="New password" name="password" type="password" autoComplete="new-password" hint={passwordHint} required />
+      <Input label="New password" name="password" type="password" autoComplete="new-password" hint={passwordHint} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+      <PasswordChecklist password={newPassword} />
       <Input label="Confirm new password" name="password_confirmation" type="password" autoComplete="new-password" required />
-      <Button type="submit" loading={saving}>Update password</Button>
+      <Button type="submit" loading={saving} disabled={!strongPassword.safeParse(newPassword).success}>Update password</Button>
     </form>
   );
 }

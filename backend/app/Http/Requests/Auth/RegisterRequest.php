@@ -6,7 +6,6 @@ use App\Enums\UserRole;
 use App\Rules\NoProfanity;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Validates and authorizes incoming data for register before it reaches the API controller.
@@ -45,12 +44,12 @@ class RegisterRequest extends FormRequest
                 'required',
                 'string',
                 'confirmed',
-                Password::min(8), new \App\Rules\StrongPassword,
+                new \App\Rules\StrongPassword,
             ],
 
             'accepted_terms' => ['accepted'],
             'accepted_provider_agreement' => ['exclude_unless:role,provider', 'accepted'],
-        ];
+        ] + \App\Services\OptionalProviderDocuments::registrationRules();
     }
 
     /**

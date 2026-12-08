@@ -103,7 +103,7 @@ class RegistrationTest extends TestCase
      */
     public function test_password_missing_a_required_character_is_rejected(): void
     {
-        foreach (['password123!', 'PasswordAbc!', 'Password123'] as $password) {
+        foreach (['Ab1!', 'password123!', 'PASSWORD123!', 'PasswordAbc!', 'Password123'] as $password) {
             $this->postJson('/api/auth/register', $this->payload([
                 'password' => $password, 'password_confirmation' => $password,
             ]))->assertUnprocessable()->assertJsonValidationErrors('password');

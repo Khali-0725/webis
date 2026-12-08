@@ -140,7 +140,7 @@ export default function UserListPage() {
     if (!pendingAccountAction) return;
     const { user, kind } = pendingAccountAction;
     const payload = { basis: accountBasis, reason_category: reasonCategory, ...(reasonCategory === 'other' ? { reason: accountReason.trim() } : {}) };
-    if (!reasonCategory || (kind !== 'restore' && !accountBasis) || (reasonCategory === 'other' && accountReason.trim().length < 5)) {
+    if (kind !== 'unsuspend' && (!reasonCategory || (kind === 'suspend' && !accountBasis) || (reasonCategory === 'other' && accountReason.trim().length < 5))) {
       setAccountActionError('Complete the reason and any required selections. Enter at least five characters.');
       return;
     }
@@ -149,6 +149,8 @@ export default function UserListPage() {
     try {
       if (kind === 'suspend') {
         await userApi.suspend(user.id, { ...payload, days: Number(suspensionDays) });
+      } else if (kind === 'unsuspend') {
+        await userApi.activate(user.id);
       } else {
         await userApi.restoreTerminated(user.id, payload);
       }
@@ -159,7 +161,7 @@ export default function UserListPage() {
       setAccountBasis('');
       setReasonCategory('');
       setSuspensionDays('1');
-      setNotice({ tone: 'success', message: `Account ${kind === 'restore' ? 'restored' : 'suspended'}.` });
+      setNotice({ tone: 'success', message: `Account ${kind === 'restore' ? 'restored' : kind === 'unsuspend' ? 'unsuspended' : 'suspended'}.` });
     } catch (error) {
       const message = fieldError(error, 'reason') ?? fieldError(error, 'basis') ?? fieldError(error, 'reason_category') ?? error?.message ?? 'Could not update this account.';
       setAccountActionError(message);
@@ -310,16 +312,16 @@ export default function UserListPage() {
                         <IconActionButton icon="edit" label={`Edit ${u.full_name}`} onClick={() => setEditor({ mode: 'edit', user: u })} />
                         {u.status === 'active' ? (
                           <IconActionButton
-                            icon="pause"
+                            icon="suspend" className="text-red-700"
                             label={`Suspend ${u.full_name}`}
                             disabled={u.id === me?.id}
                             onClick={() => setPendingAccountAction({ user: u, kind: 'suspend' })}
                           />
                         ) : u.status === 'suspended' ? (
                           <IconActionButton
-                            icon="check"
-                            label={`Activate ${u.full_name}`}
-                            onClick={() => act(() => userApi.activate(u.id), 'User activated.', 'Failed to activate user.')}
+                            icon="unsuspend" className="text-emerald-700"
+                            label={'Unsuspend ' + u.full_name}
+                            onClick={() => setPendingAccountAction({ user: u, kind: 'unsuspend' })}
                           />
                         ) : (
                           <IconActionButton icon="restore" label={`Restore access for ${u.full_name}`} onClick={() => setPendingAccountAction({ user: u, kind: 'restore' })} />
@@ -409,20 +411,21 @@ export default function UserListPage() {
         open={Boolean(pendingAccountAction)}
         onClose={() => { setPendingAccountAction(null); setAccountActionError(null); setAccountBasis(''); setReasonCategory(''); setAccountReason(''); setSuspensionDays('1'); }}
         onConfirm={submitAccountAction}
-        title={`${pendingAccountAction?.kind === 'restore' ? 'Restore' : 'Suspend'} ${pendingAccountAction?.user.full_name ?? 'account'}?`}
-        confirmLabel={pendingAccountAction?.kind === 'restore' ? 'Restore access' : 'Suspend account'}
+        title={`${pendingAccountAction?.kind === 'restore' ? 'Restore' : pendingAccountAction?.kind === 'unsuspend' ? 'Unsuspend' : 'Suspend'} ${pendingAccountAction?.user.full_name ?? 'account'}?`}
+        confirmLabel={pendingAccountAction?.kind === 'restore' ? 'Restore access' : pendingAccountAction?.kind === 'unsuspend' ? 'Unsuspend account' : 'Suspend account'}
         tone={pendingAccountAction?.kind === 'suspend' ? 'danger' : 'primary'}
         loading={accountActionBusy}
         error={accountActionError}
       >
         <div className="space-y-3">
-          {pendingAccountAction?.kind !== 'restore' && (
+          {pendingAccountAction?.kind === 'suspend' && (
             <>
               <Select label="Violation basis" required value={accountBasis} onChange={(event) => setAccountBasis(event.target.value)} options={[{ value: '', label: 'Select a basis' }, ...VIOLATION_BASES.map(([value, label]) => ({ value, label }))]} />
               <DecisionReasonFields category={reasonCategory} onCategory={setReasonCategory} reason={accountReason} onReason={setAccountReason} />
             </>
           )}
           {pendingAccountAction?.kind === 'suspend' && <Input label="Duration in days (1–15)" type="number" min="1" max="15" required value={suspensionDays} onChange={(event) => setSuspensionDays(event.target.value)} />}
+          {pendingAccountAction?.kind === 'unsuspend' && <p className="text-sm text-ink-muted">This restores the user's ability to sign in.</p>}
           {pendingAccountAction?.kind === 'restore' && <DecisionReasonFields options={APPEAL_REASONS} category={reasonCategory} onCategory={setReasonCategory} reason={accountReason} onReason={setAccountReason} />}
         </div>
       </ConfirmDialog>

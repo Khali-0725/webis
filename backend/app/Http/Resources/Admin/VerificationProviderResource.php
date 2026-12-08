@@ -43,6 +43,7 @@ class VerificationProviderResource extends JsonResource
                 'id_classification' => $document->id_classification,
                 'original_name' => $document->original_name,
                 'status' => $document->status->value,
+                'review_notes' => $document->review_notes,
                 'replacement_requested' => (bool) $document->replacement_requested,
                 'preview_url' => '/api/files/verification-document/'.$document->id,
             ])->all(),

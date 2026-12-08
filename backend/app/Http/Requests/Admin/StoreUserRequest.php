@@ -5,7 +5,6 @@ namespace App\Http\Requests\Admin;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use App\Rules\NoProfanity;
 
 /**
@@ -40,7 +39,7 @@ class StoreUserRequest extends FormRequest
             'barangay_id' => ['nullable', 'exists:barangays,id'],
             // Super Admin accounts are provisioned outside the public API.
             'role' => ['required', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
-            'password' => ['required', 'string', Password::min(8), new \App\Rules\StrongPassword],
+            'password' => ['required', 'string', new \App\Rules\StrongPassword],
         ];
     }
 

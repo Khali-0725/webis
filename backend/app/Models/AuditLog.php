@@ -60,7 +60,7 @@ class AuditLog extends Model
                     ->whereIn('action', ['provider.updated', 'provider.violation_recorded', 'verification.provider_approved', 'verification.provider_rejected', 'verification.provider_review_reopened']))
                 ->orWhere(fn ($documents) => $documents->where('auditable_type', ProviderVerificationDocument::class)
                     ->whereIn('auditable_id', $owned('provider_verification_documents'))->whereIn('action', [
-                        'verification.document_uploaded', 'verification.document_resubmitted', 'verification.document_approved',
+                        'verification.document_uploaded', 'verification.document_resubmitted', 'verification.document_removed', 'verification.document_approved',
                         'verification.document_rejected', 'verification.document_replacement_requested',
                     ]))
                 ->orWhere(fn ($reviews) => $reviews->where('auditable_type', Review::class)->whereIn('auditable_id', $owned('reviews'))

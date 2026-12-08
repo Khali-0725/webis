@@ -177,7 +177,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
         Route::get('/ping', fn () => response()->json(['success' => true]));
-        Route::post('/verification/documents', [VerificationDocumentController::class, 'store'])->name('verification.store');
+        Route::post('/verification/documents', [VerificationDocumentController::class, 'store'])->middleware('throttle:uploads')->name('verification.store');
+        Route::delete('/verification/documents/{document}', [VerificationDocumentController::class, 'destroy'])->name('verification.destroy');
         Route::get('/verification', [VerificationDocumentController::class, 'index'])->name('verification.index');
 
         Route::get('/profile', [App\Http\Controllers\Api\Provider\ProfileController::class, 'show'])->name('profile.show');

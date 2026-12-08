@@ -44,6 +44,7 @@ class EnsureUserRole
                 'api/provider/audit-logs',
                 'api/provider/audit-logs/export',
                 'api/provider/verification/documents',
+                'api/provider/verification/documents/*',
                 'api/provider/verification',
                 'api/provider/profile',
                 'api/provider/skills',

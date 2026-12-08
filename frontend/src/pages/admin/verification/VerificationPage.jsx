@@ -1,3 +1,4 @@
+import { documentStatuses, optionalDocumentLabel } from '@/components/verification/ProviderDocumentManager';
 /** Implements the verification screen and connects its controls to the relevant data and actions. */
 
 import { DecisionReasonFields, VERIFICATION_REASONS } from '@/components/ui/DecisionReasonFields';
@@ -40,6 +41,7 @@ export default function AdminVerificationPage() {
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [previewDocument, setPreviewDocument] = useState(null);
+  const [optionalPage, setOptionalPage] = useState(1);
   const params = { ...TABS.find((item) => item.key === tab).params, page };
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -50,11 +52,11 @@ export default function AdminVerificationPage() {
     queryFn: () => verificationApi.listProviders(params),
   });
   const { data: pendingDocumentsData } = useQuery({
-    queryKey: ['admin', 'verification', 'pending-documents'],
+    queryKey: ['admin', 'verification', 'pending-documents', optionalPage],
     /**
      * Loads the data associated with this query key. It calls verificationApi.listDocuments.
      */
-    queryFn: () => verificationApi.listDocuments({ status: 'pending', per_page: 100 }),
+    queryFn: () => verificationApi.listDocuments({ status: 'pending', optional_only: 1, per_page: 20, page: optionalPage }),
   });
   const { data: countData } = useQuery({
     queryKey: ['admin', 'verification', 'counts'],
@@ -94,12 +96,13 @@ export default function AdminVerificationPage() {
         setNotice({ tone: 'success', message: 'Replacement requested from provider.' });
       } else if (action.decision === 'approve') {
         await verificationApi.approveDocument(action.id);
-        setNotice({ tone: 'success', message: 'Document approved. All required ID sides, selfie, proof of address, and a final provider decision are still needed.' });
+        setNotice({ tone: 'success', message: 'Document approved. Account verification is reviewed separately.' });
       } else {
         await verificationApi.rejectDocument(action.id, rejection);
         setNotice({ tone: 'success', message: 'Document rejected with the recorded reason.' });
       }
       setAction(null);
+      setOptionalPage(1);
       setReason(''); setReasonCategory('');
       await queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] });
     } catch (err) {
@@ -133,11 +136,11 @@ export default function AdminVerificationPage() {
       {pendingOptionalDocuments.length > 0 && (
         <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
           <p className="font-semibold text-ink">Pending optional documents</p>
-          <p className="mt-1 text-sm text-ink-muted">Certificates and portfolios do not block provider activation, but still require review here.</p>
+          <p className="mt-1 text-sm text-ink-muted">Professional certificates and résumés are reviewed separately from provider account approval.</p>
           <ul className="mt-3 space-y-2 text-sm">
             {pendingOptionalDocuments.map((document) => (
               <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 pt-2">
-                <span>{document.provider?.user_full_name} · {document.document_type.replaceAll('_', ' ')} · {document.original_name}</span>
+                <span>{document.provider?.user_full_name} · {optionalDocumentLabel(document)} · {document.original_name}</span>
                 <span className="flex gap-2">
                   <IconActionButton icon="eye" label={`View ${document.original_name}`} onClick={() => setPreviewDocument(document)} />
                   <IconActionButton icon="check" label={`Approve ${document.original_name}`} onClick={() => setAction({ kind: 'document', decision: 'approve', id: document.id })} />
@@ -146,6 +149,7 @@ export default function AdminVerificationPage() {
               </li>
             ))}
           </ul>
+          <Pagination meta={pendingDocumentsData?.meta} onChange={setOptionalPage} />
         </div>
       )}
 
@@ -181,7 +185,7 @@ export default function AdminVerificationPage() {
                 <ul className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
                   {profile.documents.map((doc) => (
                     <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{doc.document_type.replaceAll('_', ' ')}{doc.document_subtype ? ` (${doc.document_subtype})` : ''}{doc.id_classification ? ` · ${doc.id_classification.replaceAll('_', ' ')}` : ''} · {doc.original_name} · {doc.status}</span>
+                      <span>{optionalDocumentLabel(doc)}{doc.document_type === 'government_id' && doc.document_subtype ? ` (${doc.document_subtype})` : ''}{doc.id_classification ? ` · ${doc.id_classification.replaceAll('_', ' ')}` : ''} · {doc.original_name} · {documentStatuses[doc.status] ?? doc.status}{doc.review_notes && <span className="block text-xs text-ink-muted">Review comment: {doc.review_notes}</span>}</span>
                       <span className="flex flex-wrap gap-2">
                         <IconActionButton icon="eye" label={`View ${doc.original_name}`} onClick={() => setPreviewDocument(doc)} />
                         {doc.status === 'pending' && <>

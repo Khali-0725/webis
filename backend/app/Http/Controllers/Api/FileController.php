@@ -76,7 +76,11 @@ class FileController extends Controller
     {
         $this->authorize('view', $document);
 
-        return $this->stream($document->file_path);
+        $response = $this->stream($document->file_path);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Content-Security-Policy', 'sandbox');
+
+        return $response;
     }
 
     /**

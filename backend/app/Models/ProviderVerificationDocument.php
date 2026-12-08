@@ -16,7 +16,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ProviderVerificationDocument extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
+
+    public function isOptionalManaged(): bool
+    {
+        return $this->document_type === VerificationDocumentType::SkillCertificate
+            || ($this->document_type === VerificationDocumentType::Other && $this->document_subtype === 'resume');
+    }
 
     protected $fillable = [
         'provider_profile_id',

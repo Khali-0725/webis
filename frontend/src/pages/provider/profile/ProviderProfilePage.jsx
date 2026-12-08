@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 /** Implements the provider profile screen and connects its controls to the relevant data and actions. */
 
 import { useState } from 'react';
@@ -344,6 +345,10 @@ export default function ProviderProfilePage() {
             Save profile
           </Button>
         </form>
+      </Card>
+
+      <Card title="Provider documents">
+        <Link to="/provider/verification#optional-documents" className="mb-4 inline-block text-sm font-semibold text-brand underline">Manage professional certificates and BioData / Resume</Link>
       </Card>
 
       <Card title="Skills">

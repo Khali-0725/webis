@@ -10,6 +10,7 @@ use App\Models\ProviderProfile;
 use App\Http\Resources\VerificationDocumentResource;
 use App\Support\Api\ApiResponse;
 use App\Support\AuditLogger;
+use App\Services\OptionalProviderDocuments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,8 +47,20 @@ class VerificationDocumentController extends Controller
      * groups changes in a database transaction, locks rows while the transaction is active, reads
      * matching records, saves changes through the database or model layer. Receives $request.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, OptionalProviderDocuments $optional): JsonResponse
     {
+        $type = VerificationDocumentType::tryFrom($request->string('document_type')->toString());
+        if ($type === VerificationDocumentType::SkillCertificate || ($type === VerificationDocumentType::Other && $request->input('document_subtype') === 'resume')) {
+            $data = $request->validate([
+                'document' => OptionalProviderDocuments::fileRules(),
+                'document_subtype' => ['nullable', Rule::in($type === VerificationDocumentType::SkillCertificate ? OptionalProviderDocuments::CERTIFICATES : ['resume'])],
+                'replace_id' => ['nullable', 'integer', 'min:1'],
+                'id_classification' => ['prohibited'],
+            ]);
+            $document = $optional->save($request->user(), $data['document'], $type, $data['document_subtype'] ?? 'other_certificate', $data['replace_id'] ?? null);
+
+            return ApiResponse::ok(new VerificationDocumentResource($document->fresh()->load('providerProfile.user')), 'Document uploaded successfully.');
+        }
         $imageOnlyTypes = [
             VerificationDocumentType::GovernmentId->value,
             VerificationDocumentType::SelfieWithId->value,
@@ -55,6 +68,7 @@ class VerificationDocumentController extends Controller
         ];
         $rules = [
             'document_type' => ['required', 'string', Rule::in(VerificationDocumentType::values())],
+            'replace_id' => ['prohibited'],
             'document_subtype' => ['nullable', Rule::in(['front', 'back', 'portfolio'])],
             'id_classification' => ['nullable', Rule::in(['driver_license', 'umid', 'philid', 'tin', 'passport'])],
         ];
@@ -147,5 +161,13 @@ class VerificationDocumentController extends Controller
         }
 
         return ApiResponse::ok(new VerificationDocumentResource($document->fresh()->load('providerProfile.user')), 'Document uploaded successfully.');
+    }
+
+    public function destroy(Request $request, ProviderVerificationDocument $document, OptionalProviderDocuments $optional): JsonResponse
+    {
+        $this->authorize('delete', $document);
+        $optional->delete($request->user(), $document);
+
+        return ApiResponse::noContent('Document removed.');
     }
 }

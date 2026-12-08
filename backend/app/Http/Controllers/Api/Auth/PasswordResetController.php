@@ -56,7 +56,7 @@ class PasswordResetController extends Controller
         $data = $request->validate([
             'grant' => ['required', 'string', 'size:64'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', 'string', 'min:8', new \App\Rules\StrongPassword],
+            'password' => ['required', 'confirmed', 'string', new \App\Rules\StrongPassword],
         ]);
 
         $service->reset($data['email'], $data['grant'], $data['password']);

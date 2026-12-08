@@ -56,8 +56,14 @@ export default function ServiceListPage() {
    */
   const onError = (fallback) => (err) => setNotice({ tone: 'error', message: err?.message ?? fallback });
 
-  const publishMutation = useMutation({ mutationFn: providerApi.publishService, onSuccess: invalidate, onError: onError('Failed to publish service.') });
-  const deactivateMutation = useMutation({ mutationFn: providerApi.deactivateService, onSuccess: invalidate, onError: onError('Failed to deactivate service.') });
+  const updateDisplayedService = (service) => {
+    if (service?.id) queryClient.setQueriesData({ queryKey: queryKeys.provider.services }, (current) => current?.items
+      ? { ...current, items: current.items.map((item) => item.id === service.id ? { ...item, ...service } : item) }
+      : current);
+    return invalidate();
+  };
+  const publishMutation = useMutation({ mutationFn: providerApi.publishService, onSuccess: updateDisplayedService, onError: onError('Failed to activate or publish service.') });
+  const deactivateMutation = useMutation({ mutationFn: providerApi.deactivateService, onSuccess: updateDisplayedService, onError: onError('Failed to deactivate service.') });
   const restoreMutation = useMutation({
     mutationFn: providerApi.restoreService,
     /**
@@ -184,7 +190,7 @@ export default function ServiceListPage() {
                         <IconActionLink to={`/provider/services/${service.id}/edit`} icon="edit" label={`Edit ${service.title}`} />
                         {(!service.is_published || !service.is_active) && (
                           <IconActionButton
-                            icon={service.is_published ? "check" : "publish"}
+                            icon={service.is_published ? "activate" : "publish"}
                             label={`${service.is_published ? 'Activate' : 'Publish'} ${service.title}`}
                             onClick={() => publishMutation.mutate(service.id)}
                             loading={publishMutation.isPending && publishMutation.variables === service.id}
@@ -192,7 +198,7 @@ export default function ServiceListPage() {
                         )}
                         {service.is_active && (
                           <IconActionButton
-                            icon="pause"
+                            icon="deactivate"
                             label={`Deactivate ${service.title}`}
                             onClick={() => deactivateMutation.mutate(service.id)}
                             loading={deactivateMutation.isPending && deactivateMutation.variables === service.id}

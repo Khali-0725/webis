@@ -5,7 +5,6 @@ namespace App\Http\Requests\Admin;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use App\Rules\NoProfanity;
 
 /**
@@ -50,7 +49,7 @@ class UpdateUserRequest extends FormRequest
             'phone' => ['sometimes', 'nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],
             'role' => ['sometimes', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
-            'password' => ['sometimes', 'nullable', 'string', Password::min(8), new \App\Rules\StrongPassword],
+            'password' => ['sometimes', 'nullable', 'string', new \App\Rules\StrongPassword],
         ];
     }
 
