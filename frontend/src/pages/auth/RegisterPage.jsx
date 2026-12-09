@@ -42,6 +42,15 @@ const schema = z
     path: ['accepted_provider_agreement'],
     message: 'Accept the Provider Agreement to continue.',
   })
+  .superRefine((data, context) => {
+    if (data.role !== ROLES.CLIENT) return;
+    const confirmation = strongPassword.safeParse(data.password_confirmation);
+    if (!confirmation.success) {
+      for (const issue of confirmation.error.issues) {
+        context.addIssue({ ...issue, path: ['password_confirmation'] });
+      }
+    }
+  })
   .refine((data) => data.password === data.password_confirmation, {
     path: ['password_confirmation'],
     message: 'Passwords do not match.',
@@ -91,7 +100,15 @@ export default function RegisterPage() {
   // single field and re-renders only when it changes.
   const selectedRole = useWatch({ control, name: 'role' });
   const newPassword = useWatch({ control, name: 'password' });
+  const confirmationPassword = useWatch({ control, name: 'password_confirmation' });
+  const isClient = selectedRole === ROLES.CLIENT;
   const passwordValid = strongPassword.safeParse(newPassword).success;
+  const passwordsMatch = newPassword === confirmationPassword;
+  const clientPasswordsValid = passwordValid && passwordsMatch && strongPassword.safeParse(confirmationPassword).success;
+  const canSubmitPassword = isClient ? clientPasswordsValid : passwordValid;
+  const googlePasswordInvalid = isClient
+    ? Boolean(newPassword || confirmationPassword) && !clientPasswordsValid
+    : Boolean(newPassword) && !passwordValid;
   const acceptedAgreement = useWatch({ control, name: 'accepted_provider_agreement' });
 
   /**
@@ -205,7 +222,7 @@ export default function RegisterPage() {
         )}
         {googleSignInEnabled && (
           <>
-            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || (selectedRole === ROLES.PROVIDER && !acceptedAgreement) || (Boolean(newPassword) && !passwordValid)} />
+            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || (selectedRole === ROLES.PROVIDER && !acceptedAgreement) || googlePasswordInvalid} />
             <Divider>Or create with email</Divider>
           </>
         )}
@@ -251,24 +268,41 @@ export default function RegisterPage() {
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            hint={passwordHint}
-            error={errors.password?.message}
-            required
-            {...register('password')}
-          />
-          <PasswordChecklist password={newPassword} />
-          <Input
-            label="Confirm Password"
-            type="password"
-            autoComplete="new-password"
-            error={errors.password_confirmation?.message}
-            required
-            {...register('password_confirmation')}
-          />
+          <div className={isClient ? 'min-w-0 space-y-2' : 'contents'}>
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              hint={isClient ? undefined : passwordHint}
+              error={errors.password?.message}
+              required
+              {...register('password')}
+            />
+            <PasswordChecklist password={newPassword} />
+          </div>
+          <div className={isClient ? 'min-w-0 space-y-2' : 'contents'}>
+            <Input
+              label="Confirm Password"
+              type="password"
+              autoComplete="new-password"
+              error={errors.password_confirmation?.message}
+              required
+              {...register('password_confirmation')}
+            />
+            {isClient && (
+              <>
+                <PasswordChecklist password={confirmationPassword} label="Confirm Password requirements" />
+                <p className={`text-xs ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`} role="status">
+                  {confirmationPassword && (
+                    <>
+                      <span aria-hidden="true">{passwordsMatch ? '✓' : '⚠'} </span>
+                      {passwordsMatch ? 'Passwords match.' : 'Passwords do not match.'}
+                    </>
+                  )}
+                </p>
+              </>
+            )}
+          </div>
         </div>
 
         <div>
@@ -293,7 +327,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <Button type="submit" fullWidth loading={isSubmitting || registerMutation.isPending} disabled={!passwordValid}>
+        <Button type="submit" fullWidth loading={isSubmitting || registerMutation.isPending} disabled={!canSubmitPassword}>
           Create account
         </Button>
       </form>
