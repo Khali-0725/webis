@@ -55,13 +55,12 @@ const NAV = {
     { to: '/admin/reviews', label: 'Reviews', icon: 'star', group: 'Moderation' },
     { to: '/admin/violations', label: 'Chat Violations', icon: 'warning', group: 'Moderation' },
     { to: '/admin/reports', label: 'Reports', icon: 'clipboard', group: 'Moderation' },
-    { to: '/admin/audit-logs', label: 'Audit Logs', icon: 'clipboard', group: 'System' },
     { to: '/admin/settings', label: 'Platform Settings', icon: 'settings', group: 'System' },
   ],
 };
 
 NAV[ROLES.SUPER_ADMIN] = [
-  ...NAV[ROLES.ADMIN].filter((item) => !['/admin/reviews', '/admin/audit-logs'].includes(item.to)),
+  ...NAV[ROLES.ADMIN].filter((item) => item.to !== '/admin/reviews'),
 ];
 
 const PORTAL_LABEL = {

@@ -14,21 +14,16 @@ class AuditLogListingTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Checks that admin can list and filter audit logs.
-     */
-    public function test_admin_can_list_and_filter_audit_logs(): void
+    public function test_admin_cannot_access_audit_endpoints_and_existing_records_are_preserved(): void
     {
         $admin = User::factory()->admin()->create();
+        $log = AuditLog::create(['actor_id' => $admin->id, 'action' => 'user.suspended']);
 
-        AuditLog::create(['actor_id' => $admin->id, 'action' => 'user.suspended']);
-        AuditLog::create(['actor_id' => $admin->id, 'action' => 'verification.approved']);
-
-        $response = $this->actingAs($admin)
-            ->getJson('/api/admin/audit-logs?action=suspend')
-            ->assertOk();
-
-        $this->assertCount(1, $response->json('data'));
+        $this->actingAs($admin)->getJson('/api/admin/audit-logs')->assertNotFound();
+        $this->getJson('/api/admin/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertNotFound();
+        $this->getJson('/api/provider/audit-logs')->assertForbidden();
+        $this->getJson('/api/provider/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertForbidden();
+        $this->assertDatabaseHas('audit_logs', ['id' => $log->id]);
     }
 
     /**
@@ -40,7 +35,7 @@ class AuditLogListingTest extends TestCase
 
         $this->actingAs($client)
             ->getJson('/api/admin/audit-logs')
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     /**
@@ -49,8 +44,8 @@ class AuditLogListingTest extends TestCase
     public function test_super_admin_cannot_list_or_export_audit_logs(): void
     {
         $this->actingAs(User::factory()->superAdmin()->create());
-        $this->getJson('/api/admin/audit-logs')->assertForbidden();
-        $this->getJson('/api/admin/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertForbidden();
+        $this->getJson('/api/admin/audit-logs')->assertNotFound();
+        $this->getJson('/api/admin/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertNotFound();
         $this->getJson('/api/provider/audit-logs')->assertForbidden();
     }
 
@@ -72,7 +67,7 @@ class AuditLogListingTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.auditable_id', $provider->id);
         $this->assertArrayNotHasKey('actor', $response->json('data.0'));
         $this->assertArrayNotHasKey('metadata', $response->json('data.0'));
-        $this->getJson('/api/admin/audit-logs')->assertForbidden();
+        $this->getJson('/api/admin/audit-logs')->assertNotFound();
     }
 
     /**
@@ -81,19 +76,21 @@ class AuditLogListingTest extends TestCase
     public function test_export_uses_both_manila_date_boundaries_and_includes_all_matching_rows(): void
     {
         $admin = User::factory()->admin()->create();
+        $provider = User::factory()->provider()->create();
         foreach ([
             'outside-before' => '2026-12-06 15:59:59',
             'inside-start' => '2026-12-06 16:00:00',
             'inside-end' => '2026-12-07 15:59:59',
             'outside-after' => '2026-12-07 16:00:00',
         ] as $action => $timestamp) {
-            $log = new AuditLog(['actor_id' => $admin->id, 'action' => $action]);
+            $log = new AuditLog(['actor_id' => $admin->id, 'action' => 'user.suspended', 'auditable_type' => User::class,
+                'auditable_id' => $provider->id, 'metadata' => ['reason' => $action]]);
             $log->created_at = $timestamp;
             $log->save();
         }
 
-        $csv = $this->actingAs($admin)
-            ->get('/api/admin/audit-logs/export?from=2026-12-07&to=2026-12-07&per_page=1')
+        $csv = $this->actingAs($provider)
+            ->get('/api/provider/audit-logs/export?from=2026-12-07&to=2026-12-07&per_page=1')
             ->assertOk()->streamedContent();
         $this->assertStringContainsString('inside-start', $csv);
         $this->assertStringContainsString('inside-end', $csv);
@@ -116,24 +113,6 @@ class AuditLogListingTest extends TestCase
         $log = AuditLog::where('action', 'user.flagged')->sole();
         $this->assertSame($provider->id, $log->auditable_id);
         $this->assertSame($payload, $log->metadata);
-    }
-
-    /**
-     * Checks that account history is scoped to one user.
-     */
-    public function test_account_history_is_scoped_to_one_user(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $subject = User::factory()->client()->create();
-        $other = User::factory()->client()->create();
-        AuditLog::create(['actor_id' => $admin->id, 'action' => 'user.suspended',
-            'auditable_type' => User::class, 'auditable_id' => $subject->id]);
-        AuditLog::create(['actor_id' => $admin->id, 'action' => 'user.suspended',
-            'auditable_type' => User::class, 'auditable_id' => $other->id]);
-
-        $response = $this->actingAs($admin)->getJson("/api/admin/audit-logs?user_id={$subject->id}")
-            ->assertOk();
-        $this->assertCount(1, $response->json('data'));
-        $this->assertSame($subject->id, $response->json('data.0.auditable_id'));
+        $this->assertDatabaseCount('notifications', 0);
     }
 }

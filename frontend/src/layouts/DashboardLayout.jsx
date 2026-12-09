@@ -32,7 +32,7 @@ export function DashboardLayout({ title }) {
   const unreadCount = useUnreadCount();
   const canMessage = role === ROLES.CLIENT || role === ROLES.PROVIDER;
   const { data: notifications } = useQuery({
-    queryKey: ['notifications', 'header'],
+    queryKey: ['notifications', user?.id, 'header'],
     /**
      * Loads the data associated with this query key. It calls notificationApi.list.
      */
@@ -161,7 +161,7 @@ export function DashboardLayout({ title }) {
           <div className="flex items-center gap-3">
             {role ? (
               <Link
-                to={`/${role}/notifications`}
+                to={role === ROLES.SUPER_ADMIN ? '/admin/notifications' : `/${role}/notifications`}
                 className="relative rounded-lg p-2 text-navy-700 hover:bg-canvas"
                 aria-label={
                   notificationCount + (canMessage ? unreadCount : 0) > 0

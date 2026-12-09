@@ -402,12 +402,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('/reports/{report}', [App\Http\Controllers\Api\Admin\ReportController::class, 'destroy'])->name('reports.destroy');
         Route::post('/reports/{report}/restore', [App\Http\Controllers\Api\Admin\ReportController::class, 'restore'])->middleware('role:super_admin')->withTrashed()->name('reports.restore');
 
-        // Audit logs
-        Route::middleware('role:admin')->group(function () {
-            Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
-            Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
-        });
-
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

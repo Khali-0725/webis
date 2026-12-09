@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Notifications\AccountEventNotification;
 use App\Support\Api\ApiResponse;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,11 +20,12 @@ class NotificationController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()->notifications()->latest()
-            ->paginate(min($request->integer('per_page', 20), 50));
+        $query = $this->visibleNotifications($request);
+        $unreadCount = (clone $query)->whereNull('read_at')->count();
+        $notifications = $query->paginate(max(1, min($request->integer('per_page', 20), 50)));
 
         return ApiResponse::paginated($notifications, null, [
-            'unread_count' => $request->user()->unreadNotifications()->count(),
+            'unread_count' => $unreadCount,
         ]);
     }
 
@@ -32,9 +35,20 @@ class NotificationController extends Controller
      */
     public function markRead(Request $request, string $notification): JsonResponse
     {
-        $record = $request->user()->notifications()->findOrFail($notification);
+        $record = $this->visibleNotifications($request)->findOrFail($notification);
         $record->markAsRead();
 
         return ApiResponse::ok(null, 'Notification marked as read.');
+    }
+
+    private function visibleNotifications(Request $request): MorphMany
+    {
+        $user = $request->user();
+        $query = $user->notifications();
+        if ($user->isSuperAdmin()) {
+            $query->whereIn('data->event', AccountEventNotification::SUPER_ADMIN_EVENTS);
+        }
+
+        return $query;
     }
 }

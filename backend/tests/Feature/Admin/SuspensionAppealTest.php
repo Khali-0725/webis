@@ -56,7 +56,7 @@ class SuspensionAppealTest extends TestCase
         ])->assertCreated();
 
         $this->assertSame('suspension.appeal_submitted', $admin->notifications()->first()->data['event']);
-        $this->assertSame('suspension.appeal_submitted', $superAdmin->notifications()->first()->data['event']);
+        $this->assertSame(0, $superAdmin->notifications()->count());
     }
 
     /**

@@ -8,7 +8,6 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { IconActionButton } from '@/components/ui/IconActionButton';
-import { IconActionLink } from '@/components/ui/IconActionLink';
 import { Select } from '@/components/ui/Select';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -155,7 +154,6 @@ export default function UserListPage() {
         await userApi.restoreTerminated(user.id, payload);
       }
       await invalidate();
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
       setPendingAccountAction(null);
       setAccountReason('');
       setAccountBasis('');
@@ -308,7 +306,6 @@ export default function UserListPage() {
                       </div>
                     ) : (
                       <div className="flex flex-wrap gap-2">
-                        {me?.role === ROLES.ADMIN && <IconActionLink to={'/admin/audit-logs?user_id=' + u.id} icon="clipboard" label={'History for ' + u.full_name} />}
                         <IconActionButton icon="edit" label={`Edit ${u.full_name}`} onClick={() => setEditor({ mode: 'edit', user: u })} />
                         {u.status === 'active' ? (
                           <IconActionButton

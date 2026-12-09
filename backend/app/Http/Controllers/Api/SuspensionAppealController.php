@@ -66,7 +66,7 @@ class SuspensionAppealController extends Controller
             return $appeal;
         });
 
-        User::whereIn('role', [UserRole::Admin->value, UserRole::SuperAdmin->value])
+        User::where('role', UserRole::Admin->value)
             ->where('status', UserStatus::Active->value)
             ->get()
             ->each(fn (User $admin) => $admin->notify(new AccountEventNotification(

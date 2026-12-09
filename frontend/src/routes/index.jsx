@@ -255,11 +255,6 @@ export function AppRoutes() {
           <Route path="admin/reports" element={<DashboardLayout title="Reports" />}>
             <Route index element={<ReportListPage />} />
           </Route>
-          <Route element={<ProtectedRoute allow={[ROLES.ADMIN]} />}>
-            <Route path="admin/audit-logs" element={<DashboardLayout title="Audit Logs" />}>
-              <Route index element={<AuditLogPage />} />
-            </Route>
-          </Route>
           <Route path="admin/settings" element={<DashboardLayout title="Platform Settings" />}>
             <Route index element={<SettingsPage />} />
           </Route>

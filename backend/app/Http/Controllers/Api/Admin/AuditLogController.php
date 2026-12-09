@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AuditLogResource;
 use App\Models\AuditLog;
-use App\Models\User;
 use App\Support\Api\ApiResponse;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,37 +36,21 @@ class AuditLogController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $logs = $this->filteredLogs($request, true);
-        $provider = $request->user()->isProvider();
         $viewerId = $request->user()->id;
 
-        return response()->streamDownload(function () use ($logs, $provider, $viewerId) {
+        return response()->streamDownload(function () use ($logs, $viewerId) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
-            $columns = $provider ? ['Date & time (Asia/Manila)', 'Action', 'Details', 'Status']
-                : ['When (Asia/Manila)', 'Actor', 'Action', 'Subject'];
-            if (! $provider) {
-                array_push($columns, 'Violation basis', 'Reason category', 'Comment');
-            }
-            fputcsv($output, $columns, escape: '');
+            fputcsv($output, ['Date & time (Asia/Manila)', 'Action', 'Details', 'Status'], escape: '');
 
             foreach ($logs->lazyByIdDesc(500) as $log) {
-                $entry = $provider ? AuditLogResource::providerEntry($log, $viewerId) : null;
-                $actor = $log->actor?->full_name ?? 'System';
+                $entry = AuditLogResource::providerEntry($log, $viewerId);
                 $values = [
                     $log->created_at?->setTimezone('Asia/Manila')->format('Y-m-d H:i:s'),
-                    $actor,
-                    $log->action,
-                    $log->auditable_type ? class_basename($log->auditable_type).' #'.$log->auditable_id : '',
+                    $entry['action_label'],
+                    $entry['details'],
+                    $entry['status'],
                 ];
-
-                if ($entry) {
-                    $values = [$values[0], $entry['action_label'], $entry['details'], $entry['status']];
-                } else {
-                    $metadata = $log->metadata ?? [];
-                    foreach (['basis', 'reason_category', 'reason'] as $field) {
-                        $values[] = is_scalar($metadata[$field] ?? null) ? $metadata[$field] : '';
-                    }
-                }
 
                 fputcsv($output, array_map(
                     static fn ($text) => preg_match('/^[\s\x00-\x1F]*[=+@-]|^[\t\r\n]/u', (string) $text) ? "'".$text : $text,
@@ -85,13 +68,14 @@ class AuditLogController extends Controller
      */
     private function filteredLogs(Request $request, bool $export = false): Builder
     {
+        abort_unless($request->user()->isProvider(), 403);
+
         $dateRules = [$export ? 'required' : 'sometimes', 'date_format:Y-m-d'];
         $filters = $request->validate([
             'action' => ['sometimes', 'string', 'max:150'],
             'auditable_type' => ['sometimes', 'string', 'max:150'],
             'from' => $dateRules,
             'to' => $request->filled('from') ? [...$dateRules, 'after_or_equal:from'] : $dateRules,
-            'user_id' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $query = AuditLog::query()->with('actor')
@@ -103,22 +87,14 @@ class AuditLogController extends Controller
 
         foreach (preg_split('/\s+/', trim($filters['action'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $word) {
             $word = strtolower($word);
-            $query->where(function ($matches) use ($word, $request) {
-                $matches->where('action', 'like', '%'.$word.'%');
-                if ($request->user()->isProvider()) {
-                    $matches->orWhere('metadata->details', 'like', '%'.$word.'%');
-                    if ($word === 'account') {
-                        $matches->orWhere('action', 'like', 'user.%')->orWhere('action', 'like', 'verification.provider_%');
-                    }
+            $query->where(function ($matches) use ($word) {
+                $matches->where('action', 'like', '%'.$word.'%')->orWhere('metadata->details', 'like', '%'.$word.'%');
+                if ($word === 'account') {
+                    $matches->orWhere('action', 'like', 'user.%')->orWhere('action', 'like', 'verification.provider_%');
                 }
             });
         }
 
-        if ($request->user()->isProvider()) {
-            return $query->forProvider($request->user());
-        }
-
-        return $query->when($filters['user_id'] ?? null, fn ($query, $id) => $query
-            ->where('auditable_type', User::class)->where('auditable_id', $id));
+        return $query->forProvider($request->user());
     }
 }

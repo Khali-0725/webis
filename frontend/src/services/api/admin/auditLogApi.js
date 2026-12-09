@@ -3,16 +3,16 @@
 import { api, unwrap, unwrapMeta } from '@/services/api/client';
 
 export const auditLogApi = {
-  /** GET /api/admin/audit-logs */
-  async list(params = {}, provider = false) {
-    const response = await api.get(provider ? '/provider/audit-logs' : '/admin/audit-logs', { params });
+  /** GET /api/provider/audit-logs */
+  async list(params = {}) {
+    const response = await api.get('/provider/audit-logs', { params });
     return { items: unwrap(response) ?? [], meta: unwrapMeta(response) };
   },
   /**
-   * Handles export for audit log. Receives params, provider.
+   * Downloads the signed-in provider's audit log as CSV.
    */
-  async export(params, provider = false) {
-    const path = provider ? '/provider/audit-logs/export' : '/admin/audit-logs/export';
+  async export(params) {
+    const path = '/provider/audit-logs/export';
     const response = await api.get(path, { params, responseType: 'blob' });
     return response.data;
   },

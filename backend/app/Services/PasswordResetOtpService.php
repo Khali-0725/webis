@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\User;
+use App\Notifications\AccountEventNotification;
 use App\Notifications\PasswordChangedNotification;
 use App\Notifications\PasswordResetCodeNotification;
 use Illuminate\Auth\Events\PasswordReset;
@@ -98,11 +100,15 @@ class PasswordResetOtpService
                 throw DomainException::unprocessable('Reset session expired. Request a new code.');
             }
 
+            $adminPasswordChanged = $user->role === UserRole::Admin && ! Hash::check($password, $user->password);
             $user->forceFill([
                 'password' => Hash::make($password),
                 'password_setup_required' => false,
                 'remember_token' => Str::random(60),
             ])->save();
+            if ($adminPasswordChanged) {
+                AccountEventNotification::notifySuperAdmins($user, AccountEventNotification::ADMIN_PASSWORD_CHANGED);
+            }
             DB::table('password_reset_challenges')->where('email', $email)->delete();
             DB::table('password_reset_tokens')->where('email', $email)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
