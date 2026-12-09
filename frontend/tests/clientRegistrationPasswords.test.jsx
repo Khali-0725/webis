@@ -4,29 +4,28 @@ import userEvent from '@testing-library/user-event';
 import RegisterPage from '@/pages/auth/RegisterPage';
 import { renderWithProviders } from './utils';
 
-it('checks both client passwords live and keeps visibility toggles independent', async () => {
+it.each(['Client', 'Provider'])('checks the %s password live and confirms a match', async (role) => {
   const user = userEvent.setup();
   renderWithProviders(<RegisterPage />);
+  if (role === 'Provider') {
+    await user.click(screen.getByRole('button', { name: /I offer a service/i }));
+  }
 
   const password = screen.getByLabelText(/^Password/i, { selector: 'input' });
   const confirmation = screen.getByLabelText(/^Confirm Password/i, { selector: 'input' });
   const requirements = screen.getByRole('list', { name: 'Password requirements' });
-  const confirmationRequirements = screen.getByRole('list', { name: 'Confirm Password requirements' });
   const submit = screen.getByRole('button', { name: 'Create account' });
 
   expect(screen.queryByText(/Use at least 8 characters with/)).not.toBeInTheDocument();
   expect(within(requirements).getAllByText('Not met:')).toHaveLength(5);
-  expect(within(confirmationRequirements).getAllByText('Not met:')).toHaveLength(5);
+  expect(screen.getAllByRole('list')).toEqual([requirements]);
 
   await user.type(password, 'Password123!');
   expect(within(requirements).getAllByText('Met:')).toHaveLength(5);
   expect(submit).toBeDisabled();
 
   await user.type(confirmation, 'Different123');
-  expect(within(confirmationRequirements).getAllByText('Met:')).toHaveLength(4);
-  expect(submit).toBeDisabled();
-  await user.type(confirmation, '!');
-  expect(within(confirmationRequirements).getAllByText('Met:')).toHaveLength(5);
+  expect(within(requirements).getAllByText('Met:')).toHaveLength(5);
   expect(screen.getByText('Passwords do not match.')).toBeInTheDocument();
   expect(submit).toBeDisabled();
 
@@ -42,14 +41,4 @@ it('checks both client passwords live and keeps visibility toggles independent',
   await user.click(screen.getByRole('button', { name: 'Hide Password' }));
   expect(password).toHaveAttribute('type', 'password');
   expect(confirmation).toHaveAttribute('type', 'text');
-});
-
-it('preserves the provider password hint and single checklist', async () => {
-  const user = userEvent.setup();
-  renderWithProviders(<RegisterPage />);
-  await user.click(screen.getByRole('button', { name: /I offer a service/i }));
-
-  expect(screen.getByText(/Use at least 8 characters with/)).toBeInTheDocument();
-  expect(screen.getByRole('list', { name: 'Password requirements' })).toBeInTheDocument();
-  expect(screen.queryByRole('list', { name: 'Confirm Password requirements' })).not.toBeInTheDocument();
 });

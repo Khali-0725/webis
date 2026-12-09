@@ -1,7 +1,7 @@
 import { PasswordChecklist } from '@/components/ui/PasswordChecklist';
 /** Implements the register screen and connects its controls to the relevant data and actions. */
 
-import { passwordHint, strongPassword } from '@/utils/passwordPolicy';
+import { strongPassword } from '@/utils/passwordPolicy';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
@@ -41,15 +41,6 @@ const schema = z
   .refine((data) => data.role !== ROLES.PROVIDER || data.accepted_provider_agreement, {
     path: ['accepted_provider_agreement'],
     message: 'Accept the Provider Agreement to continue.',
-  })
-  .superRefine((data, context) => {
-    if (data.role !== ROLES.CLIENT) return;
-    const confirmation = strongPassword.safeParse(data.password_confirmation);
-    if (!confirmation.success) {
-      for (const issue of confirmation.error.issues) {
-        context.addIssue({ ...issue, path: ['password_confirmation'] });
-      }
-    }
   })
   .refine((data) => data.password === data.password_confirmation, {
     path: ['password_confirmation'],
@@ -101,14 +92,10 @@ export default function RegisterPage() {
   const selectedRole = useWatch({ control, name: 'role' });
   const newPassword = useWatch({ control, name: 'password' });
   const confirmationPassword = useWatch({ control, name: 'password_confirmation' });
-  const isClient = selectedRole === ROLES.CLIENT;
   const passwordValid = strongPassword.safeParse(newPassword).success;
   const passwordsMatch = newPassword === confirmationPassword;
-  const clientPasswordsValid = passwordValid && passwordsMatch && strongPassword.safeParse(confirmationPassword).success;
-  const canSubmitPassword = isClient ? clientPasswordsValid : passwordValid;
-  const googlePasswordInvalid = isClient
-    ? Boolean(newPassword || confirmationPassword) && !clientPasswordsValid
-    : Boolean(newPassword) && !passwordValid;
+  const canSubmitPassword = passwordValid && passwordsMatch;
+  const googlePasswordInvalid = Boolean(newPassword || confirmationPassword) && !canSubmitPassword;
   const acceptedAgreement = useWatch({ control, name: 'accepted_provider_agreement' });
 
   /**
@@ -268,19 +255,18 @@ export default function RegisterPage() {
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className={isClient ? 'min-w-0 space-y-2' : 'contents'}>
+          <div className="min-w-0 space-y-2">
             <Input
               label="Password"
               type="password"
               autoComplete="new-password"
-              hint={isClient ? undefined : passwordHint}
               error={errors.password?.message}
               required
               {...register('password')}
             />
             <PasswordChecklist password={newPassword} />
           </div>
-          <div className={isClient ? 'min-w-0 space-y-2' : 'contents'}>
+          <div className="min-w-0 space-y-2">
             <Input
               label="Confirm Password"
               type="password"
@@ -289,19 +275,14 @@ export default function RegisterPage() {
               required
               {...register('password_confirmation')}
             />
-            {isClient && (
-              <>
-                <PasswordChecklist password={confirmationPassword} label="Confirm Password requirements" />
-                <p className={`text-xs ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`} role="status">
-                  {confirmationPassword && (
-                    <>
-                      <span aria-hidden="true">{passwordsMatch ? '✓' : '⚠'} </span>
-                      {passwordsMatch ? 'Passwords match.' : 'Passwords do not match.'}
-                    </>
-                  )}
-                </p>
-              </>
-            )}
+            <p className={`text-xs ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`} role="status">
+              {confirmationPassword && (
+                <>
+                  <span aria-hidden="true">{passwordsMatch ? '✓' : '⚠'} </span>
+                  {passwordsMatch ? 'Passwords match.' : 'Passwords do not match.'}
+                </>
+              )}
+            </p>
           </div>
         </div>
 
