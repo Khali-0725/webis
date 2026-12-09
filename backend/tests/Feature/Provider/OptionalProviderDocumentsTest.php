@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Provider;
 
+use App\Models\Booking;
+use App\Models\Conversation;
 use App\Models\ProviderProfile;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -12,6 +15,53 @@ use Tests\TestCase;
 class OptionalProviderDocumentsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_verified_provider_can_transact_without_optional_documents_and_during_certificate_review(): void
+    {
+        Storage::fake(config('webis.uploads.disk'));
+        $provider = User::factory()->provider()->create();
+        $profile = ProviderProfile::factory()->verified()->create(['user_id' => $provider->id]);
+        $client = User::factory()->client()->create();
+        $service = Service::factory()->published()->create(['provider_profile_id' => $profile->id]);
+        $conversation = Conversation::factory()->create(['client_id' => $client->id, 'provider_user_id' => $provider->id]);
+
+        $this->actingAs($provider)->getJson('/api/provider/verification')->assertOk()
+            ->assertJsonPath('data.verification_status', 'approved')->assertJsonCount(0, 'data.documents');
+        $this->assertProviderCanTransact($provider, $profile, $client, $service, $conversation);
+
+        $certificate = $this->upload('skill_certificate', 'tesda', 'certificate.pdf');
+        $this->getJson('/api/provider/verification')->assertOk()
+            ->assertJsonFragment(['id' => $certificate, 'status' => 'pending']);
+        $this->assertProviderCanTransact($provider, $profile, $client, $service, $conversation);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->patchJson("/api/admin/verification/documents/{$certificate}/reject", [
+            'reason_category' => 'other', 'reason' => 'The issuer is unreadable.',
+        ])->assertOk();
+
+        $this->actingAs($provider)->getJson('/api/provider/verification')->assertOk()
+            ->assertJsonPath('data.verification_status', 'approved')
+            ->assertJsonFragment(['id' => $certificate, 'status' => 'rejected', 'review_notes' => 'The issuer is unreadable.']);
+        $this->assertProviderCanTransact($provider, $profile, $client, $service, $conversation);
+    }
+
+    private function assertProviderCanTransact(User $provider, ProviderProfile $profile, User $client, Service $service, Conversation $conversation): void
+    {
+        $scheduleOffset = Booking::where('provider_profile_id', $profile->id)->count() + 1;
+        $booking = Booking::factory()->create([
+            'provider_profile_id' => $profile->id,
+            'client_id' => $client->id,
+            'service_id' => $service->id,
+            'scheduled_date' => now()->addDays($scheduleOffset)->toDateString(),
+        ]);
+        $this->actingAs($provider)->getJson('/api/provider/services')->assertOk();
+        $this->patchJson("/api/provider/services/{$service->id}/deactivate")->assertOk();
+        $this->patchJson("/api/provider/services/{$service->id}/publish")->assertOk();
+        $this->getJson('/api/bookings')->assertOk();
+        $this->getJson("/api/bookings/{$booking->id}")->assertOk();
+        $this->postJson("/api/bookings/{$booking->id}/accept")->assertOk()->assertJsonPath('data.status', 'accepted');
+        $this->postJson("/api/conversations/{$conversation->id}/messages", ['body' => 'I can help with your booking.'])->assertCreated();
+    }
 
     public function test_registration_ignores_document_fields_and_saves_only_a_password_hash(): void
     {

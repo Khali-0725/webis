@@ -16,10 +16,14 @@ const certificateTypes = [
 
 const providerDocumentAccept = '.pdf,.jpg,.jpeg,.png';
 
-export const documentStatuses = { pending: 'Pending Review', approved: 'Verified', rejected: 'Rejected' };
+const documentStatuses = { pending: 'Pending Review', approved: 'Verified', rejected: 'Rejected' };
 
 export function isResume(document) {
   return document.document_type === 'other' && document.document_subtype === 'resume';
+}
+
+export function documentStatusLabel(document) {
+  return isResume(document) ? 'Submitted' : documentStatuses[document.status] ?? document.status;
 }
 
 export function optionalDocumentLabel(document) {
@@ -64,7 +68,7 @@ export function ProviderDocumentManager({ documents, onChange, onView }) {
       await verificationApi.uploadDocument(form);
       setDraft(null);
       await onChange();
-      setNotice({ tone: 'success', message: 'Document submitted for review.' });
+      setNotice({ tone: 'success', message: draft.kind === 'resume' ? 'BioData / Resume submitted.' : 'Certificate submitted for review.' });
     } catch (error) {
       setNotice({ tone: 'error', message: Object.values(error?.errors ?? {}).flat()[0] ?? error.message });
     } finally {
@@ -94,8 +98,8 @@ export function ProviderDocumentManager({ documents, onChange, onView }) {
           <p className="font-medium text-ink">{optionalDocumentLabel(document)}</p>
           <p>{document.original_name}</p>
           {document.created_at && <p className="text-xs text-ink-muted">Submitted {new Date(document.created_at).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila' })}</p>}
-          <Badge tone={document.status === 'approved' ? 'success' : document.status === 'rejected' ? 'danger' : 'warning'}>
-            {documentStatuses[document.status] ?? document.status}
+          <Badge tone={kind === 'resume' || document.status === 'approved' ? 'success' : document.status === 'rejected' ? 'danger' : 'warning'}>
+            {documentStatusLabel(document)}
           </Badge>
           {document.review_notes && <p className="mt-1 text-xs text-ink-muted">Review comment: {document.review_notes}</p>}
         </div>
@@ -124,7 +128,7 @@ export function ProviderDocumentManager({ documents, onChange, onView }) {
           <h2 className="font-semibold text-ink">BioData / Resume (optional)</h2>
           {!resume && <Button size="sm" variant="outline" disabled={busy} onClick={() => open('resume')}>Upload BioData / Resume</Button>}
         </div>
-        {resume ? <ul>{item(resume, 'resume')}</ul> : <p className="text-sm text-ink-muted">No BioData / Resume uploaded.</p>}
+        {resume ? <ul>{item(resume, 'resume')}</ul> : <p className="text-sm text-ink-muted">Not Submitted. No BioData / Resume uploaded.</p>}
       </section>
       {draft && (
         <form key={draft.kind + (draft.document?.id ?? '')} className="space-y-3 rounded-lg border border-line p-4" onSubmit={upload}>
@@ -134,7 +138,7 @@ export function ProviderDocumentManager({ documents, onChange, onView }) {
           <Input label="Document file" name="document" type="file" accept={providerDocumentAccept} required disabled={busy}
             hint="PDF, JPG, or PNG. Maximum 25 MB." />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" loading={busy}>Submit for review</Button>
+            <Button type="submit" loading={busy}>{draft.kind === 'resume' ? 'Submit BioData / Resume' : 'Submit for review'}</Button>
             <Button variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
           </div>
         </form>

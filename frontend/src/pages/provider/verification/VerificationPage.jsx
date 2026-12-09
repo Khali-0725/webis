@@ -130,9 +130,9 @@ export default function ProviderVerificationPage() {
   const profile = profileQuery.data ? { ...profileQuery.data, ...profileEdits } : null;
 
   return (
-    <Card title={<span className="inline-flex flex-wrap items-center gap-2">Provider verification {statusQuery.data?.verification_status === 'approved' && <VerifiedBadge verified />}</span>} className="mx-auto max-w-2xl">
+    <Card title="Provider verification" className="mx-auto max-w-2xl">
       <p className="mb-4 text-sm text-ink-muted">
-        Submit your ID front and back, selfie with ID, and barangay proof of address. Professional certificates and BioData / Resume are optional. Business features remain unavailable until approval.
+        Account verification requires both sides of your government ID, a selfie with your ID, and barangay proof of address. Once your account is verified, you can use services, bookings, and messaging regardless of your professional certificate or BioData / Resume status.
       </p>
       <p className="mb-4 text-xs text-ink-muted">
         SERBISYOLINK verification means documents were reviewed by an administrator. It does not establish government validation, background clearance, or a guarantee of safety.
@@ -146,9 +146,13 @@ export default function ProviderVerificationPage() {
       {statusQuery.isError && <ErrorState description={statusQuery.error?.message} onRetry={() => statusQuery.refetch()} />}
       {statusQuery.data && (
         <div className="mb-5 rounded-lg bg-navy-50 p-4">
-          {statusQuery.data.verification_status !== 'approved' && <div className="flex items-center gap-2 text-sm font-medium text-ink">
-            Overall status: <Badge tone={statusQuery.data.verification_status === 'rejected' ? 'danger' : 'warning'}>{statusQuery.data.verification_status}</Badge>
-          </div>}
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
+            Account verification:
+            {statusQuery.data.verification_status === 'approved' ? <VerifiedBadge verified />
+              : <Badge tone={statusQuery.data.verification_status === 'rejected' ? 'danger' : 'warning'}>
+                {statusQuery.data.verification_status === 'rejected' ? 'Rejected' : 'Pending'}
+              </Badge>}
+          </div>
           {statusQuery.data.rejection_reason && <p className="mt-2 text-sm text-ink-muted">Reason: {statusQuery.data.rejection_reason}</p>}
           <ul className="mt-3 space-y-1 text-sm text-ink-muted">
             {DOCUMENTS.filter((document) => document.required).map((document) => {

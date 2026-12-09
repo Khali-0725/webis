@@ -101,7 +101,9 @@ class VerificationController extends Controller
             ])->save();
             AuditLogger::record($request->user(), 'verification.document_approved', $document, [], $request);
         });
-        return ApiResponse::ok(null, 'Document approved. Final provider approval is still required.');
+        return ApiResponse::ok(null, $document->isOptionalManaged()
+            ? 'Optional document approved.'
+            : 'Document approved. Final provider approval is still required.');
     }
 
     /**

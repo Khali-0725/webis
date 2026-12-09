@@ -35,8 +35,8 @@ class EnsureUserRole
             return ApiResponse::error('You are not allowed to perform this action.', [], 403);
         }
 
-        // Read the current database state, not an already-loaded relation from
-        // an earlier request; replacing a required document revokes approval.
+        // Read current account approval from the database because replacing required ID
+        // documents revokes approval. Optional documents have their own review status.
         if ($user->isProvider()
             && ! $user->providerProfile()->first()?->isVerified()
             && ! $request->is(

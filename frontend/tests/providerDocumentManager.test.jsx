@@ -19,12 +19,22 @@ it('replaces the current résumé and shows independent certificate review statu
 
   expect(screen.getByText('TESDA Certificate')).toBeInTheDocument();
   expect(screen.getByText('Verified')).toBeInTheDocument();
+  expect(screen.getByText('Submitted', { exact: true })).toBeInTheDocument();
+  expect(screen.queryByText('Pending Review')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Replace old.pdf' }));
   await user.upload(screen.getByLabelText(/Document file/), new File(['%PDF'], 'updated.pdf', { type: 'application/pdf' }));
-  fireEvent.submit(screen.getByRole('button', { name: 'Submit for review' }).form);
+  fireEvent.submit(screen.getByRole('button', { name: 'Submit BioData / Resume' }).form);
   await waitFor(() => expect(refresh).toHaveBeenCalled());
   const form = verificationApi.uploadDocument.mock.calls[0][0];
   expect(form.get('document_subtype')).toBe('resume');
   expect(form.get('replace_id')).toBe('2');
   expect(form.get('document').name).toBe('updated.pdf');
+});
+
+it('shows both optional document sections as not submitted when empty', () => {
+  render(<ProviderDocumentManager documents={[]} />);
+
+  expect(screen.getAllByText(/^Not Submitted\./)).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Upload certificate' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Upload BioData / Resume' })).toBeInTheDocument();
 });

@@ -1,4 +1,4 @@
-import { documentStatuses, optionalDocumentLabel } from '@/components/verification/ProviderDocumentManager';
+import { documentStatusLabel, isResume, optionalDocumentLabel } from '@/components/verification/ProviderDocumentManager';
 /** Implements the verification screen and connects its controls to the relevant data and actions. */
 
 import { DecisionReasonFields, VERIFICATION_REASONS } from '@/components/ui/DecisionReasonFields';
@@ -178,6 +178,10 @@ export default function AdminVerificationPage() {
                 <span>Selfie with ID: {profile.required_documents.selfie_with_id}</span>
                 <span>Proof of address: {profile.required_documents.barangay_clearance}</span>
               </div>
+              <div className="mt-2 space-y-1 text-sm text-ink-muted">
+                {!profile.documents.some((doc) => doc.document_type === 'skill_certificate') && <p>Professional certificates: Not Submitted</p>}
+                {!profile.documents.some(isResume) && <p>BioData / Resume: Not Submitted</p>}
+              </div>
               {profile.rejection_reason && <p className="mt-2 text-sm text-ink-muted">Reason: {profile.rejection_reason}</p>}
               {profile.documents.length === 0 ? (
                 <p className="mt-3 text-sm text-ink-muted">No documents submitted yet.</p>
@@ -185,7 +189,7 @@ export default function AdminVerificationPage() {
                 <ul className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
                   {profile.documents.map((doc) => (
                     <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{optionalDocumentLabel(doc)}{doc.document_type === 'government_id' && doc.document_subtype ? ` (${doc.document_subtype})` : ''}{doc.id_classification ? ` · ${doc.id_classification.replaceAll('_', ' ')}` : ''} · {doc.original_name} · {documentStatuses[doc.status] ?? doc.status}{doc.review_notes && <span className="block text-xs text-ink-muted">Review comment: {doc.review_notes}</span>}</span>
+                      <span>{optionalDocumentLabel(doc)}{doc.document_type === 'government_id' && doc.document_subtype ? ` (${doc.document_subtype})` : ''}{doc.id_classification ? ` · ${doc.id_classification.replaceAll('_', ' ')}` : ''} · {doc.original_name} · {documentStatusLabel(doc)}{doc.review_notes && <span className="block text-xs text-ink-muted">Review comment: {doc.review_notes}</span>}</span>
                       <span className="flex flex-wrap gap-2">
                         <IconActionButton icon="eye" label={`View ${doc.original_name}`} onClick={() => setPreviewDocument(doc)} />
                         {doc.status === 'pending' && <>
