@@ -82,6 +82,22 @@ class GoogleAuthTest extends TestCase
         $user = User::where('email', 'plumber@example.com')->firstOrFail();
 
         $this->assertNotNull($user->providerProfile->agreement_accepted_at);
+        $this->assertSame(0, $user->providerProfile->verificationDocuments()->count());
+    }
+
+    public function test_google_provider_registration_ignores_document_uploads(): void
+    {
+        $this->fakeGoogleToken(['email' => 'electrician@example.com']);
+
+        $this->post('/api/auth/google', [
+            'credential' => 'fake-jwt',
+            'role' => 'provider',
+            'accepted_provider_agreement' => '1',
+            'resume' => \Illuminate\Http\UploadedFile::fake()->create('resume.pdf'),
+        ])->assertCreated()->assertJsonPath('data.role', 'provider');
+
+        $user = User::where('email', 'electrician@example.com')->firstOrFail();
+        $this->assertSame(0, $user->providerProfile->verificationDocuments()->count());
     }
 
     /**

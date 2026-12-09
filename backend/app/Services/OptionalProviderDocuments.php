@@ -9,62 +9,22 @@ use App\Models\ProviderProfile;
 use App\Models\ProviderVerificationDocument;
 use App\Models\User;
 use App\Support\AuditLogger;
-use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
 class OptionalProviderDocuments
 {
     public const CERTIFICATES = ['tesda', 'prc', 'training', 'other_certificate'];
 
-    public static function registrationRules(): array
+    public static function fileRules(): array
     {
         return [
-            'certificates' => ['exclude_unless:role,provider', 'sometimes', 'array', 'max:5'],
-            'certificates.*' => ['required', 'array:type,file'],
-            'certificates.*.type' => ['required', Rule::in(self::CERTIFICATES)],
-            'certificates.*.file' => self::fileRules(config('webis.uploads.image_max_kb')),
-            'resume' => ['exclude_unless:role,provider', 'sometimes', ...self::fileRules(config('webis.uploads.image_max_kb'))],
-        ];
-    }
-
-    public static function fileRules(?int $maxKilobytes = null): array
-    {
-        return [
-            'required', File::types(['pdf', 'jpg', 'jpeg', 'png'])->max($maxKilobytes ?? config('webis.uploads.document_max_kb')),
+            'required', File::types(['pdf', 'jpg', 'jpeg', 'png'])->max(config('webis.uploads.document_max_kb')),
             'extensions:pdf,jpg,jpeg,png',
             'mimetypes:application/pdf,image/jpeg,image/png',
         ];
-    }
-
-    /** Creates the account and its optional document rows together, cleaning up files on rollback. */
-    public function register(array $data, Closure $createUser): User
-    {
-        $paths = [];
-        try {
-            return DB::transaction(function () use ($data, $createUser, &$paths) {
-                $user = $createUser();
-                if (! $user->isProvider() || (empty($data['certificates']) && empty($data['resume']))) {
-                    return $user;
-                }
-
-                $profile = $user->providerProfile()->firstOrFail();
-                foreach ($data['certificates'] ?? [] as $certificate) {
-                    $this->persist($user, $profile, $certificate['file'], VerificationDocumentType::SkillCertificate, $certificate['type'], $paths);
-                }
-                if (isset($data['resume'])) {
-                    $this->persist($user, $profile, $data['resume'], VerificationDocumentType::Other, 'resume', $paths);
-                }
-
-                return $user;
-            });
-        } catch (\Throwable $exception) {
-            Storage::disk(config('webis.uploads.disk'))->delete($paths);
-            throw $exception;
-        }
     }
 
     public function save(User $user, UploadedFile $file, VerificationDocumentType $type, string $subtype, ?int $replaceId): ProviderVerificationDocument

@@ -49,7 +49,7 @@ class RegisterRequest extends FormRequest
 
             'accepted_terms' => ['accepted'],
             'accepted_provider_agreement' => ['exclude_unless:role,provider', 'accepted'],
-        ] + \App\Services\OptionalProviderDocuments::registrationRules();
+        ];
     }
 
     /**

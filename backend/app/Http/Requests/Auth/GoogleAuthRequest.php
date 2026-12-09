@@ -36,7 +36,7 @@ class GoogleAuthRequest extends FormRequest
             // in to an existing account only, never create one."
             'role' => ['nullable', 'string', Rule::in(UserRole::selfRegisterable())],
             'password' => ['sometimes', 'nullable', 'string', 'confirmed', new \App\Rules\StrongPassword],
-        ] + \App\Services\OptionalProviderDocuments::registrationRules();
+        ];
     }
 
     /**

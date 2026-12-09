@@ -94,7 +94,6 @@ class AuthController extends Controller
             $claims,
             $request->validated('role'),
             $request->validated('password'),
-            $request->safe()->only(['certificates', 'resume']),
         );
 
         return $created

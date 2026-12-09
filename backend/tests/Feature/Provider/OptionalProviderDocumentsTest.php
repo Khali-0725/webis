@@ -13,7 +13,7 @@ class OptionalProviderDocumentsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_can_include_a_tesda_certificate_and_saves_only_a_password_hash(): void
+    public function test_registration_ignores_document_fields_and_saves_only_a_password_hash(): void
     {
         Storage::fake(config('webis.uploads.disk'));
         $password = 'Provider123!';
@@ -22,16 +22,17 @@ class OptionalProviderDocumentsTest extends TestCase
             'role' => 'provider', 'password' => $password, 'password_confirmation' => $password,
             'accepted_terms' => '1', 'accepted_provider_agreement' => '1',
             'certificates' => [['type' => 'tesda', 'file' => $this->pdf('tesda.pdf')]],
+            'resume' => $this->pdf('resume.pdf'),
+            'portfolio' => $this->pdf('portfolio.pdf'),
         ])->assertCreated();
 
         $user = User::findOrFail($response->json('data.id'));
         $this->assertNotSame($password, $user->password);
         $this->assertTrue(password_verify($password, $user->password));
         $response->assertJsonMissingPath('data.password');
-        $document = $user->providerProfile->verificationDocuments()->sole();
-        $this->assertSame('tesda', $document->document_subtype);
-        $this->assertDatabaseHas('provider_verification_documents', ['id' => $document->id, 'status' => 'pending']);
-        Storage::disk(config('webis.uploads.disk'))->assertExists($document->file_path);
+        $this->assertSame(0, $user->providerProfile->verificationDocuments()->count());
+        $this->assertSame([], Storage::disk(config('webis.uploads.disk'))->allFiles());
+
     }
 
     public function test_certificate_review_is_independent_of_account_verification_and_requires_ownership(): void
@@ -43,6 +44,10 @@ class OptionalProviderDocumentsTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($provider);
+        $tesda = $this->upload('skill_certificate', 'tesda', 'tesda.pdf');
+        $this->assertDatabaseHas('provider_verification_documents', [
+            'id' => $tesda, 'provider_profile_id' => $profile->id, 'document_subtype' => 'tesda', 'status' => 'pending',
+        ]);
         $prc = $this->upload('skill_certificate', 'prc', 'prc.pdf');
         $training = $this->upload('skill_certificate', 'training', 'training.pdf');
 

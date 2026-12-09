@@ -10,6 +10,7 @@ use App\Services\ChatModerationService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -38,7 +39,7 @@ class AuthService
             ? UserRole::from($data['role'])
             : UserRole::Client;
 
-        $user = app(OptionalProviderDocuments::class)->register($data, function () use ($data, $role) {
+        $user = DB::transaction(function () use ($data, $role) {
             $user = new User;
 
             $user->fill([
@@ -125,7 +126,7 @@ class AuthService
      * @throws DomainException on a suspended account, or a login-page attempt
      *                         with no matching account yet
      */
-    public function loginWithGoogle(Request $request, array $google, ?string $role = null, ?string $password = null, array $documents = []): array
+    public function loginWithGoogle(Request $request, array $google, ?string $role = null, ?string $password = null): array
     {
         $user = User::where('google_id', $google['sub'])
             ->orWhere('email', $google['email'])
@@ -155,7 +156,7 @@ class AuthService
                 );
             }
 
-            $user = $this->registerWithGoogle($google, UserRole::from($role), $password, $documents);
+            $user = $this->registerWithGoogle($google, UserRole::from($role), $password);
         } elseif (! $user->canAccessAccount()) {
             throw DomainException::forbidden(
                 $user->getRawOriginal('terminated_at') !== null
@@ -186,7 +187,7 @@ class AuthService
      *
      * @param  array{sub: string, email: string, given_name: string, family_name: string}  $google
      */
-    private function registerWithGoogle(array $google, UserRole $role, ?string $password, array $documents): User
+    private function registerWithGoogle(array $google, UserRole $role, ?string $password): User
     {
         if (app(ChatModerationService::class)->containsProfanity($google['given_name'])
             || app(ChatModerationService::class)->containsProfanity($google['family_name'])) {
@@ -197,7 +198,7 @@ class AuthService
             );
         }
 
-        $user = app(OptionalProviderDocuments::class)->register($documents, function () use ($google, $role, $password) {
+        $user = DB::transaction(function () use ($google, $role, $password) {
             $user = new User;
 
             $user->fill([

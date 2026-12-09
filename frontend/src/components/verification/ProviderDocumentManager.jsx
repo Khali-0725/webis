@@ -5,8 +5,16 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { certificateTypes, providerDocumentAccept } from './RegistrationDocuments';
 import { verificationApi } from '@/services/api/verificationApi';
+
+const certificateTypes = [
+  { value: 'tesda', label: 'TESDA Certificate' },
+  { value: 'prc', label: 'PRC License or Certificate' },
+  { value: 'training', label: 'Training Certificate' },
+  { value: 'other_certificate', label: 'Other Professional Certificate' },
+];
+
+const providerDocumentAccept = '.pdf,.jpg,.jpeg,.png';
 
 export const documentStatuses = { pending: 'Pending Review', approved: 'Verified', rejected: 'Rejected' };
 
