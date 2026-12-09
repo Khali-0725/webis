@@ -22,7 +22,7 @@ class AuditLogListingTest extends TestCase
         $this->actingAs($admin)->getJson('/api/admin/audit-logs')->assertNotFound();
         $this->getJson('/api/admin/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertNotFound();
         $this->getJson('/api/provider/audit-logs')->assertForbidden();
-        $this->getJson('/api/provider/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertForbidden();
+        $this->getJson('/api/provider/audit-logs/export?from=2026-12-07&to=2026-12-07')->assertNotFound();
         $this->assertDatabaseHas('audit_logs', ['id' => $log->id]);
     }
 
@@ -71,9 +71,9 @@ class AuditLogListingTest extends TestCase
     }
 
     /**
-     * Checks that export uses both manila date boundaries and includes all matching rows.
+     * Checks the Manila date range, pagination, and timestamps used by both the table and PDF.
      */
-    public function test_export_uses_both_manila_date_boundaries_and_includes_all_matching_rows(): void
+    public function test_provider_listing_uses_manila_date_boundaries_across_pages(): void
     {
         $admin = User::factory()->admin()->create();
         $provider = User::factory()->provider()->create();
@@ -89,12 +89,29 @@ class AuditLogListingTest extends TestCase
             $log->save();
         }
 
-        $csv = $this->actingAs($provider)
-            ->get('/api/provider/audit-logs/export?from=2026-12-07&to=2026-12-07&per_page=1')
-            ->assertOk()->streamedContent();
-        $this->assertStringContainsString('inside-start', $csv);
-        $this->assertStringContainsString('inside-end', $csv);
-        $this->assertStringNotContainsString('outside-', $csv);
+        $url = '/api/provider/audit-logs?from=2026-12-07&to=2026-12-07&per_page=1';
+        $this->actingAs($provider)->getJson($url)->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('data.0.details', 'inside-end')
+            ->assertJsonPath('data.0.created_at', '2026-12-07T15:59:59.000000Z');
+        $this->getJson($url.'&page=2')->assertOk()
+            ->assertJsonPath('data.0.details', 'inside-start')
+            ->assertJsonPath('data.0.created_at', '2026-12-06T16:00:00.000000Z');
+        $this->getJson('/api/provider/audit-logs/export')->assertNotFound();
+        $this->assertDatabaseCount('audit_logs', 4);
+    }
+
+    public function test_new_provider_log_records_the_actual_instant_in_utc(): void
+    {
+        $provider = User::factory()->provider()->create();
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-09 11:30:00', 'Asia/Manila')->utc());
+        \App\Support\AuditLogger::provider($provider, 'profile_updated');
+
+        $this->assertDatabaseHas('audit_logs', ['created_at' => '2026-12-09 03:30:00']);
+        $this->actingAs($provider)->getJson('/api/provider/audit-logs?from=2026-12-09&to=2026-12-09')
+            ->assertOk()
+            ->assertJsonPath('data.0.created_at', '2026-12-09T03:30:00.000000Z');
     }
 
     /**

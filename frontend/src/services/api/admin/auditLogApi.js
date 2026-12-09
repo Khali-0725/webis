@@ -8,12 +8,4 @@ export const auditLogApi = {
     const response = await api.get('/provider/audit-logs', { params });
     return { items: unwrap(response) ?? [], meta: unwrapMeta(response) };
   },
-  /**
-   * Downloads the signed-in provider's audit log as CSV.
-   */
-  async export(params) {
-    const path = '/provider/audit-logs/export';
-    const response = await api.get(path, { params, responseType: 'blob' });
-    return response.data;
-  },
 };

@@ -10,7 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Handles audit log API requests and returns responses to the React application.
@@ -30,47 +29,14 @@ class AuditLogController extends Controller
     }
 
     /**
-     * Streams the filtered audit records as CSV, using the same ownership rules as the list.
-     * Uses the provider resource’s field allowlist for provider downloads.
-     */
-    public function export(Request $request): StreamedResponse
-    {
-        $logs = $this->filteredLogs($request, true);
-        $viewerId = $request->user()->id;
-
-        return response()->streamDownload(function () use ($logs, $viewerId) {
-            $output = fopen('php://output', 'w');
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Date & time (Asia/Manila)', 'Action', 'Details', 'Status'], escape: '');
-
-            foreach ($logs->lazyByIdDesc(500) as $log) {
-                $entry = AuditLogResource::providerEntry($log, $viewerId);
-                $values = [
-                    $log->created_at?->setTimezone('Asia/Manila')->format('Y-m-d H:i:s'),
-                    $entry['action_label'],
-                    $entry['details'],
-                    $entry['status'],
-                ];
-
-                fputcsv($output, array_map(
-                    static fn ($text) => preg_match('/^[\s\x00-\x1F]*[=+@-]|^[\t\r\n]/u', (string) $text) ? "'".$text : $text,
-                    $values,
-                ), escape: '');
-            }
-
-            fclose($output);
-        }, 'serbisyolink-audit-logs.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /**
      * Applies the requested filters and builds the query used for both listing and export.
      * Converts Philippine calendar dates to UTC bounds for fields stored as timestamps.
      */
-    private function filteredLogs(Request $request, bool $export = false): Builder
+    private function filteredLogs(Request $request): Builder
     {
         abort_unless($request->user()->isProvider(), 403);
 
-        $dateRules = [$export ? 'required' : 'sometimes', 'date_format:Y-m-d'];
+        $dateRules = ['sometimes', 'date_format:Y-m-d'];
         $filters = $request->validate([
             'action' => ['sometimes', 'string', 'max:150'],
             'auditable_type' => ['sometimes', 'string', 'max:150'],

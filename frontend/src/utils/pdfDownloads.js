@@ -1,6 +1,7 @@
 /** Collects pdf downloads helpers so screens can reuse the same behavior. */
 
 import { jsPDF } from 'jspdf';
+import { formatAuditTimestamp } from './auditTimestamp.js';
 
 const LEFT = 16;
 const RIGHT = 194;
@@ -50,6 +51,10 @@ function row(doc, cells, widths, y, header = false, { right = RIGHT, bottom = BO
     doc.addPage();
     y = 18;
   }
+  return drawWrappedRow(doc, lines, widths, y, height, header, right);
+}
+
+function drawWrappedRow(doc, lines, widths, y, height, header, right) {
   if (header) {
     doc.setFillColor(238, 242, 249);
     doc.rect(LEFT, y, right - LEFT, height, 'F');
@@ -85,6 +90,55 @@ export function createReceiptPdf(receipt, fields, designation) {
   y = row(doc, ['Field', 'Value'], [55, 123], y, true);
   for (const [label, value] of fields) {
     y = row(doc, [label, value], [55, 123], y);
+  }
+  return doc;
+}
+
+/** Builds a paginated provider audit report, including descriptions that span pages. */
+export function createProviderAuditPdf(logs, from, to) {
+  const doc = new jsPDF({ orientation: 'landscape' });
+  const right = doc.internal.pageSize.getWidth() - LEFT;
+  const bottom = doc.internal.pageSize.getHeight() - 18;
+  const widths = [39, 24, 56, right - LEFT - 141, 22];
+  const headers = ['Date', 'Time', 'Action', 'Details', 'Status'];
+  const subtitle = `Activity dates: ${from} to ${to} (Philippine time)`;
+  const startTable = () => row(doc, headers, widths,
+    heading(doc, 'SERBISYOLINK | Provider Audit Logs', subtitle, right), true, { right, bottom });
+  const tableStart = startTable();
+  const freshPageCapacity = Math.floor((bottom - tableStart - 6) / LINE);
+  let y = tableStart;
+
+  for (const log of logs) {
+    const { date, time } = formatAuditTimestamp(log.created_at);
+    const cells = [date, time, log.action_label ?? log.action, log.details || '—', log.status];
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    const lines = cells.map((cell, index) => doc.splitTextToSize(pdfValue(cell), widths[index] - 6));
+    const lineCount = Math.max(...lines.map((cell) => cell.length));
+    const remainingCapacity = Math.floor((bottom - y - 6) / LINE);
+    if (remainingCapacity < Math.min(lineCount, freshPageCapacity)) {
+      doc.addPage();
+      y = startTable();
+    }
+    doc.setFont('helvetica', 'normal');
+
+    for (let start = 0; start < lineCount; start += freshPageCapacity) {
+      if (start > 0) {
+        doc.addPage();
+        y = startTable();
+        doc.setFont('helvetica', 'normal');
+      }
+      const end = Math.min(start + freshPageCapacity, lineCount);
+      y = drawWrappedRow(doc, lines.map((cell) => cell.slice(start, end)),
+        widths, y, (end - start) * LINE + 6, false, right);
+    }
+  }
+
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page += 1) {
+    doc.setPage(page);
+    doc.setFontSize(8);
+    doc.text(`${page} / ${pageCount}`, right, bottom + 8, { align: 'right' });
   }
   return doc;
 }

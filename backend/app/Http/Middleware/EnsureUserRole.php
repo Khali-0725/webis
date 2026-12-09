@@ -42,7 +42,6 @@ class EnsureUserRole
             && ! $request->is(
                 'api/provider/ping',
                 'api/provider/audit-logs',
-                'api/provider/audit-logs/export',
                 'api/provider/verification/documents',
                 'api/provider/verification/documents/*',
                 'api/provider/verification',

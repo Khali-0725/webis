@@ -10,10 +10,10 @@ import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { auditLogApi } from '@/services/api/admin/auditLogApi';
 import { queryKeys } from '@/services/api/queryClient';
 import { Button } from '@/components/ui/Button';
+import { formatAuditTimestamp } from '@/utils/auditTimestamp';
 
 /**
- * Renders the audit log screen. It calls auditLogApi.list and auditLogApi.export, reads cached
- * query results and their loading or error state, uses a timer.
+ * Renders the provider's audit history and exports the matching records as PDF.
  */
 export default function AuditLogPage() {
   const [action, setAction] = useState('');
@@ -26,21 +26,25 @@ export default function AuditLogPage() {
   const filters = { ...(action ? { action } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) };
   const params = { ...filters, page };
 
-  /**
-   * Handles download for audit log. It calls auditLogApi.list and auditLogApi.export, uses a
-   * timer, creates a temporary browser URL for a file.
-   */
+  /** Fetches all filtered pages through the same ownership-scoped API as the table. */
   async function download() {
     setExporting(true);
     setExportError('');
     try {
-      const file = await auditLogApi.export(filters);
-      const url = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'serbisyolink-audit-logs.csv';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const exportParams = { ...filters, per_page: 100 };
+      const first = await auditLogApi.list({ ...exportParams, page: 1 });
+      if (first.items.length === 0) {
+        setExportError('No audit log entries match the selected filters.');
+        return;
+      }
+
+      const rows = [...first.items];
+      for (let nextPage = 2; nextPage <= (first.meta?.last_page ?? 1); nextPage += 1) {
+        const next = await auditLogApi.list({ ...exportParams, page: nextPage });
+        rows.push(...next.items);
+      }
+      const { createProviderAuditPdf } = await import('@/utils/pdfDownloads');
+      createProviderAuditPdf(rows, from, to).save('serbisyolink-provider-audit-logs.pdf');
     } catch (error) {
       setExportError(error.message ?? 'Could not export audit records.');
     } finally {
@@ -62,7 +66,7 @@ export default function AuditLogPage() {
   return (
     <Card title="Audit Logs" action={(
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={download} loading={exporting} disabled={Boolean(exporting) || !from || !to || rangeInvalid}>Export CSV</Button>
+        <Button size="sm" onClick={download} loading={exporting} disabled={exporting || !from || !to || rangeInvalid}>Export PDF</Button>
       </div>
     )}>
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -101,16 +105,20 @@ export default function AuditLogPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {logs.map((l) => (
-                <tr key={l.id}>
-                  <td className="py-3 pr-4 text-ink-muted">{new Date(l.created_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}</td>
-                  <td className="py-3 pr-4 text-ink-muted">{l.action_label ?? l.action}</td>
-                  <td className="py-3 text-ink-muted">
-                    {l.details || "—"}
-                  </td>
-                  <td className="py-3 text-ink-muted">{l.status}</td>
-                </tr>
-              ))}
+              {logs.map((l) => {
+                const { date, time } = formatAuditTimestamp(l.created_at);
+                return (
+                  <tr key={l.id}>
+                    <td className="py-3 pr-4 text-ink-muted">
+                      <span className="block">{date}</span>
+                      <span className="block">{time}</span>
+                    </td>
+                    <td className="py-3 pr-4 text-ink-muted">{l.action_label ?? l.action}</td>
+                    <td className="py-3 text-ink-muted">{l.details || '—'}</td>
+                    <td className="py-3 text-ink-muted">{l.status}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </ResponsiveTable>
         </div>

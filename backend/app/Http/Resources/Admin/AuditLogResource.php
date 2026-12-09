@@ -82,7 +82,7 @@ class AuditLogResource extends JsonResource
             'details' => implode(' · ', array_unique($details)),
             'status' => $activity === 'login_failed' ? 'Failed' : 'Success',
             'auditable_id' => $providerId,
-            'created_at' => $log->created_at?->toIso8601String(),
+            'created_at' => $log->created_at?->toISOString(),
         ];
     }
 
