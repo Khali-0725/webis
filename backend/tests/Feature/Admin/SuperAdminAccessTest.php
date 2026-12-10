@@ -91,22 +91,22 @@ class SuperAdminAccessTest extends TestCase
     }
 
     /**
-     * Checks that only super admin can list and restore non review archives.
+     * Checks that User Management Trash is scoped to each administrator’s permitted roles.
      */
-    public function test_only_super_admin_can_list_and_restore_non_review_archives(): void
+    public function test_user_management_trash_is_scoped_to_permitted_roles(): void
     {
         $admin = User::factory()->admin()->create();
         $super = User::factory()->superAdmin()->create();
         $target = User::factory()->client()->create();
         $target->delete();
 
-        $this->actingAs($admin)->getJson('/api/admin/users?trashed=only')->assertForbidden();
-        $this->actingAs($admin)->getJson("/api/admin/users/{$target->id}")->assertForbidden();
-        $this->actingAs($admin)->postJson("/api/admin/users/{$target->id}/restore")->assertForbidden();
+        $this->actingAs($admin)->getJson('/api/admin/users?trashed=only')->assertOk()->assertJsonPath('data.0.id', $target->id);
+        $this->actingAs($admin)->getJson("/api/admin/users/{$target->id}")->assertOk();
         $this->assertSoftDeleted('users', ['id' => $target->id]);
 
-        $this->actingAs($super)->getJson('/api/admin/users?trashed=only')->assertOk();
-        $this->actingAs($super)->postJson("/api/admin/users/{$target->id}/restore")->assertOk();
+        $this->actingAs($super)->getJson('/api/admin/users?trashed=only')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($super)->postJson("/api/admin/users/{$target->id}/restore")->assertForbidden();
+        $this->actingAs($admin)->postJson("/api/admin/users/{$target->id}/restore")->assertOk();
         $this->assertDatabaseHas('users', ['id' => $target->id, 'deleted_at' => null]);
     }
 

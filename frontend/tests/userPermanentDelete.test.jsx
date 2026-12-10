@@ -24,9 +24,10 @@ describe('super administrator user archive', () => {
     userApi.list.mockImplementation(async (params) => ({
       items: params.trashed === 'only' ? [{
         id: 2,
-        full_name: 'Deleted Provider',
+        full_name: 'Deleted Admin',
         email: 'deleted@example.com',
-        role_label: 'Service Provider',
+        role: params.role,
+        role_label: params.role === 'admin' ? 'Admin' : 'Client',
         status_label: 'Active',
         deleted_at: '2026-10-22T00:00:00+08:00',
       }] : [],
@@ -39,9 +40,9 @@ describe('super administrator user archive', () => {
     userApi.permanentRemove.mockResolvedValue(null);
     renderWithProviders(<UserListPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Trash' }));
-    await screen.findByText('Deleted Provider');
-    await user.click(screen.getByRole('button', { name: 'Delete permanently Deleted Provider' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'trash');
+    await screen.findByText('Deleted Admin');
+    await user.click(screen.getByRole('button', { name: 'Delete permanently Deleted Admin' }));
     expect(userApi.permanentRemove).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Confirm permanent deletion' })).toBeDisabled();
     await user.type(screen.getByLabelText('Type DELETE to confirm'), 'delete');
@@ -59,34 +60,42 @@ describe('super administrator user archive', () => {
     });
     renderWithProviders(<UserListPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Trash' }));
-    await screen.findByText('Deleted Provider');
-    await user.click(screen.getByRole('button', { name: 'Delete permanently Deleted Provider' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'trash');
+    await screen.findByText('Deleted Admin');
+    await user.click(screen.getByRole('button', { name: 'Delete permanently Deleted Admin' }));
     await user.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE');
     await user.click(screen.getByRole('button', { name: 'Confirm permanent deletion' }));
 
     expect(await screen.findByText(/Unable to delete this account/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Restore Deleted Provider' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore Deleted Admin' })).toBeInTheDocument();
   });
 
   it.each(['admin', 'super_admin'])('keeps the remaining account actions for %s', async (role) => {
     setSession(makeUser({ role }));
     userApi.list.mockResolvedValue({
       items: [
-        { id: 2, full_name: 'Target User', email: 'target@example.com', role_label: 'Client', status: 'active', status_label: 'Active' },
-        { id: 1, full_name: 'Demo Client', email: 'admin@example.com', role_label: 'Administrator', status: 'active', status_label: 'Active' },
+        { id: 2, full_name: 'Target User', email: 'target@example.com', role: role === 'admin' ? 'client' : 'admin', role_label: 'Target Role', status: 'active', status_label: 'Active' },
+        { id: 1, full_name: 'Demo Client', email: 'admin@example.com', role, role_label: 'Administrator', status: 'active', status_label: 'Active' },
       ],
       meta: { current_page: 1, last_page: 1 },
     });
     renderWithProviders(<UserListPage />);
 
     const suspend = await screen.findByRole('button', { name: 'Suspend Target User' });
+    const labels = (select) => Array.from(select.options, (option) => option.textContent);
+    const expectedRoles = role === 'admin' ? ['Client', 'Service Provider'] : ['Admin'];
+    expect(labels(screen.getByRole('combobox', { name: 'Filter by role' }))).toEqual(expectedRoles);
+    expect(labels(screen.getByRole('combobox', { name: 'Filter by status' }))).toEqual(['Active', 'Trash']);
     expect(screen.queryByRole('button', { name: 'Flag Target User' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Terminate Target User' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit Target User' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Delete Target User' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Delete Demo Client' })).toBeDisabled();
-    await userEvent.setup().click(suspend);
+    expect(screen.queryByRole('button', { name: 'Delete Demo Client' })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Edit Target User' }));
+    expect(labels(screen.getByRole('combobox', { name: 'Role' }))).toEqual(expectedRoles);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(suspend);
     expect(screen.getByRole('dialog', { name: 'Suspend Target User?' })).toBeInTheDocument();
   });
 
@@ -94,12 +103,12 @@ describe('super administrator user archive', () => {
     setSession(makeUser({ role: 'admin' }));
     userApi.activate.mockResolvedValue(null);
     userApi.list.mockResolvedValue({
-      items: [{ id: 2, full_name: 'Paused Provider', role_label: 'Provider', status: 'suspended', status_label: 'Suspended' }],
+      items: [{ id: 2, full_name: 'Paused Client', role: 'client', role_label: 'Client', status: 'suspended', status_label: 'Suspended' }],
       meta: { last_page: 1 },
     });
     renderWithProviders(<UserListPage />);
     const user = userEvent.setup();
-    const action = await screen.findByRole('button', { name: 'Unsuspend Paused Provider' });
+    const action = await screen.findByRole('button', { name: 'Unsuspend Paused Client' });
     expect(action.querySelector('svg')).toBeInTheDocument();
     await user.click(action);
     expect(userApi.activate).not.toHaveBeenCalled();
@@ -107,11 +116,12 @@ describe('super administrator user archive', () => {
     await waitFor(() => expect(userApi.activate).toHaveBeenCalledWith(2));
   });
 
-  it('does not offer archive access or permanent deletion to an Administrator', async () => {
+  it('allows an Administrator to open Trash and restore without permanent deletion', async () => {
     setSession(makeUser({ role: 'admin' }));
     renderWithProviders(<UserListPage />);
 
-    expect(screen.queryByRole('button', { name: 'Trash' })).not.toBeInTheDocument();
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'trash');
+    expect(await screen.findByRole('button', { name: /Restore/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Delete permanently/ })).not.toBeInTheDocument();
   });
 });

@@ -22,7 +22,8 @@ class StoreUserRequest extends FormRequest
             return false;
         }
 
-        return $this->input('role') !== UserRole::Admin->value || $actor->isSuperAdmin();
+        $role = $this->input('role');
+        return ! in_array($role, UserRole::values(), true) || in_array($role, $actor->role->manageableUserRoles(), true);
     }
 
     /**
@@ -38,7 +39,8 @@ class StoreUserRequest extends FormRequest
             'phone' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['nullable', 'exists:barangays,id'],
             // Super Admin accounts are provisioned outside the public API.
-            'role' => ['required', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
+            'role' => ['required', 'string', Rule::in($this->user()->role->manageableUserRoles())],
+            'status' => ['prohibited'],
             'password' => ['required', 'string', new \App\Rules\StrongPassword],
         ];
     }

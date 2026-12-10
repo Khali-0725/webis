@@ -16,8 +16,12 @@ class UserPolicy
      */
     public function view(User $actor, User $target): bool
     {
-        return $actor->isAdmin()
-            && ($actor->isSuperAdmin() || ! in_array($target->role, [UserRole::Admin, UserRole::SuperAdmin], true));
+        return in_array($target->role->value, $actor->role->manageableUserRoles(), true);
+    }
+
+    public function manageAccount(User $actor, User $target): bool
+    {
+        return $this->view($actor, $target) && $target->id !== $actor->id;
     }
 
     /**
@@ -26,7 +30,9 @@ class UserPolicy
      */
     public function manage(User $actor, User $target): bool
     {
-        return $this->view($actor, $target) && $target->id !== $actor->id;
+        // Moderation workflows outside User Management retain their existing permission.
+        return $actor->isAdmin() && $actor->id !== $target->id
+            && ($actor->isSuperAdmin() || ! in_array($target->role, [UserRole::Admin, UserRole::SuperAdmin], true));
     }
 
     /**
@@ -36,7 +42,6 @@ class UserPolicy
     public function forceDelete(User $actor, User $target): bool
     {
         return $actor->isSuperAdmin()
-            && $target->role !== UserRole::SuperAdmin
-            && $target->id !== $actor->id;
+            && $this->manageAccount($actor, $target);
     }
 }

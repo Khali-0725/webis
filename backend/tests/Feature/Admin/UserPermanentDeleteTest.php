@@ -35,7 +35,7 @@ class UserPermanentDeleteTest extends TestCase
     {
         Storage::fake('local');
         $admin = User::factory()->superAdmin()->create();
-        $user = User::factory()->client()->create([
+        $user = User::factory()->admin()->create([
             'email' => 'reusable@example.com',
             'avatar_path' => 'avatars/old.png',
         ]);
@@ -56,13 +56,13 @@ class UserPermanentDeleteTest extends TestCase
     }
 
     /**
-     * Checks that purge removes unused provider setup and private files.
+     * Checks that purge removes legacy provider setup and private files.
      */
     public function test_purge_removes_unused_provider_setup_and_private_files(): void
     {
         Storage::fake('local');
         $admin = User::factory()->superAdmin()->create();
-        $user = User::factory()->provider()->create();
+        $user = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create(['user_id' => $user->id]);
         $service = Service::factory()->create(['provider_profile_id' => $profile->id]);
         $profile->verificationDocuments()->create([
@@ -90,7 +90,7 @@ class UserPermanentDeleteTest extends TestCase
     public function test_purge_requires_exact_delete_confirmation(): void
     {
         $admin = User::factory()->superAdmin()->create();
-        $user = User::factory()->client()->create();
+        $user = User::factory()->admin()->create();
         $user->delete();
 
         $this->actingAs($admin)
@@ -112,7 +112,7 @@ class UserPermanentDeleteTest extends TestCase
     public function test_file_cleanup_failure_is_reported_and_paths_remain_recoverable(): void
     {
         $admin = User::factory()->superAdmin()->create();
-        $user = User::factory()->client()->create(['avatar_path' => 'avatars/failed.png']);
+        $user = User::factory()->admin()->create(['avatar_path' => 'avatars/failed.png']);
         $user->delete();
         $disk = \Mockery::mock(FilesystemAdapter::class);
         $disk->shouldReceive('delete')->once()->with(['avatars/failed.png'])->andReturn(false);
@@ -128,15 +128,15 @@ class UserPermanentDeleteTest extends TestCase
     }
 
     /**
-     * Checks that purge removes shared client history but preserves unrelated history.
+     * Checks that purge removes legacy client history but preserves unrelated history.
      */
     public function test_purge_removes_shared_client_history_but_preserves_unrelated_history(): void
     {
         Storage::fake('local');
         $admin = User::factory()->superAdmin()->create();
-        $user = User::factory()->client()->create();
+        $user = User::factory()->admin()->create();
         $otherClient = User::factory()->client()->create();
-        $provider = User::factory()->provider()->create();
+        $provider = User::factory()->admin()->create();
         $profile = ProviderProfile::factory()->create(['user_id' => $provider->id]);
         $service = Service::factory()->create(['provider_profile_id' => $profile->id]);
         $booking = Booking::factory()->create(['client_id' => $user->id, 'provider_profile_id' => $profile->id, 'service_id' => $service->id]);
@@ -180,13 +180,13 @@ class UserPermanentDeleteTest extends TestCase
     }
 
     /**
-     * Checks that purge removes provider history without deleting the client.
+     * Checks that purge removes legacy provider history without deleting the client.
      */
     public function test_purge_removes_provider_history_without_deleting_the_client(): void
     {
         Storage::fake('local');
         $admin = User::factory()->superAdmin()->create();
-        $provider = User::factory()->provider()->create();
+        $provider = User::factory()->admin()->create();
         $client = User::factory()->client()->create();
         $profile = ProviderProfile::factory()->create(['user_id' => $provider->id]);
         $service = Service::factory()->create(['provider_profile_id' => $profile->id]);
@@ -227,7 +227,7 @@ class UserPermanentDeleteTest extends TestCase
     public function test_purge_refuses_active_accounts_and_non_super_admins(): void
     {
         $admin = User::factory()->superAdmin()->create();
-        $user = User::factory()->client()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($admin)
             ->deleteJson("/api/admin/users/{$user->id}/permanent")

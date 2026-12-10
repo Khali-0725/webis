@@ -23,10 +23,8 @@ use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Services\AccountSuspensionService;
 use App\Support\AdminRecordFilters;
-use App\Support\ArchiveAccess;
 use App\Support\Api\ApiResponse;
 use App\Support\AuditLogger;
-use App\Support\TrashFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,26 +43,22 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $allowedRoles = $request->user()->role->manageableUserRoles();
         $validated = $request->validate([
-            'role' => ['nullable', Rule::in(UserRole::values())],
-            'status' => ['nullable', Rule::in([...UserStatus::values(), 'terminated'])],
+            'role' => ['nullable', 'string', Rule::in($allowedRoles)],
+            'status' => ['nullable', Rule::in([UserStatus::Active->value])],
             'search' => ['nullable', 'string', 'max:150'],
-            'trashed' => ['nullable', Rule::in(['only', 'with'])],
+            'trashed' => ['nullable', Rule::in(['only'])],
         ]);
 
-        $query = TrashFilter::apply(User::query(), $request);
-
-        if (! $request->user()->isSuperAdmin()) {
-            $query->whereNotIn('role', [UserRole::Admin->value, UserRole::SuperAdmin->value]);
-        }
+        $query = User::query()->whereIn('role', $allowedRoles)
+            ->when(($validated['trashed'] ?? null) === 'only', fn ($query) => $query->onlyTrashed());
 
         if (! empty($validated['role'])) {
             $query->where('role', $validated['role']);
         }
 
-        if (($validated['status'] ?? null) === 'terminated') {
-            $query->whereNotNull('terminated_at');
-        } elseif (! empty($validated['status'])) {
+        if (! empty($validated['status'])) {
             $query->where('status', $validated['status']);
             $query->whereNull('terminated_at');
         }
@@ -88,7 +82,6 @@ class UserController extends Controller
     public function show(User $user): JsonResponse
     {
         $this->authorize('view', $user);
-        ArchiveAccess::record($user);
         $data = (new UserResource($user))->resolve();
 
         if ($user->isClient()) {
@@ -153,7 +146,7 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         $data = $request->validated();
 
         DB::transaction(function () use ($user, $data, $request) {
@@ -190,7 +183,7 @@ class UserController extends Controller
      */
     public function flag(Request $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         $data = $request->validate([
             'basis' => $this->violationRules()['basis'],
             'reason_category' => $this->violationRules()['reason_category'],
@@ -220,7 +213,7 @@ class UserController extends Controller
      */
     public function suspend(Request $request, User $user, AccountSuspensionService $suspensions): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         if ($user->id === $request->user()->id || $user->terminated_at !== null) {
             throw DomainException::forbidden('This account cannot be suspended.');
         }
@@ -242,7 +235,7 @@ class UserController extends Controller
      */
     public function activate(Request $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         if ($user->terminated_at !== null) {
             throw DomainException::conflict('A terminated account requires a separate restoration decision.');
         }
@@ -260,7 +253,7 @@ class UserController extends Controller
      */
     public function terminate(Request $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         if ($user->id === $request->user()->id || $user->terminated_at !== null) {
             throw DomainException::forbidden('This account cannot be terminated.');
         }
@@ -287,7 +280,7 @@ class UserController extends Controller
      */
     public function restoreTerminated(Request $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         if ($user->terminated_at === null) {
             throw DomainException::conflict('This account is not terminated.');
         }
@@ -312,7 +305,7 @@ class UserController extends Controller
      */
     public function destroy(Request $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
+        $this->authorize('manageAccount', $user);
         if ($user->id === $request->user()->id) {
             throw DomainException::forbidden('You cannot delete your own account from here.');
         }
@@ -331,8 +324,7 @@ class UserController extends Controller
      */
     public function restore(Request $request, User $user): JsonResponse
     {
-        $this->authorize('manage', $user);
-        ArchiveAccess::restore($request);
+        $this->authorize('manageAccount', $user);
         if (! $user->trashed()) {
             throw DomainException::conflict('This user is not deleted.');
         }
@@ -360,6 +352,7 @@ class UserController extends Controller
 
         $paths = DB::transaction(function () use ($request, $user): array {
             $user = User::withTrashed()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $this->authorize('forceDelete', $user);
             if (! $user->trashed()) {
                 throw DomainException::conflict('Move this user to Trash before deleting permanently.');
             }
