@@ -91,23 +91,32 @@ class SuperAdminAccessTest extends TestCase
     }
 
     /**
-     * Checks that only super admin can list and restore non review archives.
+     * Checks that Admin can use User Management Trash only for permitted accounts.
      */
-    public function test_only_super_admin_can_list_and_restore_non_review_archives(): void
+    public function test_admin_can_list_and_restore_only_permitted_users_in_trash(): void
     {
         $admin = User::factory()->admin()->create();
         $super = User::factory()->superAdmin()->create();
         $target = User::factory()->client()->create();
         $target->delete();
+        $restricted = User::factory()->admin()->create();
+        $restricted->delete();
 
-        $this->actingAs($admin)->getJson('/api/admin/users?trashed=only')->assertForbidden();
-        $this->actingAs($admin)->getJson("/api/admin/users/{$target->id}")->assertForbidden();
-        $this->actingAs($admin)->postJson("/api/admin/users/{$target->id}/restore")->assertForbidden();
-        $this->assertSoftDeleted('users', ['id' => $target->id]);
+        $this->actingAs($admin)->getJson('/api/admin/users?trashed=only')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $target->id);
+        $this->getJson('/api/admin/users?role=admin')->assertUnprocessable();
+        $this->getJson('/api/admin/users?status=terminated')->assertUnprocessable();
+        $this->getJson("/api/admin/users/{$target->id}")->assertOk();
+        $this->getJson("/api/admin/users/{$restricted->id}")->assertForbidden();
+        $this->postJson("/api/admin/users/{$restricted->id}/restore")->assertForbidden();
+        $this->postJson("/api/admin/users/{$target->id}/restore")->assertOk();
+        $this->patchJson("/api/admin/users/{$target->id}", ['status' => 'terminated'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'deleted_at' => null, 'terminated_at' => null]);
 
         $this->actingAs($super)->getJson('/api/admin/users?trashed=only')->assertOk();
-        $this->actingAs($super)->postJson("/api/admin/users/{$target->id}/restore")->assertOk();
-        $this->assertDatabaseHas('users', ['id' => $target->id, 'deleted_at' => null]);
+        $this->getJson('/api/admin/users?status=terminated')->assertOk();
+        $this->postJson("/api/admin/users/{$restricted->id}/restore")->assertOk();
     }
 
     /**

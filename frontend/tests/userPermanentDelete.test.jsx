@@ -107,11 +107,17 @@ describe('super administrator user archive', () => {
     await waitFor(() => expect(userApi.activate).toHaveBeenCalledWith(2));
   });
 
-  it('does not offer archive access or permanent deletion to an Administrator', async () => {
+  it('gives Admin the same Trash control with scoped filters and without permanent deletion', async () => {
     setSession(makeUser({ role: 'admin' }));
     renderWithProviders(<UserListPage />);
 
-    expect(screen.queryByRole('button', { name: 'Trash' })).not.toBeInTheDocument();
+    const optionLabels = (name) => Array.from(screen.getByRole('combobox', { name }).options, (option) => option.textContent);
+    expect(optionLabels('Filter by role')).toEqual(['Client', 'Service Provider']);
+    expect(optionLabels('Filter by status')).toEqual(['Active', 'Suspended']);
+    expect(screen.getByRole('button', { name: 'Active' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Trash' }));
+    expect(await screen.findByRole('button', { name: 'Restore Deleted Provider' })).toBeInTheDocument();
+    expect(userApi.list).toHaveBeenCalledWith(expect.objectContaining({ trashed: 'only' }));
     expect(screen.queryByRole('button', { name: /Delete permanently/ })).not.toBeInTheDocument();
   });
 });

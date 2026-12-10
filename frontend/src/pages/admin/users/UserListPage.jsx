@@ -26,11 +26,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { showFeedback } from '@/utils/feedback';
 
 const ROLE_OPTIONS = ['', ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN, ROLES.SUPER_ADMIN];
+const ADMIN_ROLE_OPTIONS = [ROLES.CLIENT, ROLES.PROVIDER];
 const VIOLATION_BASES = [
   ['booking_record', 'Booking record'], ['user_report', 'User report'], ['chat_violation', 'Chat violation'],
   ['verification_record', 'Verification record'], ['account_review', 'Account review'], ['other', 'Others'],
 ];
 const STATUS_OPTIONS = ['', 'active', 'suspended', 'terminated'];
+const ADMIN_STATUS_OPTIONS = ['active', 'suspended'];
 
 const EMPTY_FORM = {
   first_name: '',
@@ -81,7 +83,14 @@ export default function UserListPage() {
   const [accountActionBusy, setAccountActionBusy] = useState(false);
   const [accountActionError, setAccountActionError] = useState(null);
 
-  const params = { ...Object.fromEntries(Object.entries({ ...filters, ...recordFilters }).filter(([, v]) => v)), page };
+  const roleOptions = isSuperAdmin ? ROLE_OPTIONS : ADMIN_ROLE_OPTIONS;
+  const statusOptions = isSuperAdmin ? STATUS_OPTIONS : ADMIN_STATUS_OPTIONS;
+  const selectedRole = roleOptions.includes(filters.role) ? filters.role : roleOptions[0];
+  const selectedStatus = statusOptions.includes(filters.status) ? filters.status : statusOptions[0];
+  const params = {
+    ...Object.fromEntries(Object.entries({ ...filters, ...recordFilters, role: selectedRole, status: selectedStatus }).filter(([, v]) => v)),
+    page,
+  };
   const inTrash = filters.trashed === 'only';
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -217,7 +226,7 @@ export default function UserListPage() {
       )}
 
       <AdminRecordFilters className="xl:gap-2" value={recordFilters} inTrash={inTrash} onChange={(patch) => { setRecordFilters({ ...recordFilters, ...patch }); setPage(1); }}>
-        <TrashToggle superAdminOnly value={filters.trashed} onChange={(trashed) => updateFilter({ trashed })} />
+        <TrashToggle value={filters.trashed} onChange={(trashed) => updateFilter({ trashed })} />
         <label className="grid min-w-0 gap-1 text-xs font-medium text-ink-muted sm:w-44">
           Search users
           <input
@@ -233,12 +242,12 @@ export default function UserListPage() {
         <select
           aria-label="Filter by role"
           className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-navy-500 focus:outline-none"
-          value={filters.role}
+          value={selectedRole}
           onChange={(e) => updateFilter({ role: e.target.value })}
         >
-          {ROLE_OPTIONS.map((r) => (
+          {roleOptions.map((r) => (
             <option key={r} value={r}>
-              {r ? r[0].toUpperCase() + r.slice(1) : 'All roles'}
+              {isSuperAdmin ? (r ? r[0].toUpperCase() + r.slice(1) : 'All roles') : ROLE_LABELS[r]}
             </option>
           ))}
         </select>
@@ -248,10 +257,10 @@ export default function UserListPage() {
         <select
           aria-label="Filter by status"
           className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-navy-500 focus:outline-none"
-          value={filters.status}
+          value={selectedStatus}
           onChange={(e) => updateFilter({ status: e.target.value })}
         >
-          {STATUS_OPTIONS.map((s) => (
+          {statusOptions.map((s) => (
             <option key={s} value={s}>
               {s ? s[0].toUpperCase() + s.slice(1) : 'All statuses'}
             </option>
@@ -348,6 +357,7 @@ export default function UserListPage() {
           user={editor.user}
           barangays={barangays}
           isSelf={editor.user?.id === me?.id}
+          isSuperAdmin={isSuperAdmin}
           onClose={() => setEditor(null)}
           onSaved={async (message) => {
             setEditor(null);
@@ -434,7 +444,7 @@ export default function UserListPage() {
  * Renders the user editor component. It calls userApi.update and userApi.create, tracks
  * requests that change data. Receives mode, user, barangays, isSelf, onClose, onSaved.
  */
-function UserEditor({ mode, user, barangays, isSelf, onClose, onSaved }) {
+function UserEditor({ mode, user, barangays, isSelf, isSuperAdmin, onClose, onSaved }) {
   const isEdit = mode === 'edit';
   const [form, setForm] = useState(isEdit ? formFromUser(user) : EMPTY_FORM);
 
@@ -508,7 +518,8 @@ function UserEditor({ mode, user, barangays, isSelf, onClose, onSaved }) {
           disabled={isSelf}
           hint={isSelf ? 'You cannot change your own role.' : undefined}
           error={fieldError(err, 'role')}
-          options={Object.entries(ROLE_LABELS).filter(([value]) => value !== ROLES.SUPER_ADMIN).map(([value, label]) => ({ value, label }))}
+          options={(isSuperAdmin ? [ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN] : ADMIN_ROLE_OPTIONS)
+            .map((value) => ({ value, label: ROLE_LABELS[value] }))}
         />
         <Select
           label="Barangay"

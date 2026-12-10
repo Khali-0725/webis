@@ -23,7 +23,6 @@ use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Services\AccountSuspensionService;
 use App\Support\AdminRecordFilters;
-use App\Support\ArchiveAccess;
 use App\Support\Api\ApiResponse;
 use App\Support\AuditLogger;
 use App\Support\TrashFilter;
@@ -45,17 +44,21 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $isSuperAdmin = $request->user()->isSuperAdmin();
+        $allowedRoles = $isSuperAdmin ? UserRole::values() : UserRole::selfRegisterable();
         $validated = $request->validate([
-            'role' => ['nullable', Rule::in(UserRole::values())],
-            'status' => ['nullable', Rule::in([...UserStatus::values(), 'terminated'])],
+            'role' => ['nullable', Rule::in($allowedRoles)],
+            'status' => ['nullable', Rule::in($isSuperAdmin ? [...UserStatus::values(), 'terminated'] : UserStatus::values())],
             'search' => ['nullable', 'string', 'max:150'],
             'trashed' => ['nullable', Rule::in(['only', 'with'])],
         ]);
 
-        $query = TrashFilter::apply(User::query(), $request);
+        $query = ! $isSuperAdmin && ($validated['trashed'] ?? null) === 'only'
+            ? User::onlyTrashed()
+            : TrashFilter::apply(User::query(), $request);
 
-        if (! $request->user()->isSuperAdmin()) {
-            $query->whereNotIn('role', [UserRole::Admin->value, UserRole::SuperAdmin->value]);
+        if (! $isSuperAdmin) {
+            $query->whereIn('role', $allowedRoles);
         }
 
         if (! empty($validated['role'])) {
@@ -88,7 +91,6 @@ class UserController extends Controller
     public function show(User $user): JsonResponse
     {
         $this->authorize('view', $user);
-        ArchiveAccess::record($user);
         $data = (new UserResource($user))->resolve();
 
         if ($user->isClient()) {
@@ -332,7 +334,6 @@ class UserController extends Controller
     public function restore(Request $request, User $user): JsonResponse
     {
         $this->authorize('manage', $user);
-        ArchiveAccess::restore($request);
         if (! $user->trashed()) {
             throw DomainException::conflict('This user is not deleted.');
         }

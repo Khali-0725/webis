@@ -48,7 +48,9 @@ class UpdateUserRequest extends FormRequest
             'email' => ['sometimes', 'required', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'phone' => ['sometimes', 'nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],
-            'role' => ['sometimes', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
+            'role' => ['sometimes', Rule::in($this->user()->isSuperAdmin()
+                ? [...UserRole::selfRegisterable(), UserRole::Admin->value] : UserRole::selfRegisterable())],
+            ...($this->user()->isSuperAdmin() ? [] : ['status' => ['prohibited']]),
             'password' => ['sometimes', 'nullable', 'string', new \App\Rules\StrongPassword],
         ];
     }

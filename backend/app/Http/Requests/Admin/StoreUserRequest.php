@@ -38,7 +38,9 @@ class StoreUserRequest extends FormRequest
             'phone' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['nullable', 'exists:barangays,id'],
             // Super Admin accounts are provisioned outside the public API.
-            'role' => ['required', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
+            'role' => ['required', Rule::in($this->user()->isSuperAdmin()
+                ? [...UserRole::selfRegisterable(), UserRole::Admin->value] : UserRole::selfRegisterable())],
+            ...($this->user()->isSuperAdmin() ? [] : ['status' => ['prohibited']]),
             'password' => ['required', 'string', new \App\Rules\StrongPassword],
         ];
     }
