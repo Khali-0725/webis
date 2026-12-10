@@ -39,16 +39,6 @@ enum UserRole: string
         return [self::Client->value, self::Provider->value];
     }
 
-    /** Account roles this role may access in User Management. */
-    public function manageableUserRoles(): array
-    {
-        return match ($this) {
-            self::Admin => self::selfRegisterable(),
-            self::SuperAdmin => [self::Admin->value],
-            default => [],
-        };
-    }
-
     /**
      * Returns the stored enum values as an array for validation and filters.
      *

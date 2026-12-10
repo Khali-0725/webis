@@ -19,12 +19,19 @@ class UpdateUserRequest extends FormRequest
     {
         $actor = $this->user();
         $target = $this->route('user');
-        if (! $actor || ! $target instanceof \App\Models\User || ! $actor->can('manageAccount', $target)) {
+        if (! $actor?->isAdmin() || ! $target instanceof \App\Models\User) {
             return false;
         }
 
-        $role = $this->input('role');
-        return ! in_array($role, UserRole::values(), true) || in_array($role, $actor->role->manageableUserRoles(), true);
+        if ($target->isSuperAdmin()) {
+            return false;
+        }
+
+        if ($target->role === UserRole::Admin || $this->input('role') === UserRole::Admin->value) {
+            return $actor->isSuperAdmin();
+        }
+
+        return true;
     }
 
     /**
@@ -41,8 +48,7 @@ class UpdateUserRequest extends FormRequest
             'email' => ['sometimes', 'required', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'phone' => ['sometimes', 'nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],
-            'role' => ['sometimes', 'required', 'string', Rule::in($this->user()->role->manageableUserRoles())],
-            'status' => ['prohibited'],
+            'role' => ['sometimes', Rule::in([UserRole::Client->value, UserRole::Provider->value, UserRole::Admin->value])],
             'password' => ['sometimes', 'nullable', 'string', new \App\Rules\StrongPassword],
         ];
     }

@@ -16,52 +16,6 @@ class UserManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_user_management_is_limited_to_admin_accounts(): void
-    {
-        $super = User::factory()->superAdmin()->create();
-        $admin = User::factory()->admin()->create();
-        $restricted = [
-            $super, User::factory()->superAdmin()->create(),
-            User::factory()->client()->create(), User::factory()->provider()->create(),
-        ];
-        $this->actingAs($super)->getJson('/api/admin/users')
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $admin->id);
-        foreach ($restricted as $target) {
-            $url = "/api/admin/users/{$target->id}";
-            $this->getJson($url)->assertForbidden();
-            $this->patchJson($url, ['first_name' => 'Changed'])->assertForbidden();
-            $this->patchJson($url.'/suspend')->assertForbidden();
-            $this->deleteJson($url)->assertForbidden();
-        }
-        foreach (['client', 'provider', 'super_admin'] as $role) {
-            $this->postJson('/api/admin/users', ['role' => $role])->assertForbidden();
-            $this->patchJson("/api/admin/users/{$admin->id}", ['role' => $role])->assertForbidden();
-        }
-        $this->patchJson("/api/admin/users/{$admin->id}", ['first_name' => 'Updated'])->assertOk();
-        $this->deleteJson("/api/admin/users/{$admin->id}")->assertOk();
-        $this->getJson('/api/admin/users?trashed=only')
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $admin->id);
-        $this->postJson("/api/admin/users/{$admin->id}/restore")->assertOk();
-        $this->assertDatabaseHas('users', ['id' => $admin->id, 'first_name' => 'Updated', 'role' => 'admin', 'deleted_at' => null]);
-    }
-
-    public function test_admin_lists_only_client_and_provider_accounts_and_cannot_submit_terminated_status(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $super = User::factory()->superAdmin()->create();
-        $client = User::factory()->client()->create();
-        User::factory()->provider()->create();
-
-        $this->actingAs($admin)->getJson('/api/admin/users')->assertOk()->assertJsonCount(2, 'data');
-        $this->getJson('/api/admin/users?role=admin')->assertUnprocessable();
-        $this->getJson('/api/admin/users?status=terminated')->assertUnprocessable();
-        $this->getJson("/api/admin/users/{$super->id}")->assertForbidden();
-        $this->patchJson("/api/admin/users/{$super->id}", ['first_name' => 'Changed'])->assertForbidden();
-        $this->patchJson("/api/admin/users/{$client->id}", ['status' => 'terminated'])
-            ->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->assertDatabaseHas('users', ['id' => $client->id, 'status' => 'active', 'terminated_at' => null]);
-    }
-
     /**
      * Checks that admin can suspend user.
      */

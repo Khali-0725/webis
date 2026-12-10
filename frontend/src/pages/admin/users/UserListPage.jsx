@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Pagination } from '@/components/ui/Pagination';
-import { DeletedBadge } from '@/components/ui/TrashToggle';
+import { TrashToggle, DeletedBadge } from '@/components/ui/TrashToggle';
 import { AdminRecordFilters } from '@/components/ui/AdminRecordFilters';
 import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { userApi } from '@/services/api/admin/userApi';
@@ -25,18 +25,19 @@ import { ROLE_LABELS, ROLES } from '@/constants';
 import { useAuth } from '@/hooks/useAuth';
 import { showFeedback } from '@/utils/feedback';
 
-const ADMIN_ROLE_OPTIONS = [ROLES.CLIENT, ROLES.PROVIDER].map((value) => ({ value, label: ROLE_LABELS[value] }));
-const SUPER_ADMIN_ROLE_OPTIONS = [{ value: ROLES.ADMIN, label: 'Admin' }];
+const ROLE_OPTIONS = ['', ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN, ROLES.SUPER_ADMIN];
 const VIOLATION_BASES = [
   ['booking_record', 'Booking record'], ['user_report', 'User report'], ['chat_violation', 'Chat violation'],
   ['verification_record', 'Verification record'], ['account_review', 'Account review'], ['other', 'Others'],
 ];
+const STATUS_OPTIONS = ['', 'active', 'suspended', 'terminated'];
 
 const EMPTY_FORM = {
   first_name: '',
   last_name: '',
   email: '',
   phone: '',
+  role: 'client',
   barangay_id: '',
   password: '',
 };
@@ -64,8 +65,7 @@ export default function UserListPage() {
   const queryClient = useQueryClient();
   const { user: me } = useAuth();
   const isSuperAdmin = me?.role === ROLES.SUPER_ADMIN;
-  const roleOptions = isSuperAdmin ? SUPER_ADMIN_ROLE_OPTIONS : ADMIN_ROLE_OPTIONS;
-  const [filters, setFilters] = useState({ role: '', search: '', trashed: '' });
+  const [filters, setFilters] = useState({ role: '', status: '', search: '', trashed: '' });
   const [recordFilters, setRecordFilters] = useState({ sort: 'newest', start_date: '', end_date: '' });
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState(null);
@@ -81,8 +81,7 @@ export default function UserListPage() {
   const [accountActionBusy, setAccountActionBusy] = useState(false);
   const [accountActionError, setAccountActionError] = useState(null);
 
-  const selectedRole = roleOptions.some(({ value }) => value === filters.role) ? filters.role : roleOptions[0].value;
-  const params = { ...Object.fromEntries(Object.entries({ ...filters, ...recordFilters, role: selectedRole }).filter(([, v]) => v)), page };
+  const params = { ...Object.fromEntries(Object.entries({ ...filters, ...recordFilters }).filter(([, v]) => v)), page };
   const inTrash = filters.trashed === 'only';
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -98,7 +97,7 @@ export default function UserListPage() {
     queryFn: publicApi.listBarangays,
   });
 
-  const users = (data?.items ?? []).filter((user) => user.role === selectedRole && user.id !== me?.id);
+  const users = data?.items ?? [];
 
   /**
    * Updates the filter. Receives patch.
@@ -218,6 +217,7 @@ export default function UserListPage() {
       )}
 
       <AdminRecordFilters className="xl:gap-2" value={recordFilters} inTrash={inTrash} onChange={(patch) => { setRecordFilters({ ...recordFilters, ...patch }); setPage(1); }}>
+        <TrashToggle superAdminOnly value={filters.trashed} onChange={(trashed) => updateFilter({ trashed })} />
         <label className="grid min-w-0 gap-1 text-xs font-medium text-ink-muted sm:w-44">
           Search users
           <input
@@ -233,10 +233,14 @@ export default function UserListPage() {
         <select
           aria-label="Filter by role"
           className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-navy-500 focus:outline-none"
-          value={selectedRole}
+          value={filters.role}
           onChange={(e) => updateFilter({ role: e.target.value })}
         >
-          {roleOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          {ROLE_OPTIONS.map((r) => (
+            <option key={r} value={r}>
+              {r ? r[0].toUpperCase() + r.slice(1) : 'All roles'}
+            </option>
+          ))}
         </select>
         </label>
         <label className="grid gap-1 text-xs font-medium text-ink-muted sm:w-36">
@@ -244,11 +248,14 @@ export default function UserListPage() {
         <select
           aria-label="Filter by status"
           className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-navy-500 focus:outline-none"
-          value={inTrash ? 'trash' : 'active'}
-          onChange={(e) => updateFilter({ trashed: e.target.value === 'trash' ? 'only' : '' })}
+          value={filters.status}
+          onChange={(e) => updateFilter({ status: e.target.value })}
         >
-          <option value="active">Active</option>
-          <option value="trash">Trash</option>
+          {STATUS_OPTIONS.map((s) => (
+            <option key={s} value={s}>
+              {s ? s[0].toUpperCase() + s.slice(1) : 'All statuses'}
+            </option>
+          ))}
         </select>
         </label>
       </AdminRecordFilters>
@@ -340,7 +347,7 @@ export default function UserListPage() {
           mode={editor.mode}
           user={editor.user}
           barangays={barangays}
-          roleOptions={roleOptions}
+          isSelf={editor.user?.id === me?.id}
           onClose={() => setEditor(null)}
           onSaved={async (message) => {
             setEditor(null);
@@ -425,11 +432,11 @@ export default function UserListPage() {
 
 /**
  * Renders the user editor component. It calls userApi.update and userApi.create, tracks
- * requests that change data. Receives mode, user, barangays, roleOptions, onClose, onSaved.
+ * requests that change data. Receives mode, user, barangays, isSelf, onClose, onSaved.
  */
-function UserEditor({ mode, user, barangays, roleOptions, onClose, onSaved }) {
+function UserEditor({ mode, user, barangays, isSelf, onClose, onSaved }) {
   const isEdit = mode === 'edit';
-  const [form, setForm] = useState(isEdit ? formFromUser(user) : { ...EMPTY_FORM, role: roleOptions[0].value });
+  const [form, setForm] = useState(isEdit ? formFromUser(user) : EMPTY_FORM);
 
   const mutation = useMutation({
     /**
@@ -498,8 +505,10 @@ function UserEditor({ mode, user, barangays, roleOptions, onClose, onSaved }) {
           label="Role"
           value={form.role}
           onChange={set('role')}
+          disabled={isSelf}
+          hint={isSelf ? 'You cannot change your own role.' : undefined}
           error={fieldError(err, 'role')}
-          options={roleOptions}
+          options={Object.entries(ROLE_LABELS).filter(([value]) => value !== ROLES.SUPER_ADMIN).map(([value, label]) => ({ value, label }))}
         />
         <Select
           label="Barangay"
