@@ -52,11 +52,22 @@ class User extends Authenticatable implements MustVerifyEmail
             'terminated_at' => 'datetime',
             'suspended_until' => 'datetime',
             'suspended_at' => 'datetime',
+            'chat_muted_until' => 'datetime',
             'password' => 'hashed',
             'password_setup_required' => 'boolean',
             'role' => UserRole::class,
             'status' => UserStatus::class,
         ];
+    }
+
+    public function activeChatMuteUntil(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->getRawOriginal('chat_muted_until') === null) {
+            return null;
+        }
+        $until = $this->chat_muted_until;
+
+        return $until && $until->isFuture() ? $until : null;
     }
 
     // Role helpers

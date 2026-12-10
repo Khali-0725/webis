@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Enums\ViolationAdminStatus;
+use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Models\ChatViolation;
 use App\Models\User;
 use App\Notifications\AccountEventNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +23,38 @@ class ChatViolationService
      * Stores the dependencies or values needed by this object. Receives $suspensions.
      */
     public function __construct(private readonly AccountSuspensionService $suspensions) {}
+
+    /** Mutes the user across conversations and records the originating case. */
+    public function mute(ChatViolation $violation, User $admin, int $hours, Request $request): ChatViolation
+    {
+        abort_unless($admin->role === UserRole::Admin, 403);
+
+        return DB::transaction(function () use ($violation, $admin, $hours, $request) {
+            $case = ChatViolation::query()->lockForUpdate()->findOrFail($violation->id);
+            $user = $case->user()->lockForUpdate()->first();
+            if (! $user) {
+                throw DomainException::conflict('The account for this case is unavailable.');
+            }
+            Gate::forUser($admin)->authorize('manage', $user);
+            if ($user->activeChatMuteUntil()) {
+                throw DomainException::conflict('This user is already muted.');
+            }
+
+            $startsAt = now();
+            $endsAt = $startsAt->copy()->addHours($hours);
+            $user->forceFill(['chat_muted_until' => $endsAt])->save();
+            AuditLogger::record($admin, 'chat_violation.muted', $case, [
+                'user_id' => $user->id,
+                'reason' => $case->category->label(),
+                'matched_rule' => $case->matched_rule,
+                'duration_hours' => $hours,
+                'starts_at' => $startsAt->toISOString(),
+                'ends_at' => $endsAt->toISOString(),
+            ], $request);
+
+            return $case->setRelation('user', $user);
+        });
+    }
 
     /**
      * Handles action for chat violation. It checks permission, groups changes in a database

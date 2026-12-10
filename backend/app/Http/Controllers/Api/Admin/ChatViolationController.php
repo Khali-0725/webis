@@ -77,6 +77,14 @@ class ChatViolationController extends Controller
         return $this->act($request, $violation, $service, 'suspend');
     }
 
+    public function mute(Request $request, ChatViolation $violation, ChatViolationService $service): JsonResponse
+    {
+        $data = $request->validate(['duration_hours' => ['required', 'integer', 'between:1,720']]);
+        $violation = $service->mute($violation, $request->user(), (int) $data['duration_hours'], $request);
+
+        return ApiResponse::ok(new ChatViolationResource($violation), 'Chat mute applied.');
+    }
+
     /**
      * Handles dismiss for chat violation. Receives $request, $violation, $service.
      */

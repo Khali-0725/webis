@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Enums\UserRole;
 use App\Models\ChatViolation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,6 +28,9 @@ class ChatViolationResource extends JsonResource
                 'id' => $this->user->id,
                 'full_name' => $this->user->full_name,
                 'email' => $this->user->email,
+                ...($request->user()?->role === UserRole::Admin
+                    ? ['chat_muted_until' => $this->user->activeChatMuteUntil()?->toISOString()]
+                    : []),
             ] : null),
             'attempted_body' => $this->attempted_body,
             'category' => $this->category->value,

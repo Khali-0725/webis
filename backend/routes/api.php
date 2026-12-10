@@ -390,6 +390,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/chat-violations/{violation}', [ChatViolationController::class, 'show'])->name('chat-violations.show');
         Route::post('/chat-violations/{violation}/warn', [ChatViolationController::class, 'warn'])->name('chat-violations.warn');
         Route::post('/chat-violations/{violation}/suspend', [ChatViolationController::class, 'suspend'])->name('chat-violations.suspend');
+        Route::post('/chat-violations/{violation}/mute', [ChatViolationController::class, 'mute'])->middleware('role:admin')->name('chat-violations.mute');
         Route::post('/chat-violations/{violation}/dismiss', [ChatViolationController::class, 'dismiss'])->name('chat-violations.dismiss');
         Route::delete('/chat-violations/{violation}', [ChatViolationController::class, 'destroy'])->name('chat-violations.destroy');
         Route::post('/chat-violations/{violation}/restore', [ChatViolationController::class, 'restore'])->middleware('role:super_admin')->withTrashed()->name('chat-violations.restore');

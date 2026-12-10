@@ -87,6 +87,9 @@ class MessagingService
      */
     public function send(Conversation $conversation, User $sender, string $body, bool $confirmOverride = false, bool $automated = false): array
     {
+        if (! $this->canSendWhileMuted($sender, $automated)) {
+            return ['status' => 'blocked'];
+        }
         $result = $this->moderation->evaluate($body);
 
         // Deliberately outside the transaction below: throwing from inside a
@@ -108,6 +111,11 @@ class MessagingService
         }
 
         $outcome = DB::transaction(function () use ($conversation, $sender, $body, $confirmOverride, $result, $automated) {
+            // Serialize message writes with mutes issued against the same account.
+            $currentSender = User::withTrashed()->whereKey($sender->id)->lockForUpdate()->firstOrFail();
+            if (! $this->canSendWhileMuted($currentSender, $automated)) {
+                return ['status' => 'blocked'];
+            }
             $tier = $result['tier'];
             $escalated = $this->isEscalated($sender);
 
@@ -164,6 +172,19 @@ class MessagingService
         return $outcome;
     }
 
+    private function canSendWhileMuted(User $sender, bool $automated = false): bool
+    {
+        $until = $sender->activeChatMuteUntil();
+        if (! $until) {
+            return true;
+        }
+        if ($automated) {
+            return false;
+        }
+
+        throw DomainException::forbidden('Chat is muted until '.$until->copy()->setTimezone('Asia/Manila')->format('F j, Y g:i A').' (Philippine time).');
+    }
+
     /**
      * Handles automatic reply for messaging. Receives $conversation, $body.
      */
@@ -200,6 +221,7 @@ class MessagingService
      */
     public function edit(Message $message, User $editor, string $body, bool $confirmOverride = false): array
     {
+        $this->canSendWhileMuted($editor);
         $result = $this->moderation->evaluate($body);
         $conversation = $message->conversation;
 
@@ -223,6 +245,8 @@ class MessagingService
         }
 
         DB::transaction(function () use ($message, $editor, $body, $tier, $result, $conversation) {
+            $currentEditor = User::whereKey($editor->id)->lockForUpdate()->firstOrFail();
+            $this->canSendWhileMuted($currentEditor);
             $message->forceFill(['body' => $body, 'moderation_status' => $tier, 'edited_at' => now()])->save();
 
             if ($tier === 'warned' || $tier === 'flagged') {

@@ -7,7 +7,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { RowActions } from '@/components/ui/RowActions';
 import { TrashToggle, DeletedBadge } from '@/components/ui/TrashToggle';
 import { AdminRecordFilters } from '@/components/ui/AdminRecordFilters';
@@ -16,9 +19,18 @@ import { Pagination } from '@/components/ui/Pagination';
 import { LoadingState, ErrorState, EmptyState } from '@/components/ui/States';
 import { violationApi } from '@/services/api/admin/violationApi';
 import { queryKeys } from '@/services/api/queryClient';
+import { useAuth } from '@/hooks/useAuth';
+import { ROLES } from '@/constants';
 
 const STATUS_OPTIONS = ['open', 'reviewed', 'dismissed', 'actioned'];
 const STATUS_TONE = { open: 'warning', reviewed: 'info', dismissed: 'neutral', actioned: 'danger' };
+const MUTE_DURATIONS = [
+  { value: '1', label: '1 Hour' }, { value: '6', label: '6 Hours' },
+  { value: '12', label: '12 Hours' }, { value: '24', label: '24 Hours' },
+  { value: '72', label: '3 Days' }, { value: '168', label: '7 Days' },
+  { value: 'custom', label: 'Custom Duration' },
+];
+const manilaTime = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
 
 /**
  * Renders the violation list screen. It calls violationApi.list and violationApi.restore, reads
@@ -26,12 +38,16 @@ const STATUS_TONE = { open: 'warning', reviewed: 'info', dismissed: 'neutral', a
  */
 export default function ViolationListPage() {
   const queryClient = useQueryClient();
+  const canMute = useAuth().role === ROLES.ADMIN;
   const [status, setStatus] = useState('open');
   const [trashed, setTrashed] = useState('');
   const [recordFilters, setRecordFilters] = useState({ sort: 'newest', start_date: '', end_date: '' });
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [muteTarget, setMuteTarget] = useState(null);
+  const [duration, setDuration] = useState('1');
+  const [customHours, setCustomHours] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const inTrash = trashed === 'only';
   // The trash shows every deleted violation regardless of its status.
@@ -43,6 +59,7 @@ export default function ViolationListPage() {
      * Loads the data associated with this query key. It calls violationApi.list.
      */
     queryFn: () => violationApi.list(params),
+    refetchInterval: canMute ? 15000 : false,
   });
 
   const violations = data?.items ?? [];
@@ -50,6 +67,18 @@ export default function ViolationListPage() {
    * Handles invalidate for violation list. It marks related queries for refresh.
    */
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'violations'] });
+
+  const muteHours = Number(duration === 'custom' ? customHours : duration);
+  const validMuteHours = Number.isInteger(muteHours) && muteHours >= 1 && muteHours <= 720;
+  const muteMutation = useMutation({
+    mutationFn: ({ id, hours }) => violationApi.act(id, 'mute', { duration_hours: hours }),
+    onSuccess: async () => {
+      await invalidate();
+      setMuteTarget(null);
+      setNotice({ tone: 'success', message: 'Chat mute applied.' });
+    },
+    onError: invalidate,
+  });
 
   const restoreMutation = useMutation({
     mutationFn: violationApi.restore,
@@ -133,7 +162,10 @@ export default function ViolationListPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {violations.map((v) => (
+              {violations.map((v) => {
+                const muteExpiry = Date.parse(v.user?.chat_muted_until);
+                const muted = muteExpiry > Date.now();
+                return (
                 <tr key={v.id}>
                   <td className="py-3 pr-3">{!v.deleted_at && <input type="checkbox" aria-label={`Select case ${v.id}`} checked={selectedIds.includes(v.id)} onChange={(event) => setSelectedIds(event.target.checked ? [...selectedIds, v.id] : selectedIds.filter((id) => id !== v.id))} />}</td>
                   <td className="py-3 pr-4 text-ink">
@@ -151,24 +183,56 @@ export default function ViolationListPage() {
                     <span className="inline-flex flex-wrap items-center gap-1.5">
                       <Badge tone={STATUS_TONE[v.admin_status] ?? 'neutral'}>{v.admin_status_label}</Badge>
                       <DeletedBadge deletedAt={v.deleted_at} />
+                      {canMute && v.user && (muted
+                        ? <Badge tone="warning">Muted until {manilaTime.format(muteExpiry)} (Philippine time)</Badge>
+                        : <Badge tone="neutral">Not muted</Badge>)}
                     </span>
                   </td>
                   <td className="py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                    {canMute && v.user && !v.deleted_at && !muted && (
+                      <Button size="sm" variant="outline" aria-label={`Mute ${v.user.full_name}`} onClick={() => {
+                        muteMutation.reset();
+                        setDuration('1');
+                        setCustomHours('');
+                        setMuteTarget(v);
+                      }}>Mute</Button>
+                    )}
                     <RowActions
                       record={v}
                       busy={restoreMutation.isPending && restoreMutation.variables === v.id}
                       onDelete={setPendingDelete}
                       onRestore={(row) => restoreMutation.mutate(row.id)}
                     />
+                    </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </ResponsiveTable>
         </div>
       )}
 
       <Pagination meta={data?.meta} onChange={setPage} />
+
+      {canMute && <ConfirmDialog
+        open={Boolean(muteTarget)}
+        onClose={() => setMuteTarget(null)}
+        onConfirm={() => muteMutation.mutate({ id: muteTarget.id, hours: muteHours })}
+        title="Mute user?"
+        description={muteTarget ? `${muteTarget.user.full_name} · ${muteTarget.category_label}` : undefined}
+        confirmLabel="Mute user"
+        loading={muteMutation.isPending}
+        disabled={!validMuteHours}
+        error={muteMutation.error?.message}
+      >
+        <div className="space-y-3">
+          <Select label="Mute duration" value={duration} options={MUTE_DURATIONS} onChange={(event) => setDuration(event.target.value)} />
+          {duration === 'custom' && <Input label="Duration in hours" type="number" min={1} max={720} step={1}
+            value={customHours} onChange={(event) => setCustomHours(event.target.value)} hint="Enter 1 to 720 whole hours." />}
+        </div>
+      </ConfirmDialog>}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
