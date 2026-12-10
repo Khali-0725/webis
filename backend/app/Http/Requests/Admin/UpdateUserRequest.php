@@ -19,7 +19,7 @@ class UpdateUserRequest extends FormRequest
     {
         $actor = $this->user();
         $target = $this->route('user');
-        if (! $actor?->isAdmin() || ! $target instanceof \App\Models\User) {
+        if (! $actor || ! $target instanceof \App\Models\User || ! $actor->can('manageAccount', $target)) {
             return false;
         }
 
@@ -49,8 +49,8 @@ class UpdateUserRequest extends FormRequest
             'phone' => ['sometimes', 'nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],
             'role' => ['sometimes', Rule::in($this->user()->isSuperAdmin()
-                ? [...UserRole::selfRegisterable(), UserRole::Admin->value] : UserRole::selfRegisterable())],
-            ...($this->user()->isSuperAdmin() ? [] : ['status' => ['prohibited']]),
+                ? [UserRole::Admin->value] : UserRole::selfRegisterable())],
+            'status' => ['prohibited'],
             'password' => ['sometimes', 'nullable', 'string', new \App\Rules\StrongPassword],
         ];
     }

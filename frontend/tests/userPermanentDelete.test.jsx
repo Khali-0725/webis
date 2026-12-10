@@ -26,6 +26,7 @@ describe('super administrator user archive', () => {
         id: 2,
         full_name: 'Deleted Provider',
         email: 'deleted@example.com',
+        role: params.role || 'admin',
         role_label: 'Service Provider',
         status_label: 'Active',
         deleted_at: '2026-10-22T00:00:00+08:00',
@@ -73,8 +74,8 @@ describe('super administrator user archive', () => {
     setSession(makeUser({ role }));
     userApi.list.mockResolvedValue({
       items: [
-        { id: 2, full_name: 'Target User', email: 'target@example.com', role_label: 'Client', status: 'active', status_label: 'Active' },
-        { id: 1, full_name: 'Demo Client', email: 'admin@example.com', role_label: 'Administrator', status: 'active', status_label: 'Active' },
+        { id: 2, full_name: 'Target User', email: 'target@example.com', role: role === 'admin' ? 'client' : 'admin', role_label: 'Client', status: 'active', status_label: 'Active' },
+        { id: 1, full_name: 'Demo Client', email: 'admin@example.com', role, role_label: 'Administrator', status: 'active', status_label: 'Active' },
       ],
       meta: { current_page: 1, last_page: 1 },
     });
@@ -85,7 +86,8 @@ describe('super administrator user archive', () => {
     expect(screen.queryByRole('button', { name: 'Terminate Target User' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit Target User' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Delete Target User' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Delete Demo Client' })).toBeDisabled();
+    if (role === 'admin') expect(screen.getByRole('button', { name: 'Delete Demo Client' })).toBeDisabled();
+    else expect(screen.queryByRole('button', { name: 'Delete Demo Client' })).not.toBeInTheDocument();
     await userEvent.setup().click(suspend);
     expect(screen.getByRole('dialog', { name: 'Suspend Target User?' })).toBeInTheDocument();
   });
@@ -105,6 +107,21 @@ describe('super administrator user archive', () => {
     expect(userApi.activate).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Unsuspend account' }));
     await waitFor(() => expect(userApi.activate).toHaveBeenCalledWith(2));
+  });
+
+  it('keeps client and provider filters available without offering Super Admin management actions for those rows', async () => {
+    userApi.list.mockResolvedValue({
+      items: [{ id: 2, full_name: 'Example Client', role: 'client', role_label: 'Client', status: 'active', status_label: 'Active' }],
+      meta: { last_page: 1 },
+    });
+    renderWithProviders(<UserListPage />);
+
+    const optionLabels = (name) => Array.from(screen.getByRole('combobox', { name }).options, (option) => option.textContent);
+    expect(optionLabels('Filter by role')).toEqual(['All roles', 'Client', 'Provider', 'Admin']);
+    expect(optionLabels('Filter by status')).toEqual(['All statuses', 'Active', 'Suspended']);
+    expect(await screen.findByText('View only')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Example Client' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Example Client' })).not.toBeInTheDocument();
   });
 
   it('gives Admin the same Trash control with scoped filters and without permanent deletion', async () => {

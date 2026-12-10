@@ -25,13 +25,13 @@ import { ROLE_LABELS, ROLES } from '@/constants';
 import { useAuth } from '@/hooks/useAuth';
 import { showFeedback } from '@/utils/feedback';
 
-const ROLE_OPTIONS = ['', ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN, ROLES.SUPER_ADMIN];
+const ROLE_OPTIONS = ['', ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN];
 const ADMIN_ROLE_OPTIONS = [ROLES.CLIENT, ROLES.PROVIDER];
 const VIOLATION_BASES = [
   ['booking_record', 'Booking record'], ['user_report', 'User report'], ['chat_violation', 'Chat violation'],
   ['verification_record', 'Verification record'], ['account_review', 'Account review'], ['other', 'Others'],
 ];
-const STATUS_OPTIONS = ['', 'active', 'suspended', 'terminated'];
+const STATUS_OPTIONS = ['', 'active', 'suspended'];
 const ADMIN_STATUS_OPTIONS = ['active', 'suspended'];
 
 const EMPTY_FORM = {
@@ -308,7 +308,9 @@ export default function UserListPage() {
                     )}
                   </td>
                   <td className="py-3">
-                    {u.deleted_at ? (
+                    {isSuperAdmin && u.role !== ROLES.ADMIN ? (
+                      <span className="text-xs text-ink-muted">View only</span>
+                    ) : u.deleted_at ? (
                       <div className="flex flex-wrap gap-2">
                         <IconActionButton icon="restore" label={`Restore ${u.full_name}`} onClick={() => act(() => userApi.restore(u.id), 'User restored.', 'Failed to restore user.')} />
                         {isSuperAdmin && <IconActionButton icon="trash" label={`Delete permanently ${u.full_name}`} onClick={() => { setPendingPermanentDelete(u); setDeleteConfirmation(''); }} />}
@@ -446,7 +448,7 @@ export default function UserListPage() {
  */
 function UserEditor({ mode, user, barangays, isSelf, isSuperAdmin, onClose, onSaved }) {
   const isEdit = mode === 'edit';
-  const [form, setForm] = useState(isEdit ? formFromUser(user) : EMPTY_FORM);
+  const [form, setForm] = useState(isEdit ? formFromUser(user) : { ...EMPTY_FORM, role: isSuperAdmin ? ROLES.ADMIN : ROLES.CLIENT });
 
   const mutation = useMutation({
     /**
@@ -518,7 +520,7 @@ function UserEditor({ mode, user, barangays, isSelf, isSuperAdmin, onClose, onSa
           disabled={isSelf}
           hint={isSelf ? 'You cannot change your own role.' : undefined}
           error={fieldError(err, 'role')}
-          options={(isSuperAdmin ? [ROLES.CLIENT, ROLES.PROVIDER, ROLES.ADMIN] : ADMIN_ROLE_OPTIONS)
+          options={(isSuperAdmin ? [ROLES.ADMIN] : ADMIN_ROLE_OPTIONS)
             .map((value) => ({ value, label: ROLE_LABELS[value] }))}
         />
         <Select

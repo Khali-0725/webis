@@ -15,6 +15,40 @@ class SuperAdminAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_super_admin_can_filter_clients_and_providers_but_can_manage_only_admin_accounts(): void
+    {
+        $actor = User::factory()->superAdmin()->create();
+        $anotherSuperAdmin = User::factory()->superAdmin()->create();
+        $admin = User::factory()->admin()->create();
+        $client = User::factory()->client()->create();
+        $provider = User::factory()->provider()->create();
+        $this->actingAs($actor)->getJson('/api/admin/users')->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/admin/users?role=client')->assertOk()->assertJsonPath('data.0.id', $client->id);
+        $this->getJson('/api/admin/users?role=provider')->assertOk()->assertJsonPath('data.0.id', $provider->id);
+        $this->getJson('/api/admin/users?role=super_admin')->assertUnprocessable();
+        $this->getJson("/api/admin/users/{$anotherSuperAdmin->id}")->assertForbidden();
+
+        foreach ([$actor, $anotherSuperAdmin, $client, $provider] as $target) {
+            $url = "/api/admin/users/{$target->id}";
+            $this->patchJson($url, ['first_name' => 'Changed'])->assertForbidden();
+            $this->patchJson($url.'/suspend')->assertForbidden();
+            $this->patchJson($url.'/activate')->assertForbidden();
+            $this->deleteJson($url)->assertForbidden();
+        }
+
+        $client->delete();
+        $this->postJson("/api/admin/users/{$client->id}/restore")->assertForbidden();
+        $this->deleteJson("/api/admin/users/{$client->id}/permanent", ['confirmation' => 'DELETE'])->assertForbidden();
+        $this->patchJson("/api/admin/users/{$admin->id}", ['role' => 'super_admin'])
+            ->assertUnprocessable()->assertJsonValidationErrors('role');
+        $this->patchJson("/api/admin/users/{$admin->id}", ['status' => 'terminated'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->deleteJson("/api/admin/users/{$admin->id}")->assertOk();
+        $this->assertSoftDeleted('users', ['id' => $admin->id]);
+        $this->postJson("/api/admin/users/{$admin->id}/restore")->assertOk();
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin', 'deleted_at' => null]);
+    }
+
     /**
      * Checks that admin cannot create an admin account.
      */
@@ -115,7 +149,7 @@ class SuperAdminAccessTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id, 'deleted_at' => null, 'terminated_at' => null]);
 
         $this->actingAs($super)->getJson('/api/admin/users?trashed=only')->assertOk();
-        $this->getJson('/api/admin/users?status=terminated')->assertOk();
+        $this->getJson('/api/admin/users?status=terminated')->assertUnprocessable();
         $this->postJson("/api/admin/users/{$restricted->id}/restore")->assertOk();
     }
 

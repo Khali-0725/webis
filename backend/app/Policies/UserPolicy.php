@@ -29,6 +29,12 @@ class UserPolicy
         return $this->view($actor, $target) && $target->id !== $actor->id;
     }
 
+    public function manageAccount(User $actor, User $target): bool
+    {
+        return $this->manage($actor, $target)
+            && (! $actor->isSuperAdmin() || $target->role === UserRole::Admin);
+    }
+
     /**
      * Returns whether the supplied user may force delete the user record. Laravel uses the boolean
      * to allow or reject the action.
@@ -36,7 +42,6 @@ class UserPolicy
     public function forceDelete(User $actor, User $target): bool
     {
         return $actor->isSuperAdmin()
-            && $target->role !== UserRole::SuperAdmin
-            && $target->id !== $actor->id;
+            && $this->manageAccount($actor, $target);
     }
 }

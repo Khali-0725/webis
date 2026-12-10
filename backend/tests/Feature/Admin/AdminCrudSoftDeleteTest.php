@@ -88,7 +88,7 @@ class AdminCrudSoftDeleteTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['id' => $user->id]);
 
-        $this->actingAs(User::factory()->superAdmin()->create())->postJson("/api/admin/users/{$user->id}/restore")
+        $this->actingAs($admin)->postJson("/api/admin/users/{$user->id}/restore")
             ->assertOk()
             ->assertJsonPath('data.deleted_at', null);
 
