@@ -75,13 +75,13 @@ class GoogleAuthTest extends TestCase
     {
         $this->fakeGoogleToken(['email' => 'plumber@example.com']);
 
-        $this->postJson('/api/auth/google', ['credential' => 'fake-jwt', 'role' => 'provider', 'accepted_provider_agreement' => true])
+        $this->postJson('/api/auth/google', ['credential' => 'fake-jwt', 'role' => 'provider'])
             ->assertCreated()
             ->assertJsonPath('data.role', 'provider');
 
         $user = User::where('email', 'plumber@example.com')->firstOrFail();
 
-        $this->assertNotNull($user->providerProfile->agreement_accepted_at);
+        $this->assertNull($user->providerProfile->agreement_accepted_at);
         $this->assertSame(0, $user->providerProfile->verificationDocuments()->count());
     }
 
@@ -92,7 +92,6 @@ class GoogleAuthTest extends TestCase
         $this->post('/api/auth/google', [
             'credential' => 'fake-jwt',
             'role' => 'provider',
-            'accepted_provider_agreement' => '1',
             'resume' => \Illuminate\Http\UploadedFile::fake()->create('resume.pdf'),
         ])->assertCreated()->assertJsonPath('data.role', 'provider');
 

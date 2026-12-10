@@ -29,7 +29,6 @@ const schema = z
       .or(z.literal('')),
     role: z.enum([ROLES.CLIENT, ROLES.PROVIDER]),
     password: strongPassword,
-    accepted_provider_agreement: z.boolean().optional(),
     password_confirmation: z.string(),
     accepted_terms: z.literal(true, {
       /**
@@ -37,10 +36,6 @@ const schema = z
        */
       errorMap: () => ({ message: 'You must accept the terms of use.' }),
     }),
-  })
-  .refine((data) => data.role !== ROLES.PROVIDER || data.accepted_provider_agreement, {
-    path: ['accepted_provider_agreement'],
-    message: 'Accept the Provider Agreement to continue.',
   })
   .refine((data) => data.password === data.password_confirmation, {
     path: ['password_confirmation'],
@@ -54,7 +49,7 @@ const ROLE_OPTIONS = [
 
 /**
  * Renders email/password and Google registration. React Hook Form and Zod check the email
- * registration fields, including provider agreement acceptance when the provider role is selected.
+ * registration fields, including acceptance of the general terms of use.
  * The auth hooks send the payload to Laravel, store the returned session user, and open their portal.
  */
 export default function RegisterPage() {
@@ -82,7 +77,6 @@ export default function RegisterPage() {
       password: '',
       password_confirmation: '',
       accepted_terms: false,
-      accepted_provider_agreement: false,
     },
   });
 
@@ -96,7 +90,6 @@ export default function RegisterPage() {
   const passwordsMatch = newPassword === confirmationPassword;
   const canSubmitPassword = passwordValid && passwordsMatch;
   const googlePasswordInvalid = Boolean(newPassword || confirmationPassword) && !canSubmitPassword;
-  const acceptedAgreement = useWatch({ control, name: 'accepted_provider_agreement' });
 
   /**
    * Sends the validated registration form, attaches backend errors to the affected fields,
@@ -134,7 +127,6 @@ export default function RegisterPage() {
         const user = await googleAuth.mutateAsync({
           credential,
           role: getValues('role'),
-          accepted_provider_agreement: getValues('accepted_provider_agreement'),
           ...(getValues('password') ? {
             password: getValues('password'),
             password_confirmation: getValues('password_confirmation'),
@@ -144,7 +136,7 @@ export default function RegisterPage() {
         sessionStorage.setItem('serbisyolink:auth-welcome', '1');
         navigate(ROLE_HOME[user.role] ?? '/', { replace: true });
       } catch (error) {
-        setFormError(error?.errors?.password?.[0] ?? error?.errors?.accepted_provider_agreement?.[0] ?? Object.values(error?.errors ?? {})[0]?.[0] ?? error?.message ?? 'Unable to continue with Google right now.');
+        setFormError(error?.errors?.password?.[0] ?? Object.values(error?.errors ?? {})[0]?.[0] ?? error?.message ?? 'Unable to continue with Google right now.');
       }
     },
     [getValues, googleAuth, navigate],
@@ -196,20 +188,9 @@ export default function RegisterPage() {
           )}
         </fieldset>
 
-        {selectedRole === ROLES.PROVIDER && (
-          <section className="mb-4 space-y-2 rounded-lg border border-line p-4 text-sm">
-            <h2 className="font-semibold">Provider Agreement</h2>
-            <p>Keep your identity, qualifications, prices, and availability accurate. Honor accepted bookings or communicate changes promptly. Handle client information only as needed to deliver the service, and use the platform respectfully.</p>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" {...register('accepted_provider_agreement')} />
-              I have read and accept the Provider Agreement.
-            </label>
-            {errors.accepted_provider_agreement && <p role="alert" className="text-red-600">{errors.accepted_provider_agreement.message}</p>}
-          </section>
-        )}
         {googleSignInEnabled && (
           <>
-            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || (selectedRole === ROLES.PROVIDER && !acceptedAgreement) || googlePasswordInvalid} />
+            <GoogleButton onCredential={handleGoogleCredential} disabled={googleAuth.isPending || isSubmitting || googlePasswordInvalid} />
             <Divider>Or create with email</Divider>
           </>
         )}

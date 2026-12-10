@@ -48,7 +48,6 @@ class RegisterRequest extends FormRequest
             ],
 
             'accepted_terms' => ['accepted'],
-            'accepted_provider_agreement' => ['exclude_unless:role,provider', 'accepted'],
         ];
     }
 
@@ -61,7 +60,6 @@ class RegisterRequest extends FormRequest
     {
         return [
             'phone.regex' => 'Enter a valid Philippine mobile number (e.g. 09171234567).',
-            'accepted_provider_agreement.accepted' => 'Accept the Provider Agreement to continue.',
             'role.in' => 'Choose whether you are signing up as a client or a service provider.',
             'accepted_terms.accepted' => 'You must accept the terms of use to create an account.',
         ];

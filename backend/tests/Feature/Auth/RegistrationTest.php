@@ -80,22 +80,22 @@ class RegistrationTest extends TestCase
         $this->postJson('/api/auth/register', $this->payload([
             'email' => 'plumber@example.com',
             'role' => 'provider',
-            'accepted_provider_agreement' => true,
         ]))->assertCreated()
             ->assertJsonPath('data.role', 'provider');
 
         $profile = User::where('email', 'plumber@example.com')->firstOrFail()->providerProfile;
-        $this->assertNotNull($profile->agreement_accepted_at);
-        $this->assertSame('1', $profile->agreement_version);
+        $this->assertNotNull($profile);
+        $this->assertNull($profile->agreement_accepted_at);
+        $this->assertNull($profile->agreement_version);
     }
 
     /**
-     * Checks that provider registration requires agreement.
+     * Checks that older clients may send a declined agreement without blocking registration.
      */
-    public function test_provider_registration_requires_agreement(): void
+    public function test_provider_registration_ignores_the_legacy_agreement_field(): void
     {
-        $this->postJson('/api/auth/register', $this->payload(['role' => 'provider']))
-            ->assertUnprocessable()->assertJsonValidationErrors('accepted_provider_agreement');
+        $this->postJson('/api/auth/register', $this->payload(['role' => 'provider', 'accepted_provider_agreement' => false]))
+            ->assertCreated()->assertJsonPath('data.role', 'provider');
     }
 
     /**

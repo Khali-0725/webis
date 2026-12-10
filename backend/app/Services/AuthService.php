@@ -57,10 +57,7 @@ class AuthService
             $user->save();
 
             if ($role === UserRole::Provider) {
-                $user->providerProfile()->create([])->forceFill([
-                    'agreement_accepted_at' => now(),
-                    'agreement_version' => '1',
-                ])->save();
+                $user->providerProfile()->create([]);
             }
 
             return $user;
@@ -219,10 +216,7 @@ class AuthService
             $user->save();
 
             if ($role === UserRole::Provider) {
-                $user->providerProfile()->create([])->forceFill([
-                    'agreement_accepted_at' => now(),
-                    'agreement_version' => '1',
-                ])->save();
+                $user->providerProfile()->create([]);
             }
 
             return $user;

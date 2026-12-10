@@ -70,7 +70,7 @@ class OptionalProviderDocumentsTest extends TestCase
         $response = $this->post('/api/auth/register', [
             'first_name' => 'Juan', 'last_name' => 'Dela Cruz', 'email' => 'tesda@example.com',
             'role' => 'provider', 'password' => $password, 'password_confirmation' => $password,
-            'accepted_terms' => '1', 'accepted_provider_agreement' => '1',
+            'accepted_terms' => '1',
             'certificates' => [['type' => 'tesda', 'file' => $this->pdf('tesda.pdf')]],
             'resume' => $this->pdf('resume.pdf'),
             'portfolio' => $this->pdf('portfolio.pdf'),
