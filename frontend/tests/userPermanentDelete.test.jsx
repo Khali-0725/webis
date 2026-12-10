@@ -109,19 +109,23 @@ describe('super administrator user archive', () => {
     await waitFor(() => expect(userApi.activate).toHaveBeenCalledWith(2));
   });
 
-  it('keeps client and provider filters available without offering Super Admin management actions for those rows', async () => {
+  it('offers management for clients and protects historical terminated records', async () => {
     userApi.list.mockResolvedValue({
-      items: [{ id: 2, full_name: 'Example Client', role: 'client', role_label: 'Client', status: 'active', status_label: 'Active' }],
+      items: [
+        { id: 2, full_name: 'Example Client', role: 'client', role_label: 'Client', status: 'active', status_label: 'Active' },
+        { id: 3, full_name: 'Historical Client', role: 'client', role_label: 'Client', status: 'terminated', status_label: 'Terminated' },
+      ],
       meta: { last_page: 1 },
     });
     renderWithProviders(<UserListPage />);
 
     const optionLabels = (name) => Array.from(screen.getByRole('combobox', { name }).options, (option) => option.textContent);
-    expect(optionLabels('Filter by role')).toEqual(['All roles', 'Client', 'Provider', 'Admin']);
-    expect(optionLabels('Filter by status')).toEqual(['All statuses', 'Active', 'Suspended']);
+    expect(optionLabels('Filter by role')).toEqual(['All Roles', 'Client', 'Provider', 'Admin']);
+    expect(optionLabels('Filter by status')).toEqual(['All Statuses', 'Active', 'Suspended']);
     expect(await screen.findByText('View only')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit Example Client' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete Example Client' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Example Client' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Edit Historical Client' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Historical Client' })).not.toBeInTheDocument();
   });
 
   it('gives Admin the same Trash control with scoped filters and without permanent deletion', async () => {

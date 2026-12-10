@@ -39,7 +39,7 @@ class StoreUserRequest extends FormRequest
             'barangay_id' => ['nullable', 'exists:barangays,id'],
             // Super Admin accounts are provisioned outside the public API.
             'role' => ['required', Rule::in($this->user()->isSuperAdmin()
-                ? [UserRole::Admin->value] : UserRole::selfRegisterable())],
+                ? [...UserRole::selfRegisterable(), UserRole::Admin->value] : UserRole::selfRegisterable())],
             'status' => ['prohibited'],
             'password' => ['required', 'string', new \App\Rules\StrongPassword],
         ];

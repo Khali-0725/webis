@@ -49,7 +49,7 @@ class UpdateUserRequest extends FormRequest
             'phone' => ['sometimes', 'nullable', 'string', 'regex:/^09\d{9}$/'],
             'barangay_id' => ['sometimes', 'nullable', 'exists:barangays,id'],
             'role' => ['sometimes', Rule::in($this->user()->isSuperAdmin()
-                ? [UserRole::Admin->value] : UserRole::selfRegisterable())],
+                ? [...UserRole::selfRegisterable(), UserRole::Admin->value] : UserRole::selfRegisterable())],
             'status' => ['prohibited'],
             'password' => ['sometimes', 'nullable', 'string', new \App\Rules\StrongPassword],
         ];

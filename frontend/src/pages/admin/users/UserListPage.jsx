@@ -247,7 +247,7 @@ export default function UserListPage() {
         >
           {roleOptions.map((r) => (
             <option key={r} value={r}>
-              {isSuperAdmin ? (r ? r[0].toUpperCase() + r.slice(1) : 'All roles') : ROLE_LABELS[r]}
+              {isSuperAdmin ? (r ? r[0].toUpperCase() + r.slice(1) : 'All Roles') : ROLE_LABELS[r]}
             </option>
           ))}
         </select>
@@ -262,7 +262,7 @@ export default function UserListPage() {
         >
           {statusOptions.map((s) => (
             <option key={s} value={s}>
-              {s ? s[0].toUpperCase() + s.slice(1) : 'All statuses'}
+              {s ? s[0].toUpperCase() + s.slice(1) : 'All Statuses'}
             </option>
           ))}
         </select>
@@ -308,7 +308,7 @@ export default function UserListPage() {
                     )}
                   </td>
                   <td className="py-3">
-                    {isSuperAdmin && u.role !== ROLES.ADMIN ? (
+                    {isSuperAdmin && (u.role === ROLES.SUPER_ADMIN || u.status === 'terminated') ? (
                       <span className="text-xs text-ink-muted">View only</span>
                     ) : u.deleted_at ? (
                       <div className="flex flex-wrap gap-2">
@@ -520,7 +520,7 @@ function UserEditor({ mode, user, barangays, isSelf, isSuperAdmin, onClose, onSa
           disabled={isSelf}
           hint={isSelf ? 'You cannot change your own role.' : undefined}
           error={fieldError(err, 'role')}
-          options={(isSuperAdmin ? [ROLES.ADMIN] : ADMIN_ROLE_OPTIONS)
+          options={(isSuperAdmin ? [...ADMIN_ROLE_OPTIONS, ROLES.ADMIN] : ADMIN_ROLE_OPTIONS)
             .map((value) => ({ value, label: ROLE_LABELS[value] }))}
         />
         <Select

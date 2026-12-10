@@ -32,7 +32,7 @@ class UserPolicy
     public function manageAccount(User $actor, User $target): bool
     {
         return $this->manage($actor, $target)
-            && (! $actor->isSuperAdmin() || $target->role === UserRole::Admin);
+            && (! $actor->isSuperAdmin() || (! $target->isSuperAdmin() && $target->terminated_at === null));
     }
 
     /**

@@ -259,6 +259,7 @@ class UserController extends Controller
      */
     public function terminate(Request $request, User $user): JsonResponse
     {
+        abort_if($request->user()->isSuperAdmin(), 403);
         $this->authorize('manageAccount', $user);
         if ($user->id === $request->user()->id || $user->terminated_at !== null) {
             throw DomainException::forbidden('This account cannot be terminated.');

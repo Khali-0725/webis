@@ -15,7 +15,7 @@ class SuperAdminAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_can_filter_clients_and_providers_but_can_manage_only_admin_accounts(): void
+    public function test_super_admin_can_manage_client_provider_and_admin_accounts(): void
     {
         $actor = User::factory()->superAdmin()->create();
         $anotherSuperAdmin = User::factory()->superAdmin()->create();
@@ -28,7 +28,7 @@ class SuperAdminAccessTest extends TestCase
         $this->getJson('/api/admin/users?role=super_admin')->assertUnprocessable();
         $this->getJson("/api/admin/users/{$anotherSuperAdmin->id}")->assertForbidden();
 
-        foreach ([$actor, $anotherSuperAdmin, $client, $provider] as $target) {
+        foreach ([$actor, $anotherSuperAdmin] as $target) {
             $url = "/api/admin/users/{$target->id}";
             $this->patchJson($url, ['first_name' => 'Changed'])->assertForbidden();
             $this->patchJson($url.'/suspend')->assertForbidden();
@@ -36,9 +36,18 @@ class SuperAdminAccessTest extends TestCase
             $this->deleteJson($url)->assertForbidden();
         }
 
-        $client->delete();
-        $this->postJson("/api/admin/users/{$client->id}/restore")->assertForbidden();
-        $this->deleteJson("/api/admin/users/{$client->id}/permanent", ['confirmation' => 'DELETE'])->assertForbidden();
+        foreach ([$client, $provider, $admin] as $target) {
+            $url = "/api/admin/users/{$target->id}";
+            $this->patchJson($url, ['first_name' => 'Updated'])->assertOk();
+            $this->patchJson($url.'/suspend', ['basis' => 'Conduct policy', 'reason' => 'Repeated confirmed violations', 'days' => 7])->assertOk();
+            $this->getJson('/api/admin/users?status=suspended')->assertOk()->assertJsonPath('data.0.id', $target->id);
+            $this->patchJson($url.'/activate')->assertOk();
+            $this->assertDatabaseHas('users', ['id' => $target->id, 'first_name' => 'Updated', 'status' => 'active']);
+            $this->deleteJson($url)->assertOk();
+            $this->assertSoftDeleted('users', ['id' => $target->id]);
+            $this->postJson($url.'/restore')->assertOk();
+        }
+        $this->postJson('/api/admin/users', ['role' => 'super_admin'])->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->patchJson("/api/admin/users/{$admin->id}", ['role' => 'super_admin'])
             ->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->patchJson("/api/admin/users/{$admin->id}", ['status' => 'terminated'])
@@ -47,6 +56,27 @@ class SuperAdminAccessTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $admin->id]);
         $this->postJson("/api/admin/users/{$admin->id}/restore")->assertOk();
         $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin', 'deleted_at' => null]);
+    }
+
+    public function test_super_admin_cannot_terminate_accounts_or_mutate_historical_terminated_records(): void
+    {
+        $actor = User::factory()->superAdmin()->create();
+        $terminated = User::factory()->client()->create();
+        $terminated->forceFill(['terminated_at' => now()])->save();
+        $active = User::factory()->client()->create();
+        $this->actingAs($actor)->getJson('/api/admin/users?status=active')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $active->id);
+        $this->getJson('/api/admin/users')->assertOk()->assertJsonCount(2, 'data');
+        $this->patchJson("/api/admin/users/{$active->id}/terminate", ['reason' => 'Test'])->assertForbidden();
+        $this->patchJson("/api/admin/users/{$terminated->id}", ['first_name' => 'Changed'])->assertForbidden();
+        $this->patchJson("/api/admin/users/{$terminated->id}/restore-terminated", ['reason' => 'Test'])->assertForbidden();
+        $this->deleteJson("/api/admin/users/{$terminated->id}")->assertForbidden();
+
+        $terminated->delete();
+        $this->postJson("/api/admin/users/{$terminated->id}/restore")->assertForbidden();
+        $this->deleteJson("/api/admin/users/{$terminated->id}/permanent", ['confirmation' => 'DELETE'])->assertForbidden();
+        $this->assertSoftDeleted('users', ['id' => $terminated->id]);
+        $this->assertNotNull($terminated->fresh()->terminated_at);
     }
 
     /**
